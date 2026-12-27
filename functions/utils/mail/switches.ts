@@ -20,17 +20,15 @@
 // test/integration/public-answer-trim.test.ts does for the trim's
 // constants. Nothing here reads a setting of the environment.
 
-/** The services that can send the site's mail: Resend, and from WS16 step 7 Amazon SES, each with its transport. */
-export type MailSender = 'resend' | 'ses'
+/** The services that can send the site's mail, each with its transport: Amazon SES alone. */
+export type MailSender = 'ses'
 
 /** The Cloudflare Workers plans the account can be on. */
 export type WorkersPlan = 'free' | 'paid'
 
 /**
  * Set: the LCA newsletter list in Group email for the LCA admins, the president and the media manager, the unsubscribe
- * link, the email preferences page, the footer and the one-click headers on every optional email, and the mail engine's
- * rules (the do-not-send list on every send path, no second try of a message that may have gone, the batch sizes of
- * WORKERS_PLAN). Turned on with mailLists in src/lib/features.ts, in the same change;
+ * link, the email preferences page, and the footer and the one-click headers on every optional email. Turned on with mailLists in src/lib/features.ts, in the same change;
  * test/unit/mail-switches.test.ts holds the two equal.
  */
 export const MAIL_LISTS_ON = true
@@ -51,8 +49,7 @@ export const MAIL_PAGE_ON = true
  * /api/admin/mail/newsletter/issue/send, which answers 404 while it is unset, before
  * reading anything. Turned on with mailPageSend in src/lib/features.ts, in the same
  * change, and only while MAIL_PAGE_ON is set; test/unit/mail-switches.test.ts holds
- * the two equal and holds it to MAIL_PAGE_ON. Whatever it says, the send is refused
- * while MAIL_SENDER is 'resend'. Set since the Send's own switch-on change; turned off
+ * the two equal and holds it to MAIL_PAGE_ON. Set since the Send's own switch-on change; turned off
  * again with mailPageSend, in one change, and a send already started finishes.
  * While a send is on its way, turn it off with this pair, never by reverting the change
  * that set it: a revert would leave that send to finish in Group email's plain look.
@@ -116,9 +113,8 @@ export const MAIL_PICTURES_ON = true
 export const MAIL_ARCHIVE_ON = true
 
 /**
- * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
- * only in a pull request of its own (the way back is the same line back to 'resend'), never by a setting, so one
- * deploy and one service send each message. 'ses' only with WORKERS_PLAN 'paid', which
+ * Which service sends every email: 'ses' (Amazon SES). A second service would be one more transport and one more value
+ * of MailSender; it changes only in a pull request, never by a setting. 'ses' only with WORKERS_PLAN 'paid', which
  * test/unit/mail-switches.test.ts holds.
  */
 export const MAIL_SENDER: MailSender = 'ses'

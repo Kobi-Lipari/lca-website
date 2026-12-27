@@ -6,7 +6,7 @@
 // the event reminders whose day would otherwise pass.
 //
 // sendKept sends once, as trySendEmail does. What came of it is read by
-// classifyOnce in ./outcome, whatever the engine's switch says, since it is
+// classifyOnce in ./outcome,
 // the rule under which nothing is sent twice: only an answer that proves the
 // service did not take the email (sending too fast, the service unavailable,
 // a fault in the key or the account's setup) is kept. Kept, the email is

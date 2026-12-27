@@ -69,10 +69,8 @@
 // counts the people the newsletter would go to, read once as the page opens;
 // while that count is not known, or could not be read, it says "Send".
 //
-// Switched on, Send is drawn the same quiet way, with no arrow, while the
-// newsletter still goes through Resend, and a press says why it waits. Through
-// Amazon it is the ready gold Send, which opens the page's question; while a
-// send is on its way the step reads how far it has gone, "Sending, 40 of 155",
+// Switched on, it is the ready gold Send, which opens the page's question;
+// while a send is on its way the step reads how far it has gone, "Sending, 40 of 155",
 // with "Stop sending" beside it, described by those words (useSend.ts).
 //
 // Sending later (decision 51, with mailLater on): a letter given a time has,
@@ -135,7 +133,7 @@ export interface BarSaid {
   words: string
 }
 
-/** Step 3 as the page's own Send gives it (useSend.ts): 'off' while mailPageSend is, 'waits' while the newsletter goes through Resend. */
+/** Step 3 as the page's own Send gives it (useSend.ts): 'off' while mailPageSend is. */
 export interface SendView {
   state: SendState
   /** The send on its way, while state is 'sending' or 'stopping': how many have been sent, of how many. */

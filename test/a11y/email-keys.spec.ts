@@ -32,7 +32,7 @@ const OPEN_REQUESTS = {
   }],
 }
 const NEWSLETTER = (name: string) => ({
-  list: { id: `fx-list-${name}`, name }, from: 'LCA <news@example.org>', sendsThrough: 'ses',
+  list: { id: `fx-list-${name}`, name }, from: 'LCA <news@example.org>',
   summary: {
     addresses: 120, turnedOff: 4, stoppedAll: 2, doNotSend: 1, willGet: 113,
     recent: [{ id: 'fx-send-1', subject: 'The November newsletter', totalRecipients: 113, sentCount: 113, failedCount: 0, skippedCount: 0, status: 'completed', createdAt: stampFrom(-20), completedAt: stampFrom(-20) }],

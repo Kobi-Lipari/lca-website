@@ -18,7 +18,7 @@
 //   event with no club and a region with no clubs.
 // These cases send mail, so they set the mail switches themselves, through
 // getters on the mocked module, and run under one rule: MAIL_LISTS_ON set
-// and MAIL_SENDER 'resend', the rule the mail stream turns on, under which a
+// and MAIL_SENDER 'ses', under which a
 // failed send reads as in functions/utils/mail/outcome.ts (classifyOnce).
 // They do not read the switches as they ship. Every club, region, person and
 // event is made up ("Example Knights Club", "Player One", example.org).
@@ -65,7 +65,7 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
       return flags.listsOn
     },
     get MAIL_SENDER() {
-      return 'resend' as const
+      return 'ses' as const
     },
   }
 })

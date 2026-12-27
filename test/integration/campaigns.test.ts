@@ -6,35 +6,18 @@
 // Everything else about a stalled campaign is recoverable; a duplicate send
 // to 194 people is not. So the claim mechanism gets the most attention.
 //
-// The suite holds today's path, whatever the shipped constants say:
-// functions/utils/mail/switches is mocked over the real module with
-// MAIL_LISTS_ON false and MAIL_SENDER 'resend', so the change that switches
-// the newsletter on cannot turn its today-path cases red (a 500 tried again,
-// the batch of 40). Their twins under the mail engine's rules come with
-// test/integration/campaigns-once.test.ts (WS16 step 4), and WS16 step 12
-// removes this path. The recipients are seeded under campaign.test.lca, a
-// name of the harness's own kind that the do-not-send gate lets through.
+// The suite runs with the switches as shipped. The retry and write-off rules
+// have more cases in test/integration/campaigns-once.test.ts. The recipients
+// are seeded under campaign.test.lca, a name of the harness's own kind that
+// the do-not-send gate lets through.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { seedAdmin, seedClub, seedMember } from './factories'
 
 import { onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
 import { processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
-
-vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
-  return {
-    ...real,
-    get MAIL_LISTS_ON() {
-      return false
-    },
-    get MAIL_SENDER() {
-      return 'resend'
-    },
-  }
-})
 
 beforeEach(resetHarness)
 
@@ -381,7 +364,7 @@ describe('campaigns: failure handling', () => {
     const campaignId = await stageCampaign(ids)
 
     emailBehavior.succeed = false
-    emailBehavior.status = 500
+    emailBehavior.status = 503
     const first = await processCampaign(env, campaignId)
 
     // Not sent, but not written off either — still pending for the sweep.
@@ -397,25 +380,21 @@ describe('campaigns: failure handling', () => {
     expect((await campaignRow(campaignId))!.status).toBe('completed')
   })
 
-  it('gives up on a transient failure that never clears', async () => {
+  it('writes no recipient off for the number of times a transient failure has been met', async () => {
     const ids = await seedRecipients(1, 'persistent')
     const campaignId = await stageCampaign(ids)
 
     emailBehavior.succeed = false
-    emailBehavior.status = 500
-
-    // Three attempts is the cap; the third writes the recipient off rather
-    // than leaving the campaign to be swept forever.
+    emailBehavior.status = 503
     await processCampaign(env, campaignId)
     await processCampaign(env, campaignId)
-    const third = await processCampaign(env, campaignId)
+    await processCampaign(env, campaignId)
+    const fourth = await processCampaign(env, campaignId)
 
-    expect(third.failed).toBe(1)
-    expect(third.done).toBe(true)
-    const row = await campaignRow(campaignId)
-    expect(row!.failed_count).toBe(1)
-    // The only recipient was written off, so the campaign as a whole failed.
-    expect(row!.status).toBe('failed')
+    // A day's give-up is the one bound on a stuck send (campaigns-guards holds it), not a count of tries.
+    expect(fourth).toEqual({ sent: 0, failed: 0, remaining: 1, done: false })
+    expect((await recipientStatuses(campaignId)).results).toEqual([{ status: 'pending', count: 1 }])
+    expect((await campaignRow(campaignId))!).toEqual({ status: 'sending', sent_count: 0, failed_count: 0 })
   })
 
   it('marks a campaign failed when nothing got through', async () => {

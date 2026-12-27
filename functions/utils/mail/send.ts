@@ -8,43 +8,25 @@
 // only, so the daily-emails worker bundles the seam with no package.
 //
 // Before any service is called, the do-not-send gate in ./gate is asked
-// about the message once the engine's rules are on (engineRulesOn() in
-// ./rules), and for list mail always, whatever the constants say. With the
-// rules off, event mail reads no table and goes as it always has.
+// about every message.
 //
-// List mail, kind 'optional', has two rules more, whatever the constants
+// List mail, kind 'optional', has one rule more, whatever the constants
 // say. It must carry its list and its two one-click headers, as
 // listMailParts in ./footer writes them, or it is refused before the gate
-// is read, so no optional email can leave without them. And it is never
-// handed to Resend: while Resend sends, list mail waits, untried, for
-// Amazon SES, which classifyOnce in ./outcome reads as later. This file
-// only checks the headers a message carries; it never builds them, so the
+// is read, so no optional email can leave without them. This file only
+// checks the headers a message carries; it never builds them, so the
 // daily-emails worker bundles nothing of the links or the footer.
 //
-// Since WS16 step 7 the two services each have their transport, Resend's
-// in ./resend and Amazon SES's in ./ses. A message goes to the one
-// MAIL_SENDER names, with one override, used nowhere else: the
-// newsletter's test send that an LCA admin asks to go through Amazon SES
-// (functions/api/admin/mail/newsletter/test.ts), so the stored key can be
-// proved from the site before the cutover. A message handed to Amazon SES
-// is always under the engine's rules.
+// Amazon SES is the one service, in ./ses.
 
 import type { MailKind } from '../../../domain/mail/lists'
 import { GATE_UNREAD_LOG, emptyGate, openGate, type MailGate, type Refusal } from './gate'
-import { sendThroughResend } from './resend'
-import { engineRulesOn, senderNow } from './rules'
+import { senderNow } from './rules'
 import { sendThroughSes } from './ses'
 import type { MailSender } from './switches'
 
 /** The display name a message carries when it names none, kept with every other address in domain/mail/addresses.ts. */
 export { SENDER_NAME } from '../../../domain/mail/addresses'
-
-/**
- * The two request shapes Resend has been sent: 'single' is sendEmail's in ../email, 'campaign' Group email's in
- * ../admin/campaigns. They stay apart so that the move behind the seam changed no byte of either; WS16 step 12 drops
- * the distinction with Resend.
- */
-export type MailShape = 'single' | 'campaign'
 
 /** A header a message carries beside the ones its transport writes: list mail's two one-click headers. */
 export interface MailHeader {
@@ -65,7 +47,6 @@ interface MailParts {
   html: string
   /** The plain-text part, sent only when it is given and not empty. */
   text?: string
-  shape: MailShape
 }
 
 /**
@@ -74,13 +55,12 @@ interface MailParts {
  * list it goes out on and must carry the two one-click headers, in order, as listMailParts in ./footer writes them:
  * List-Unsubscribe with one HTTPS address, then List-Unsubscribe-Post with 'List-Unsubscribe=One-Click'. A test send
  * may carry them too, so the links in it can be tried, and may name the list it tries, which Amazon SES's transport
- * tags it with and no gate reads; and the newsletter's test alone asks, with `through: 'ses'`, to go through Amazon
- * SES whatever MAIL_SENDER says.
+ * tags it with and no gate reads.
  */
 export type OutgoingMail = MailParts &
   (
     | { kind?: 'event'; listId?: undefined; headers?: undefined }
-    | { kind: 'test'; listId?: string; headers?: MailHeader[]; through?: 'ses' }
+    | { kind: 'test'; listId?: string; headers?: MailHeader[] }
     | { kind: 'optional'; listId: string; headers?: MailHeader[] }
   )
 
@@ -90,7 +70,6 @@ export type OutgoingMail = MailParts &
  */
 export interface MailEnv {
   DB: D1Database
-  RESEND_API_KEY: string
   SES_ACCESS_KEY_ID?: string
   SES_SECRET_ACCESS_KEY?: string
 }
@@ -102,12 +81,11 @@ export interface MailEnv {
 export type SendRefusal = Refusal | 'not_list_mail'
 
 /**
- * What a send came to. A refusal carries the service's status and words, and Amazon SES's its code too, with fromSes
- * marking an answer from Amazon SES, so the words of a failed send can name the service that answered; Resend's
- * answers carry no mark, as before. noAnswer marks a request that threw before any answer came, so the message may or
- * may not have reached the service. Five failures reach no service at all: refused, the seam's or the gate's refusal;
- * gateUnread, list mail held back because the gate could not be read; waitForSes, list mail held back while Resend
- * sends; limitRefused, a request the runtime would not make because the invocation had used its outside calls; and
+ * What a send came to. A refusal carries the service's status, code and words, with fromSes marking an answer from
+ * Amazon SES, so the words of a failed send can name the service that answered. noAnswer marks a request that threw
+ * before any answer came, so the message may or may not have reached the service. Four failures reach no service at
+ * all: refused, the seam's or the gate's refusal; gateUnread, list mail held back because the gate could not be read;
+ * limitRefused, a request the runtime would not make because the invocation had used its outside calls; and
  * keyMissing, a message for Amazon SES on a deployment without its two keys.
  */
 export type SendResult =
@@ -119,7 +97,6 @@ export type SendResult =
       noAnswer?: true
       refused?: SendRefusal
       gateUnread?: true
-      waitForSes?: true
       limitRefused?: true
       keyMissing?: true
       fromSes?: true
@@ -136,14 +113,6 @@ export const REFUSAL_WORDS: Record<SendRefusal, string> = {
 
 /** The words for list mail held back because the gate could not be read. */
 export const GATE_UNREAD_WORDS = 'Not sent yet: the do-not-send list could not be read.'
-
-/**
- * The words for list mail held back while Resend sends (Q41 of the WS16 section, settled): Resend's terms ask bulk
- * mail for a postal address, which no LCA email carries (D41), and for recipients who opted in, and Resend suppresses
- * an address that reports spam for every email of the account, receipts included. So list mail waits, untried, for
- * Amazon SES.
- */
-export const WAIT_FOR_SES_WORDS = 'Not sent yet: list mail goes out through Amazon SES only.'
 
 /** The two one-click headers of RFC 8058, by name, and the value of the second, word for word. */
 export const LIST_UNSUBSCRIBE = 'List-Unsubscribe'
@@ -182,16 +151,7 @@ const LIMIT_REFUSED = /\btoo many subrequests\b/i
 
 /** The transport for each service MAIL_SENDER can name. */
 const TRANSPORTS: Record<MailSender, (env: MailEnv, mail: OutgoingMail) => Promise<SendResult>> = {
-  resend: sendThroughResend,
   ses: sendThroughSes,
-}
-
-/**
- * The one service a message goes to: the one MAIL_SENDER names now, but for the newsletter's test that asks for Amazon
- * SES, the one override, which nothing else can ask for, since only a test send's type carries it.
- */
-function senderFor(mail: OutgoingMail): MailSender {
-  return mail.kind === 'test' && mail.through === 'ses' ? 'ses' : senderNow()
 }
 
 /**
@@ -220,34 +180,27 @@ async function gateAnswer(env: MailEnv, mail: OutgoingMail, kind: MailKind, gate
 }
 
 /**
- * Sends one message through the one service MAIL_SENDER names now, or Amazon SES for the newsletter's test that asks
- * for it, and says what came of it. Never throws, and never hands a message to a second service.
+ * Sends one message through the one service MAIL_SENDER names, and says what came of it. Never throws, and never hands
+ * a message to a second service.
  */
 export async function deliver(env: MailEnv, mail: OutgoingMail, gate?: MailGate): Promise<SendResult> {
   const kind = mail.kind ?? 'event'
   // List mail without its list and its one-click headers never leaves, whatever the constants say: refused here, before
   // the gate is read and before any service is called, and never tried again.
   if (kind === 'optional' && !carriesListParts(mail)) return { ok: false, refused: 'not_list_mail', error: REFUSAL_WORDS.not_list_mail }
-  const sender = senderFor(mail)
+  const sender = senderNow()
   const transport = TRANSPORTS[sender]
   // A sender with no transport here can only come from a mocked module. The message was handed to no service, so it is
   // answered as a refusal, without noAnswer, the mark of a message that may have gone.
   if (!transport) return { ok: false, error: `No transport for ${String(sender)}` }
-  // Whatever goes to Amazon SES is under the rules: MAIL_SENDER 'ses' turns them on, and so does the test's override.
-  const ruled = engineRulesOn() || kind === 'optional' || sender === 'ses'
-  if (ruled) {
-    const refused = await gateAnswer(env, mail, kind, gate)
-    if (refused) return refused
-  }
-  // List mail goes out through Amazon SES only. While Resend sends, a message the gate let through waits, untried, so
-  // the gate's refusals stay final and only mail that may go is put back for later.
-  if (kind === 'optional' && sender === 'resend') return { ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS }
+  const refused = await gateAnswer(env, mail, kind, gate)
+  if (refused) return refused
   try {
     return await transport(env, mail)
   } catch (err) {
     const error = err instanceof Error ? err.message : 'Unknown send error'
-    // Under the rules, a request the runtime refused for the invocation's limit never left, so it is not a lost answer.
-    if (ruled && LIMIT_REFUSED.test(error)) return { ok: false, limitRefused: true, error }
+    // A request the runtime refused for the invocation's limit never left, so it is not a lost answer.
+    if (LIMIT_REFUSED.test(error)) return { ok: false, limitRefused: true, error }
     return { ok: false, noAnswer: true, error }
   }
 }

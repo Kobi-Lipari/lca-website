@@ -97,7 +97,7 @@ const letter = (extra: Record<string, unknown> = {}) => ({
 /** The newsletter's count as GET /api/admin/mail/newsletter answers it, the made-up 155 unless given. */
 const count = (summary: Partial<Record<'addresses' | 'turnedOff' | 'stoppedAll' | 'doNotSend' | 'willGet', number>> = {}) => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'resend', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null, ...summary } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null, ...summary } },
 })
 
 const part = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

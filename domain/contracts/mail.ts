@@ -74,9 +74,8 @@ const newsletterSendSchema = z.strictObject({
 })
 
 /**
- * GET /api/admin/mail/newsletter: the list, its From line ("Louisiana Chess Association <newsletter@...>"), the
- * service that sends now ('ses' since the cutover; 'resend' only after a move back, and while it is 'resend' the
- * newsletter waits for Amazon SES), and the summary: every address in the audience, those who turned it off, stopped
+ * GET /api/admin/mail/newsletter: the list, its From line ("Louisiana Chess Association <newsletter@...>"), and the
+ * summary: every address in the audience, those who turned it off, stopped
  * all optional mail or no longer receive mail (which may overlap), those who will get the next send, the last 10
  * sends, and why the newsletter that is sending waits (WS16 step 5): the words on its next untried row, or null when
  * none is sending or that row holds none.
@@ -84,7 +83,6 @@ const newsletterSendSchema = z.strictObject({
 export const newsletterSummaryResponseSchema = z.strictObject({
   list: z.strictObject({ id: z.string(), name: z.string() }),
   from: z.string(),
-  sendsThrough: z.string(),
   summary: z.strictObject({
     addresses: countSchema,
     turnedOff: countSchema,
@@ -117,11 +115,7 @@ export const newsletterResponseSchema = z.strictObject({
   status: z.literal('sending'),
 })
 
-/**
- * POST /api/admin/mail/newsletter/test's body: the one address the test goes to, the newsletter as written, and, since
- * WS16 step 7, service: 'ses' for a test through Amazon SES whatever service sends now, which an LCA admin alone may ask
- * for; the endpoint reads the role from the session, never from the body.
- */
+/** POST /api/admin/mail/newsletter/test's body: the one address the test goes to, and the newsletter as written. */
 export const newsletterTestRequestSchema = z.looseObject({
   to: z
     .string({ error: 'Add the address the test goes to.' })
@@ -129,7 +123,6 @@ export const newsletterTestRequestSchema = z.looseObject({
     .regex(EMAIL_ADDRESS, 'Add the address the test goes to.'),
   subject: subjectSchema,
   bodyHtml: bodyHtmlSchema,
-  service: z.literal('ses', { error: 'Ask for Amazon SES, or leave the service out.' }).optional(),
 })
 
 /** POST /api/admin/mail/newsletter/test's answer: the test went to the mail service. */

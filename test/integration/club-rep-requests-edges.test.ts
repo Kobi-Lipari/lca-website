@@ -30,7 +30,7 @@ import type { WorkspaceRegionResponse } from '../../domain/contracts'
 import { seedClub, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -73,7 +73,7 @@ beforeEach(async () => {
   flags.pagesOn = true
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   copyStatus = 200
   copiesTried = 0
   underneath = globalThis.fetch

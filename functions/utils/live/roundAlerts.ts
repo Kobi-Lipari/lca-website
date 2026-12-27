@@ -21,7 +21,7 @@ export interface RunReport {
   detail?: string | null
 }
 import { deliverOne, type EmailEnv } from '../email'
-import { classify } from '../mail/outcome'
+import { classifyOnce } from '../mail/outcome'
 import { openLoopGate } from '../mail/gate'
 import { signToken, TokenKeyMissing } from '../tokens'
 import { lcaTimeToMs } from '../time'
@@ -175,7 +175,7 @@ export async function sendRoundAlerts(env: AlertsEnv, opts: { now?: number; keys
     if (!(await claimRow(env.DB, row))) continue
     const message = { ...buildRoundAlertEmail(payload, { siteUrl, unsubscribeUrl: `${siteUrl}/api/round-alerts/unsubscribe/${encodeURIComponent(token)}` }), to: row.email ?? '' }
     const result = await deliverOne(env, message, gate)
-    const outcome = classify(result)
+    const outcome = classifyOnce(result)
     if (result.ok) {
       await markSent(env.DB, row.id)
       sent += 1

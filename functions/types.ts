@@ -8,7 +8,6 @@ export interface Env {
   SUPABASE_SERVICE_ROLE_KEY: string
   STRIPE_SECRET_KEY: string
   STRIPE_WEBHOOK_SECRET: string
-  RESEND_API_KEY: string
   FROM_EMAIL: string
   CONTACT_EMAIL: string
   SUPPORT_EMAIL: string

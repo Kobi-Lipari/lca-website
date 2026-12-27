@@ -11,11 +11,6 @@ export function senderNow(): MailSender {
   return MAIL_SENDER
 }
 
-/** Whether the mail engine's rules hold for every send: once MAIL_LISTS_ON is set, or once Amazon SES sends. */
-export function engineRulesOn(): boolean {
-  return MAIL_LISTS_ON || MAIL_SENDER === 'ses'
-}
-
 /**
  * Whether the links in optional email open: once MAIL_LISTS_ON is set, or once a list email is on record, whatever the
  * constant says then, so a revert of the switch can never break a link in mail already sent; the FTC's CAN-SPAM guide

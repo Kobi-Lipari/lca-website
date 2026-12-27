@@ -34,7 +34,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { maskAddress } from '../../domain/mail/address'
-import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
+import { SENDER_NAME } from '../../domain/mail/addresses'
 import { defaultSubject } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../domain/mail/newsletterLayout'
@@ -54,7 +54,7 @@ import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness, type InvokeOptions } from './harness'
 import { noLongerReceives } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ pageOn: true, listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -181,7 +181,7 @@ beforeEach(async () => {
   resetHarness()
   flags.pageOn = true
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   turned.president = null
@@ -258,7 +258,7 @@ describe('(a) who may send a test of the letter', () => {
 })
 
 describe('(b) to the account\'s own address and to no other', () => {
-  it('sends to the address on the account, as the mail tables keep it, whatever the body holds beside the letter, and never through Amazon SES', async () => {
+  it('sends to the address on the account, as the mail tables keep it, whatever the body holds beside the letter, once, whatever service the body names', async () => {
     const written = address('admin')
     const admin = await person('Player One', 'lca_admin', `  ${written.toUpperCase()} `)
     const letter = await saved(admin)
@@ -266,7 +266,7 @@ describe('(b) to the account\'s own address and to no other', () => {
     const res = await testOf(admin, letter, { to: other, cc: other, bcc: other, replyTo: other, email: other, address: other, service: 'ses' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ sent: true, to: written })
-    expect(emailOutbox.map((e) => [e.to, e.via])).toEqual([[written, 'resend']])
+    expect(emailOutbox.map((e) => [e.to, e.via])).toEqual([[written, 'ses']])
     expect(JSON.stringify(emailOutbox)).not.toContain(other)
   })
 
@@ -324,7 +324,7 @@ describe('(c) the stored letter is what is sent', () => {
     expect(emailOutbox).toHaveLength(1)
     expect(sent.to).toBe(to)
     expect(sent.subject).toBe('[TEST] Sample subject for December')
-    expect(sent.from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
+    expect(sent.from).toBe(`${SENDER_NAME} <newsletter@news.louisianachess.org>`)
     expect(sent.html).toBe(await drawnFor(letter.id, to))
     for (const piece of ['LCA Newsletter', MONTH, 'Example words for a sample letter.', 'In this issue', PREVIEW, 'Sample subject for December']) expect(sent.html, piece).toContain(piece)
     // Both headers, signed for this person's own contact, and the footer's two links, which open.
@@ -556,7 +556,7 @@ describe('(f) the link key and the mail service', () => {
       bodies.push(await res.response.clone().text())
     }
     expect(bodies[1]).toBe(bodies[0])
-    expect(JSON.parse(bodies[0]).error).toMatch(/^Failed to send test email: Resend 500: /)
+    expect(JSON.parse(bodies[0]).error).toBe('Failed to send test email: Amazon SES 500 InternalFailure: harness: simulated Amazon SES outage')
   })
 
   it('sends one test for one press and two for two, each to the same address with the same contact\'s links', async () => {

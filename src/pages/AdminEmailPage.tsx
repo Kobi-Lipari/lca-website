@@ -25,7 +25,7 @@ import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { scheduledForWords } from '@domain/mail/sendLater'
-import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { ALREADY_SENDING } from '@domain/mail/newsletterWords'
 import { groupStopWords } from '@domain/mail/groupSendWords'
 import { safeHtml } from '@/lib/safeHtml'
 import {
@@ -80,8 +80,6 @@ const GUARDRAILS = "Name the newsletter in the subject, put member news first, a
 const BOTH_LINKS = 'Each email carries an unsubscribe link and an email preferences link.'
 /** What Specific people is for while the newsletter is on (Q45), behind Help. */
 const SPECIFIC_PEOPLE_LINE = "For a note about a person's own membership, entry or request. News goes to the LCA newsletter list, which honors each person's choices."
-// Beside the send button, drawn off, while Resend still sends: the newsletter goes out through Amazon SES alone (Q41).
-// The words are the server's own, WAITS_FOR_SES, read from the one copy both write (checkpoint M's review).
 
 /** The one key this page keeps in the browser, with mailLists on: that the newsletter tab's Help has opened by itself once. */
 const HELP_SHOWN_KEY = 'lca-newsletter-help'
@@ -307,21 +305,6 @@ function asCampaign(send: ApiNewsletter['summary']['recent'][number]): ApiCampai
   }
 }
 
-/**
- * The box an LCA admin ticks to send the newsletter's test through Amazon SES while Resend still sends, so the stored
- * key can be proved from the site before the cutover; drawn for no one else. The server reads it from WS16 step 7 on.
- */
-function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
-  const { role } = useAuth()
-  if (role !== 'lca_admin') return null
-  return (
-    <label className={cn('mt-2 flex min-h-6 items-center gap-2 text-sm text-ink', PHONE_TALL)}>
-      <input type="checkbox" className="size-4 accent-ink" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      Send the test through Amazon SES
-    </label>
-  )
-}
-
 /** The members whose address is one of these, as the server finds them, MEMBER_EMAILS_MAX addresses at a time; none it could not read. */
 async function membersByEmail(emails: readonly string[]): Promise<ApiAdminMember[]> {
   const found: ApiAdminMember[] = []
@@ -389,7 +372,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // two parts that open, Help (open by itself the first time in this browser) and Who gets it (closed when the tab opens).
   const [newsletter, setNewsletter] = useState<ApiNewsletter | null>(null)
   const [newsletterFailed, setNewsletterFailed] = useState(false)
-  const [sesTest, setSesTest] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [stopped, setStopped] = useState<string | null>(null)
   // Group email's own Stop: the campaign being stopped, and the words the history's status line shows.
@@ -609,9 +591,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     setTestResult(null)
     try {
       if (mode === 'newsletter') {
-        // The newsletter's own test, with the real footer and links for this address, through Amazon SES when asked.
-        const service = sesTest && newsletter?.sendsThrough === 'resend' ? { service: 'ses' as const } : {}
-        await sendNewsletterTest({ to: testTo, subject: subject.trim(), bodyHtml: body, ...service })
+        // The newsletter's own test, with the real footer and links for this address.
+        await sendNewsletterTest({ to: testTo, subject: subject.trim(), bodyHtml: body })
       } else {
         await sendTestCampaignEmail({ email: testTo, subject: subject.trim(), bodyHtml: body })
       }
@@ -657,7 +638,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // With mailLists on the subtitle says what the page offers now; today's promises a group by role, club or status.
   const tabs = forMediaManager ? MEDIA_MANAGER_TABS : FEATURES.mailLists ? NEWSLETTER_TABS : TODAY_TABS
   const subtitle = forMediaManager ? MEDIA_MANAGER_SUBTITLE : NEWSLETTER_SUBTITLE
-  const waitsForSes = newsletter?.sendsThrough === 'resend'
   // The newsletter tab's own words are 14px or more, its openers and its controls on a phone 44px tall (checkpoint M's
   // review); every other tab, and the page with mailLists off, keeps today's sizes.
   const nl = mode === 'newsletter'
@@ -844,7 +824,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                     {testSending ? 'Sending…' : 'Send test'}
                   </Button>
                 </div>
-                {mode === 'newsletter' && waitsForSes && <SesTestChoice checked={sesTest} onChange={setSesTest} />}
                 {FEATURES.mailLists ? (
                   <p role="status" className={cn(nl ? 'text-sm' : 'text-xs', testResult && 'mt-2', testResult?.ok ? 'text-ok-700' : 'text-destructive')}>{testResult?.message}</p>
                 ) : testResult && (
@@ -872,19 +851,17 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                 </p>
               ) : mode === 'newsletter' ? (
                 <div className="space-y-1.5">
-                  {/* Off while Resend still sends, and while a newsletter is sending, with the reason beside it; the one confirm
-                      step asks with the count. */}
+                  {/* Off while a newsletter is sending, with the reason beside it; the one confirm step asks with the
+                      count. */}
                   <Button
                     type="button"
                     className={cn('w-full', GOLD, PHONE_TALL)}
-                    disabled={sending || waitsForSes || newsletterSending || newsletter === null || !canPreview}
+                    disabled={sending || newsletterSending || newsletter === null || !canPreview}
                     onClick={handleSendNewsletter}
                   >
                     <Send className="mr-1.5 size-3.5" /> {sending ? 'Sending…' : 'Send to the LCA newsletter list'}
                   </Button>
-                  {waitsForSes ? (
-                    <p className="text-sm text-muted-foreground">{WAITS_FOR_SES}</p>
-                  ) : newsletterSending ? (
+                  {newsletterSending ? (
                     <p className="text-sm text-muted-foreground">{waitingLine ?? ALREADY_SENDING}</p>
                   ) : !canPreview && (
                     <p className="text-sm text-muted-foreground">

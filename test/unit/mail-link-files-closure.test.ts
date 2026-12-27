@@ -73,7 +73,7 @@ const KEPT_OUT = [
 ]
 
 /** The seam's files and the gate, which check the headers a message carries and never build them. */
-const SEAM = ['send', 'resend', 'switches', 'rules', 'outcome', 'gate'].map((name) => `functions/utils/mail/${name}.ts`)
+const SEAM = ['send', 'switches', 'rules', 'outcome', 'gate'].map((name) => `functions/utils/mail/${name}.ts`)
 
 describe('the daily-emails worker and the files of the signed links', () => {
   const { files, packages } = closure(ENTRY)

@@ -710,8 +710,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   })
   /** "Read the letter again" for an announcement whose club and event could not be read: why it read nothing, if so. */
   const [readAgainSaid, setReadAgainSaid] = useState('')
-  // Whether the bar offers Send: switched on and not waiting for the move to Amazon. Help's step 6 says the same.
-  const barSends = send.state !== 'off' && send.state !== 'waits'
+  // Whether the bar offers Send: switched on. Help's step 6 says the same.
+  const barSends = send.state !== 'off'
   const [month, setMonth] = useState(issue.letter.monthLabel)
   const [subject, setSubject] = useState(issue.letter.subject)
   const [preheader, setPreheader] = useState(issue.letter.preheader)
@@ -1065,9 +1065,9 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     setBarSaid(testSaid(outcome))
   }
 
-  /** Send drawn quiet says why on a press: switched off, that it is not here yet; on, while the newsletter goes through Resend, why it waits. */
+  /** Send drawn quiet, while switched off, says on a press that it is not here yet. */
   function sendNotYet() {
-    setBarSaid({ tone: 'note', words: send.state === 'waits' ? kindWords.waitsForSes : SEND_NOT_HERE_YET })
+    setBarSaid({ tone: 'note', words: SEND_NOT_HERE_YET })
   }
 
   /** Send did not ask: why, in words, with nothing sent and the focus left on Send. */
@@ -1119,7 +1119,6 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     const fresh = await send.reread()
     if (!live.current) return
     if (fresh === null) return sendHeld(SEND_COUNT_UNREAD)
-    if (fresh.sendsThrough === 'resend') return sendHeld(kindWords.waitsForSes, 'note')
     if (fresh.summary.recent.some((row) => row.status === 'sending')) return sendHeld(kindWords.alreadySending)
     if (fresh.summary.willGet === 0) return sendHeld(kindWords.nobodyOnList)
     // Sending later: the warnings and who a letter given a time goes to are read again now, for the words just saved.
@@ -1413,7 +1412,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   const wide = widens(whoChoice) || keptCount > 0
   const chosenCount = FEATURES.mailSendWiden && wide ? (whoTotal ?? (countReading ? null : 'failed')) : count
   // The gold step reads "Review and send" whenever the page's own Send works with mailSendWiden on (decision 86).
-  const review = FEATURES.mailSendWiden && send.state !== 'off' && send.state !== 'waits'
+  const review = FEATURES.mailSendWiden && send.state !== 'off'
   // "Add people" needs the page's own Send working, the list's own number and a letter the server holds, which the read
   // for a choice names. While Send gets ready to ask, it opens nothing, so the choice cannot change under the question.
   // While the letter holds a time who it goes to is the time's (rule 21), so it is not offered.
@@ -1611,10 +1610,10 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
           </>
         }
         returnFocus={() => [opener.current, carry.find('see'), ...(side.current?.querySelectorAll<HTMLElement>('button') ?? [])]}
-        // On a phone with the page's own Send on, the sheet's foot holds the bar's test and Send too; switched off, while
-        // the newsletter goes through Resend, or on a tablet, the foot is "Back to writing" alone, as before.
+        // On a phone with the page's own Send on, the sheet's foot holds the bar's test and Send too; switched off, or on
+        // a tablet, the foot is "Back to writing" alone, as before.
         sends={
-          phone && send.state !== 'off' && send.state !== 'waits' ? (
+          phone && send.state !== 'off' ? (
             <SheetSendRow
               send={{ state: send.state, sending: send.sending }}
               count={chosenCount}
@@ -1646,8 +1645,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         onTest={() => void sendTest()}
         testing={testing}
         onSendNotYet={sendNotYet}
-        // Switched off, or while the newsletter goes through Resend, Send keeps saying why on a press and sends nothing.
-        onSend={send.state === 'off' || send.state === 'waits' ? undefined : () => void sendPress()}
+        // Switched off, Send keeps saying why on a press and sends nothing.
+        onSend={send.state === 'off' ? undefined : () => void sendPress()}
         send={{ state: send.state, sending: send.sending }}
         // Stop is drawn only while switched on and a send is on its way; it asks first.
         onStop={() => {

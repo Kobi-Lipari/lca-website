@@ -43,7 +43,7 @@ import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament, seed
 import { expectContract, invoke, resetHarness, type Aal } from './harness'
 import { countingDb, noWaits, type Ran } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ regionOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ regionOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -70,7 +70,7 @@ beforeEach(() => {
   resetHarness()
   flags.regionOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   noWaits()
 })
 afterEach(() => {

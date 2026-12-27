@@ -54,7 +54,7 @@
 //
 // Its emails go through sendEmail in the run's own try and catch, as the
 // keeper's email of step 28 goes, with one read of the mail gate for the
-// run's addresses once the mail engine's rules are on, as the monthly check
+// run's addresses, as the monthly check
 // reads it. The links are built on the site's own address (resolveSiteUrl
 // with no request), never on a request's.
 //
@@ -65,7 +65,6 @@
 
 import { sendEmail, type EmailEnv } from '../email'
 import { openLoopGate, type MailGate } from '../mail/gate'
-import { engineRulesOn } from '../mail/rules'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { recordRun, type RunOutcome } from '../admin/automations'
 import { CLUB_KEEPERS_ON } from './pages'
@@ -222,7 +221,7 @@ export async function runReportClock(
     answer.notReached = due.length - planned.length
 
     const addresses = planned.flatMap((p) => p.copies.map((c) => c.person.email))
-    const gate: MailGate | undefined = engineRulesOn() && addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined
+    const gate: MailGate | undefined = addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined
 
     let sends = 0
     // Every claim held while none of its emails has been taken. A claim leaves this set the moment one of its

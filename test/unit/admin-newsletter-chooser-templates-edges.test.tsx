@@ -85,7 +85,7 @@ const letter = () => ({
 })
 const count = () => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'resend', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
 })
 const template = (extra: Record<string, unknown> = {}) => ({ id: 'sample-template-1', name: 'Sample club night', savedAt: '2026-11-24 15:00:00', by: 'Player', version: 1, ...extra })
 const templates = (...list: unknown[]) => ({ status: 200, body: { templates: list } })

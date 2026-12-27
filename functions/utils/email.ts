@@ -11,7 +11,7 @@ import {
   p,
 } from './emailLayout'
 import type { MailGate } from './mail/gate'
-import { classify, type OutcomeKind } from './mail/outcome'
+import { classifyOnce, type OutcomeKind } from './mail/outcome'
 import { deliver, type SendResult } from './mail/send'
 
 export { escapeHtml, formatEventDate, ticketRef } from './emailLayout'
@@ -38,13 +38,11 @@ export interface EmailMessage {
  * The minimal environment the email transport needs. Both the Pages
  * Functions Env and the daily-emails Worker Env satisfy it structurally,
  * so this module can be shared by both without importing either Env type.
- * DB is the database the mail seam's do-not-send gate reads, once the
- * engine's rules are on. The two keys of Amazon SES are read by its
- * transport, once it sends.
+ * DB is the database the mail seam's do-not-send gate reads. The two
+ * keys of Amazon SES are read by its transport.
  */
 export interface EmailEnv {
   DB: D1Database
-  RESEND_API_KEY: string
   FROM_EMAIL?: string
   REPLY_TO_EMAIL?: string
   SES_ACCESS_KEY_ID?: string
@@ -59,7 +57,7 @@ export interface EmailEnv {
  */
 export { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../../domain/mail/addresses'
 
-/** Hands one message to the mail seam in sendEmail's request shape, with its From and its reply-to chosen as always. */
+/** Hands one message to the mail seam, with its From and its reply-to chosen as always. */
 function deliverEmail(env: EmailEnv, message: EmailMessage, gate?: MailGate): Promise<SendResult> {
   const from = env.FROM_EMAIL ?? DEFAULT_FROM
   const replyTo = message.replyTo ?? env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO
@@ -71,7 +69,6 @@ function deliverEmail(env: EmailEnv, message: EmailMessage, gate?: MailGate): Pr
     subject: message.subject,
     html: message.html,
     text: message.text,
-    shape: 'single',
   }, gate)
 }
 
@@ -79,7 +76,7 @@ function deliverEmail(env: EmailEnv, message: EmailMessage, gate?: MailGate): Pr
  * The words a failed send is reported with: a request that threw carries the words it threw with, and a message that
  * reached no service (the gate's refusal, a limit of the runtime, or Amazon SES's keys missing on this deployment) the
  * seam's own plain words, which name no address; a refusal by Amazon SES, Amazon's own words, which name the service,
- * its status and its code; and a refusal by Resend, its status and its words, as before.
+ * its status and its code; and any other refusal, its status and its words.
  */
 export function failureWords(result: Exclude<SendResult, { ok: true }>): string {
   if (result.noAnswer || result.refused || result.gateUnread || result.limitRefused || result.keyMissing) return result.error
@@ -120,13 +117,13 @@ export async function trySendEmail(env: EmailEnv, message: EmailMessage, gate?: 
 
 /**
  * Sends one email and says what came of it as a loop that marks its rows needs it: sent, worth another try later, or
- * never, by classify in ./mail/outcome. Never throws. A failure is logged as trySendEmail logs it; a message the gate
+ * never, by classifyOnce in ./mail/outcome. Never throws. A failure is logged as trySendEmail logs it; a message the gate
  * refused is logged with its refusal's words alone, never with the address.
  */
 export async function sendEmailOutcome(env: EmailEnv, message: EmailMessage, gate?: MailGate): Promise<OutcomeKind> {
   const result = await deliverEmail(env, message, gate)
   if (!result.ok) console.warn(failureWords(result))
-  return classify(result)
+  return classifyOnce(result)
 }
 
 /**

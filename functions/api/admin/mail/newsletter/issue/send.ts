@@ -9,8 +9,7 @@
 //
 // The body is { issueId, version } through parseBody: the stored letter by
 // its id and the version the page read, and nothing typed. Then, in this
-// order, with nothing written and nothing sent before any refusal: 409 in
-// WAITS_FOR_SES's words while the site sends through Resend; 503 with no link
+// order, with nothing written and nothing sent before any refusal: 503 with no link
 // key; 404 for a letter that is not the newsletter's, or 409
 // { error, reason, changedBy, changedAt } in SEND_CHANGED's words for one
 // sent, set aside or written to since it was read (letterToTest); 400 in
@@ -108,13 +107,11 @@ import {
   SEND_NO_SUBJECT,
   SEND_NO_SUBJECT_OR_WORDS,
   SEND_NO_WORDS,
-  WAITS_FOR_SES,
   letterListOf,
   noSenderRefusal,
   pageNotFound,
   sendTooLong,
 } from '../../../../../utils/mail/newsletterAnswers'
-import { senderNow } from '../../../../../utils/mail/rules'
 import { announcementCauseOf } from '../../../../../utils/mail/eventFacts'
 import { announcementRefusalWords } from '../../../../../../domain/mail/sendLater'
 import { NEWSLETTER_MAX_EXTRA_EMAILS } from '../../../../../../domain/mail/typedAddresses'
@@ -201,7 +198,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const noSender = noSenderRefusal(listId)
   if (noSender) return noSender
 
-  if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)
   const secret = context.env.MAIL_LINK_SECRET
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 

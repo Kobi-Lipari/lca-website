@@ -43,7 +43,7 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
       return true
     },
     get MAIL_SENDER() {
-      return 'resend' as const
+      return 'ses' as const
     },
   }
 })

@@ -16,7 +16,7 @@
 
 ### 0.1 Environment & repo gotchas (each of these has cost real time before)
 
-- **Stack:** React 19 + TypeScript + Vite + Tailwind + shadcn/ui frontend; Cloudflare Pages Functions backend; D1 (SQLite) database `lca-db`; Supabase Auth (Bearer JWT); Resend email; R2 for images. Colors: Navy `#1a2744`, Gold `#c8a94a`. Font: Geist.
+- **Stack:** React 19 + TypeScript + Vite + Tailwind + shadcn/ui frontend; Cloudflare Pages Functions backend; D1 (SQLite) database `lca-db`; Supabase Auth (Bearer JWT); Amazon SES email; R2 for images. Colors: Navy `#1a2744`, Gold `#c8a94a`. Font: Geist.
 - **There is no Python at runtime.** Cloudflare Workers/Pages Functions run JS/TS only. All chess logic must be TypeScript (see §2.1). Python may be used only as a local dev-time scripting tool.
 - **Pages Functions conventions:** handlers are `PagesFunction<Env>` exports (`onRequestGet`, `onRequestPost`, ...). Use the existing helpers from `functions/utils/response` (`jsonResponse`, `errorResponse`, `parseJsonBody`, `isResponse`, `handleOptions`) and auth from `functions/utils/auth.ts` (`requireAuthedMember`, `requireAdmin`, etc.). Read these files before writing a handler; do not work from remembered signatures.
 - **Import depth bugs are the #1 recurring typecheck failure** in `functions/`. Always run `npm run typecheck:functions` before declaring backend work done.
@@ -262,7 +262,7 @@ Reported table (this goes in the README verbatim): per profile/dataset → raw e
 
 ### 7.3 Integration tests
 
-Extraction endpoint: mock the Anthropic fetch (do NOT call the real API in tests — follow however the repo mocks Resend/Stripe in an existing test). Test auth required, rate limit, oversize rejection, malformed-JSON-from-model recovery. Decoder: already unit-tested from Week 1; add a route-audit entry if the repo's route-audit test requires it (it parses `src/lib/api.ts` fetch calls — new API wrappers must have matching handler files or that test fails).
+Extraction endpoint: mock the Anthropic fetch (do NOT call the real API in tests — follow however the repo mocks Amazon SES/Stripe in an existing test). Test auth required, rate limit, oversize rejection, malformed-JSON-from-model recovery. Decoder: already unit-tested from Week 1; add a route-audit entry if the repo's route-audit test requires it (it parses `src/lib/api.ts` fetch calls — new API wrappers must have matching handler files or that test fails).
 
 ---
 

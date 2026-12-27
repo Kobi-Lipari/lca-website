@@ -19,8 +19,8 @@ import {
   LINK_KEY_DIFFERS_WORDS, MAIL_KEY_MISSING_WORDS, NO_CLEAR_ANSWER_WORDS, NO_LINK_WORDS, NO_LIST_SENDER_WORDS, WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
 import { STOPPED_WORDS } from '../../functions/utils/mail/lists'
-import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, NOTHING_SENDING, WAITS_FOR_SES } from '../../functions/utils/mail/newsletterAnswers'
-import { GATE_UNREAD_WORDS, REFUSAL_WORDS, WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
+import { GATE_UNREAD_WORDS, REFUSAL_WORDS } from '../../functions/utils/mail/send'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -36,9 +36,9 @@ const SOURCE = [
  */
 const CHANGED_PARTS: ReadonlyArray<readonly [file: string, from: string, to: string | null]> = [
   ['functions/utils/admin/campaigns.ts', '// functions/utils/admin/campaigns.ts', "import { DEFAULT_FROM"],
-  ['functions/utils/admin/campaigns.ts', "// ── Under the engine's rules", ' * How long the request path keeps working'],
-  ['functions/utils/admin/campaigns.ts', " * The request path under the engine's rules", ' * Finishes any campaign that still has work left.'],
-  ['functions/utils/admin/campaigns.ts', " * The sweep under the engine's rules", null],
+  ['functions/utils/admin/campaigns.ts', "// ── Outcomes and runs", ' * Sends as much of a fresh campaign'],
+  ['functions/utils/admin/campaigns.ts', " * It goes by the plan's sizes", ' * Finishes any campaign that still has work left.'],
+  ['functions/utils/admin/campaigns.ts', " * The sweep, by the plan's sizes", null],
   ['functions/utils/auth.ts', ' * The 403 an LCA admin gets when the session carries no second factor', '// ── LCA Observer and LCA Officer'],
   ['functions/utils/auth.ts', ' * The people who may send the LCA newsletter', ' * Adding, editing and removing governance documents'],
 ]
@@ -104,7 +104,6 @@ describe('the files of WS16 step 4', () => {
 
 describe('the newsletter\'s words, as the entry gives them', () => {
   it('the send\'s refusals and the stop\'s, word for word', () => {
-    expect(WAITS_FOR_SES).toBe('The newsletter goes out through Amazon SES, which this site does not send through yet. You can write it and send yourself a test.')
     expect(LINK_KEY_MISSING).toBe('Not sent: the mail link key is missing on this deployment.')
     expect(NOBODY_ON_THE_LIST).toBe('Nobody is on the newsletter list right now.')
     expect(ALREADY_SENDING).toBe('The newsletter is already sending. Wait for it to finish.')
@@ -118,15 +117,14 @@ describe('the newsletter\'s words, as the entry gives them', () => {
     expect(LINK_KEY_DIFFERS_WORDS).toBe('Not sent yet: the link key on this deployment is not the one this email was made with.')
     expect(MAIL_KEY_MISSING_WORDS).toBe('Not sent yet: the mail key is missing on this deployment.')
     expect(GATE_UNREAD_WORDS).toBe('Not sent yet: the do-not-send list could not be read.')
-    expect(WAIT_FOR_SES_WORDS).toBe('Not sent yet: list mail goes out through Amazon SES only.')
     expect(REFUSAL_WORDS.do_not_send).toBe('Not sent: this address no longer receives mail.')
     expect(REFUSAL_WORDS.opted_out).toBe('Not sent: this person turned this email off.')
   })
 
   it('every one of them is plain: a sentence of its own, ending in a full stop, naming no address, token or tool', () => {
     const words = [
-      WAITS_FOR_SES, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, ALREADY_SENDING, NOTHING_SENDING, STOPPED_WORDS, WRITTEN_OFF_WORDS, NO_CLEAR_ANSWER_WORDS,
-      LINK_KEY_DIFFERS_WORDS, MAIL_KEY_MISSING_WORDS, NO_LIST_SENDER_WORDS, NO_LINK_WORDS, GATE_UNREAD_WORDS, WAIT_FOR_SES_WORDS, ...Object.values(REFUSAL_WORDS),
+      LINK_KEY_MISSING, NOBODY_ON_THE_LIST, ALREADY_SENDING, NOTHING_SENDING, STOPPED_WORDS, WRITTEN_OFF_WORDS, NO_CLEAR_ANSWER_WORDS,
+      LINK_KEY_DIFFERS_WORDS, MAIL_KEY_MISSING_WORDS, NO_LIST_SENDER_WORDS, NO_LINK_WORDS, GATE_UNREAD_WORDS, ...Object.values(REFUSAL_WORDS),
     ]
     for (const sentence of words) {
       expect(sentence, sentence).toMatch(/[.]$/)

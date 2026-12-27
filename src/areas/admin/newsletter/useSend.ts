@@ -8,12 +8,11 @@
 //
 // - With mailPageSend off: the count is read once as the page opens and never
 //   again, as the page has always read it, and the state is 'off'.
-// - With it on: the hook keeps the service the newsletter goes through, the
-//   send that is on its way if there is one, why it waits, and the count. It
+// - With it on: the hook keeps the send that is on its way if there is one,
+//   why it waits, and the count. It
 //   reads again every 3 seconds only while a newsletter is sending, or a
 //   send's start is not yet read, and stops when the page is left.
-// - The state comes from that read: 'waits' while the newsletter goes through
-//   Resend, 'unknown' while no read has answered, 'sending' while one is on
+// - The state comes from that read: 'unknown' while no read has answered, 'sending' while one is on
 //   its way, else 'ready'. While the press is at work the page sets a state
 //   of its own ('preparing', 'asking', 'posting', 'started', 'stopping'),
 //   which wins. 'started' holds from a send's answer until a read of the
@@ -37,7 +36,7 @@ export type NewsletterRow = ApiNewsletter['summary']['recent'][number]
 /** What the press is doing while it is at work, which the page sets and clears. */
 export type SendLocal = 'preparing' | 'asking' | 'posting' | 'started' | 'stopping'
 
-export type SendState = 'off' | 'waits' | 'unknown' | 'ready' | 'sending' | SendLocal
+export type SendState = 'off' | 'unknown' | 'ready' | 'sending' | SendLocal
 
 /** A line for the bar's status line: said once while `fresh`, then marked said. */
 export interface SendSaid {
@@ -51,8 +50,6 @@ export interface NewsletterSend {
   state: SendState
   /** The count for the count card, Send and More options. */
   reach: ReachRead
-  /** The service the newsletter goes through, or null until a read answers. */
-  sendsThrough: string | null
   /** The send on its way, or null. */
   sending: NewsletterRow | null
   /** Why the send on its way waits, in the server's words, or null. */
@@ -214,12 +211,11 @@ export function useNewsletterSend(mayCall: boolean, kind: LetterKind = 'newslett
 
   const state: SendState = !on
     ? 'off'
-    : local ?? (read?.sendsThrough === 'resend' ? 'waits' : read === null ? 'unknown' : sending ? 'sending' : 'ready')
+    : local ?? (read === null ? 'unknown' : sending ? 'sending' : 'ready')
 
   return {
     state,
     reach,
-    sendsThrough: on ? (read?.sendsThrough ?? null) : null,
     sending,
     waits: on && sending ? (read?.summary.waits ?? null) : null,
     willGet: on && read ? read.summary.willGet : null,

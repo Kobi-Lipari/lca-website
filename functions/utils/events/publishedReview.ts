@@ -68,7 +68,7 @@ export function eventDays(date: string, endDate: string | null): string {
 }
 
 /**
- * The pause between one admin's email and the next. Resend limits how fast
+ * The pause between one admin's email and the next. The mail service limits how fast
  * its API may be called, and a send it refuses for that is not tried again
  * here, so the notice keeps to the pace functions/utils/admin/campaigns.ts
  * sends the group email at. Nothing waits before the first email.

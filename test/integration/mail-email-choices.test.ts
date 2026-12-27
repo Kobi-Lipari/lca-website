@@ -8,7 +8,7 @@
 // functions/utils/mail/switches, set before every case, so no value the
 // code ships with decides one. Every token is signed here with the key the
 // harness binds, read from the environment. Nothing here reaches an
-// outside service: the harness answers Resend and the sign-in service.
+// outside service: the harness answers Amazon SES and the sign-in service.
 //
 // - The one-click POST of RFC 8058, in multipart and urlencoded form and as
 //   the page's empty JSON: 200 with no Location and no Set-Cookie, the
@@ -31,9 +31,9 @@
 //   spam report's mark on a list that is not a main mailer, lifted by the
 //   person's own choice, read by the gate's own rule.
 // - The seam: list mail without its list or its one-click headers refused
-//   before the gate and any service, list mail never handed to Resend, a
-//   test send through Resend with its headers from noreply@, and event
-//   mail's request carrying no headers.
+//   before the gate and any service, the gate's refusals of list mail
+//   final, a test send with its headers from the From it was given, and
+//   event mail's request carrying no headers.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
@@ -48,14 +48,17 @@ import { LINK_NOT_WORKING } from '../../functions/utils/mail/linkAnswers'
 import { MailLinkKeyMissing, signLink } from '../../functions/utils/mail/links'
 import { inNewsletterAudience, listAddressSql, NEWSLETTER_AUDIENCE_SQL } from '../../functions/utils/mail/lists'
 import { classifyOnce } from '../../functions/utils/mail/outcome'
-import { deliver, ONE_CLICK, REFUSAL_WORDS, WAIT_FOR_SES_WORDS, type MailHeader } from '../../functions/utils/mail/send'
+import { deliver, ONE_CLICK, REFUSAL_WORDS, type MailHeader } from '../../functions/utils/mail/send'
 import { isListAddress, normalizeAddress } from '../../domain/mail/address'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember, seedTournament, type SeedMailContactOptions } from './factories'
 import { emailOutbox, fetchCount, invoke, resetHarness } from './harness'
 import { bindings, countingDb, message } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+/** What the seam answers for a message Amazon SES took, with the harness's id for it. */
+const SENT = { ok: true, providerId: expect.stringMatching(/^ses-\d+$/) }
+
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -153,7 +156,7 @@ const clubHeaders = async (contactId: string): Promise<MailHeader[]> => [
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['mail_list_choices', 'mail_contacts', 'mail_do_not_send']) await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -464,7 +467,7 @@ describe('choices per list, keyed by address', () => {
       const res = await invoke(registrationPost, { method: 'POST', as: memberId, body: { tournamentId, section: 'Open' } })
       expect(res.status, String(listsOn)).toBe(201)
       expect(emailOutbox.map((e) => e.to), String(listsOn)).toEqual([address])
-      expect(await deliver(bindings as never, message(address)), String(listsOn)).toEqual({ ok: true })
+      expect(await deliver(bindings as never, message(address)), String(listsOn)).toEqual(SENT)
       expect(emailOutbox.map((e) => e.to), String(listsOn)).toEqual([address, address])
     }
   })
@@ -589,8 +592,8 @@ describe('the email preferences endpoint', () => {
     expect(club(await on.json())).toMatchObject({ on: true })
     expect(await choiceOf(contactId, CLUB_LIST)).toMatchObject({ choice: 'in', source: 'preferences' })
     expect(await contactRow(contactId)).toMatchObject({ complained_at: '2026-11-05 12:00:00' })
-    // The gate now lets it through, and the seam holds it back for Amazon SES.
-    expect(await deliver(bindings as never, await list())).toEqual({ ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS })
+    // The gate now lets it through, and it goes.
+    expect(await deliver(bindings as never, await list())).toEqual(SENT)
     // A contact with no mark that turns the list on only loses the 'out'.
     const plain = await memberContact('plain.member@test.lca', { choices: { [CLUB_LIST]: { choice: 'out' } } })
     await patchChoices(await preferencesToken(plain), { lists: { [CLUB_LIST]: true } })
@@ -652,59 +655,47 @@ describe('list mail at the seam', () => {
     const contactId = await memberContact('player.one@test.lca')
     const cases = { ...(await variants(contactId)) }
     for (const listsOn of [false, true]) {
-      for (const sender of ['resend', 'ses']) {
-        flags.listsOn = listsOn
-        flags.sender = sender
-        const calls = fetchCount
-        const { db, ran } = countingDb()
-        for (const [what, headers] of Object.entries(cases)) {
-          const result = await deliver({ ...bindings, DB: db } as never, message('player.one@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers }))
-          expect(result, `${what}, ${String(listsOn)}, ${sender}`).toEqual({ ok: false, refused: 'not_list_mail', error: REFUSAL_WORDS.not_list_mail })
-          expect(classifyOnce(result)).toBe('never')
-        }
-        // List mail that names no list, which only a cast can write, is refused the same way, where it once waited.
-        const noList = { ...message('player.one@test.lca'), kind: 'optional', headers: await listHeaders(contactId) } as never
-        expect(await deliver({ ...bindings, DB: db } as never, noList)).toEqual({ ok: false, refused: 'not_list_mail', error: REFUSAL_WORDS.not_list_mail })
-        expect(ran).toEqual([])
-        expect(fetchCount).toBe(calls)
+      flags.listsOn = listsOn
+      const calls = fetchCount
+      const { db, ran } = countingDb()
+      for (const [what, headers] of Object.entries(cases)) {
+        const result = await deliver({ ...bindings, DB: db } as never, message('player.one@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers }))
+        expect(result, `${what}, ${String(listsOn)}`).toEqual({ ok: false, refused: 'not_list_mail', error: REFUSAL_WORDS.not_list_mail })
+        expect(classifyOnce(result)).toBe('never')
       }
+      // List mail that names no list, which only a cast can write, is refused the same way, where it once waited.
+      const noList = { ...message('player.one@test.lca'), kind: 'optional', headers: await listHeaders(contactId) } as never
+      expect(await deliver({ ...bindings, DB: db } as never, noList)).toEqual({ ok: false, refused: 'not_list_mail', error: REFUSAL_WORDS.not_list_mail })
+      expect(ran).toEqual([])
+      expect(fetchCount).toBe(calls)
     }
     expect(emailOutbox).toEqual([])
   })
 
-  it('never hands list mail to Resend: the gate is asked and its refusals stay final, and mail it lets through waits, untried, for Amazon SES', async () => {
+  it('asks the gate for list mail, whose refusals stay final, and sends what it lets through, through Amazon SES', async () => {
     const reader = await memberContact('reader@test.lca')
     const out = await memberContact('out.reader@test.lca', { choices: { [NEWSLETTER_LIST_ID]: { choice: 'out' } } })
     for (const listsOn of [false, true]) {
       flags.listsOn = listsOn
+      expect(await deliver(bindings as never, message('reader@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: await listHeaders(reader) }))).toEqual(SENT)
       const calls = fetchCount
-      const waiting = await deliver(bindings as never, message('reader@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: await listHeaders(reader) }))
-      expect(waiting).toEqual({ ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS })
-      expect(classifyOnce(waiting)).toBe('later')
       const refused = await deliver(bindings as never, message('out.reader@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: await listHeaders(out) }))
       expect(refused).toEqual({ ok: false, refused: 'opted_out', error: REFUSAL_WORDS.opted_out })
       expect(fetchCount).toBe(calls)
     }
-    expect(emailOutbox).toEqual([])
-    // Since WS16 step 7 Amazon SES has its transport: while it sends, the message goes to Amazon SES's catch point, and
-    // still nothing reaches Resend's.
-    flags.sender = 'ses'
-    expect(await deliver(bindings as never, message('reader@test.lca', { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: await listHeaders(reader) })))
-      .toMatchObject({ ok: true })
-    expect(emailOutbox.map((e) => [e.to, e.via])).toEqual([['reader@test.lca', 'ses']])
+    expect(emailOutbox.map((e) => [e.to, e.via])).toEqual([['reader@test.lca', 'ses'], ['reader@test.lca', 'ses']])
   })
 
-  it('sends a test through Resend with its one-click headers and its footer, from noreply@louisianachess.org whatever From it was given', async () => {
+  it('sends a test with its one-click headers and its footer, from the From it was given', async () => {
     const contactId = await memberContact('tester@test.lca')
     const parts = await listMailParts({ SITE_URL: SITE, MAIL_LINK_SECRET: key() }, { contactId, listId: NEWSLETTER_LIST_ID })
     const html = renderEmail({ siteUrl: SITE, heading: 'Sample newsletter', body: '<p>Sample news.</p>', listFooter: parts.footerHtml })
     for (const from of [DEFAULT_FROM, 'some.other.sender@example.org']) {
-      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from, html, shape: 'campaign', headers: parts.headers }))
-      expect(result).toEqual({ ok: true })
+      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from, html, headers: parts.headers }))
+      expect(result).toEqual(SENT)
     }
-    expect(emailOutbox).toHaveLength(2)
+    expect(emailOutbox.map((e) => e.from)).toEqual([`${SENDER_NAME} <${DEFAULT_FROM}>`, `${SENDER_NAME} <some.other.sender@example.org>`])
     for (const sent of emailOutbox) {
-      expect(sent.from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
       expect(sent.headers).toEqual({ 'List-Unsubscribe': parts.headers[0].value, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' })
       expect(sent.headers?.['List-Unsubscribe']).toBe(`<${SITE}/api/mail/unsubscribe/${await unsubscribeToken(contactId)}>`)
       expect(sent.html).toContain(LIST_FOOTER_WORDS[NEWSLETTER_LIST_ID].unsubscribeLabel)
@@ -715,11 +706,10 @@ describe('list mail at the seam', () => {
     expect(await choiceOf(contactId)).toMatchObject({ choice: 'out', source: 'link' })
   })
 
-  it('sends event mail with no headers object at all, so its request is the same as before', async () => {
-    expect(await deliver(bindings as never, message('player.one@test.lca'))).toEqual({ ok: true })
-    expect(await deliver(bindings as never, message('player.one@test.lca', { shape: 'campaign' }))).toEqual({ ok: true })
-    // No headers object, and since WS16 step 7 the mark of the catch point that took the message, Resend's.
-    for (const sent of emailOutbox) expect(Object.keys(sent).sort()).toEqual(['from', 'html', 'subject', 'text', 'to', 'via'])
-    for (const sent of emailOutbox) expect(sent.via).toBe('resend')
+  it('sends event mail with no headers at all, tagged as event mail and no list', async () => {
+    expect(await deliver(bindings as never, message('player.one@test.lca'))).toEqual(SENT)
+    expect(await deliver(bindings as never, message('player.one@test.lca'))).toEqual(SENT)
+    for (const sent of emailOutbox) expect(Object.keys(sent).sort()).toEqual(['from', 'html', 'subject', 'tags', 'text', 'to', 'via'])
+    for (const sent of emailOutbox) expect([sent.via, sent.tags]).toEqual(['ses', { kind: 'event' }])
   })
 })

@@ -34,7 +34,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, expectContract, invoke, resetHarness } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -78,10 +78,10 @@ beforeAll(() => {
   harnessFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
-    if (typeof init?.body === 'string' && (url.hostname === 'api.resend.com' || url.hostname === 'email.us-east-1.amazonaws.com')) {
-      const body = JSON.parse(init.body) as { to?: string | string[]; reply_to?: string[]; Destination?: { ToAddresses: string[] }; ReplyToAddresses?: string[] }
-      const to = body.Destination?.ToAddresses[0] ?? (Array.isArray(body.to) ? body.to[0] : body.to) ?? ''
-      replyTos.push({ to, replyTo: body.ReplyToAddresses ?? body.reply_to ?? [], body: init.body })
+    if (typeof init?.body === 'string' && url.hostname === 'email.us-east-1.amazonaws.com') {
+      const body = JSON.parse(init.body) as { Destination: { ToAddresses: string[] }; ReplyToAddresses?: string[] }
+      const to = body.Destination.ToAddresses[0]
+      replyTos.push({ to, replyTo: body.ReplyToAddresses ?? [], body: init.body })
     }
     return harnessFetch(input, init)
   }) as typeof fetch
@@ -97,7 +97,7 @@ beforeEach(() => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   // The middle of the run's own hour, held still, so every call of a case lands in one hour.
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
@@ -545,7 +545,7 @@ describe('the reply', () => {
 describe('nothing stored, nothing shown', () => {
   it('no table but rate_limits grows and no log line carries the message, a name or an address, in both states of the mail switches', async () => {
     flags.pagesOn = true
-    for (const [listsOn, sender] of [[false, 'resend'], [true, 'ses']] as const) {
+    for (const [listsOn, sender] of [[false, 'ses'], [true, 'ses']] as const) {
       flags.listsOn = listsOn
       flags.sender = sender
       const club = await makeClub({ email: false, reps: 1 })

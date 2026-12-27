@@ -22,11 +22,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
-import { LINK_KEY_MISSING, SES_TEST_ADMINS_ONLY, TEST_TO_OWN_ADDRESS } from '../../functions/utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, TEST_TO_OWN_ADDRESS } from '../../functions/utils/mail/newsletterAnswers'
 import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -81,7 +81,7 @@ async function holder(role = 'member', email = address('holder')): Promise<{ id:
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   turned.mediaManager = null
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts']) {
@@ -109,6 +109,17 @@ describe('the media manager\'s test goes to their own address', () => {
     }
     expect(await traces()).toEqual(before)
     expect(TEST_TO_OWN_ADDRESS).toBe("A test goes to your own account's email address.")
+  })
+
+  it('reads the role from the session and never from the body: a role of an LCA admin written into the request is still held to the own address', async () => {
+    const seated = await holder()
+    const before = await traces()
+    for (const extra of [{ role: 'lca_admin' }, { member: { role: 'lca_admin' } }, { as: 'lca_admin' }, { admin: true }]) {
+      const res = await invoke(testPost, { as: seated.id, method: 'POST', body: { to: address('other'), ...SAMPLE, ...extra } })
+      expect(res.status, JSON.stringify(extra)).toBe(403)
+      expect(await res.json(), JSON.stringify(extra)).toEqual({ error: TEST_TO_OWN_ADDRESS })
+    }
+    expect(await traces()).toEqual(before)
   })
 
   it('holds an officer who holds the seat to their own address the same way', async () => {
@@ -203,17 +214,6 @@ describe('the edges of "their own address"', () => {
     }
     expect(await traces()).toEqual(before)
     expect(emailOutbox.map((e) => e.to).filter((to) => to === other)).toEqual([])
-  })
-
-  it('gives the seat holder who asks for a test through Amazon SES the refusal of Amazon SES first, whatever address they type', async () => {
-    const seated = await holder()
-    const before = await traces()
-    for (const to of [seated.email, address('other')]) {
-      const res = await invoke(testPost, { as: seated.id, method: 'POST', body: { to, ...SAMPLE, service: 'ses' } })
-      expect(res.status, to).toBe(403)
-      expect(await res.json(), to).toEqual({ error: SES_TEST_ADMINS_ONLY })
-    }
-    expect(await traces()).toEqual(before)
   })
 
   it('refuses another address before it reads the link key, and answers a missing key only for their own address', async () => {

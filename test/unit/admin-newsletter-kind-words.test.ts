@@ -19,7 +19,7 @@ import { KIND_WORDS, NEWSLETTER_KIND_WORDS, TOURNAMENT_KIND_WORDS, untouchedSubj
 import { SAME_AS_LAST, SAME_AS_LAST_LATER, SENT_RECENTLY, keptLine } from '@/areas/admin/newsletter/laterWords'
 import { sentWords } from '@/areas/admin/newsletter/useSend'
 import { holdsWords } from '@/areas/admin/newsletter/useIssue'
-import { ALREADY_SENDING, NOBODY_ON_THE_LIST, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { ALREADY_SENDING, NOBODY_ON_THE_LIST } from '@domain/mail/newsletterWords'
 
 /** The newsletter's words as the page wrote them on main before the kinds, one by one. */
 const AS_BEFORE: Record<string, string> = {
@@ -63,7 +63,6 @@ describe('the newsletter\'s words, each as the page wrote it before the kinds', 
     expect(NEWSLETTER_KIND_WORDS.sentRecently).toBe(SENT_RECENTLY)
     expect(NEWSLETTER_KIND_WORDS.alreadySending).toBe(ALREADY_SENDING)
     expect(NEWSLETTER_KIND_WORDS.nobodyOnList).toBe(NOBODY_ON_THE_LIST)
-    expect(NEWSLETTER_KIND_WORDS.waitsForSes).toBe(WAITS_FOR_SES)
     expect(NEWSLETTER_KIND_WORDS.people(1)).toBe('1 member')
     expect(NEWSLETTER_KIND_WORDS.people(1155)).toBe('1,155 members')
   })

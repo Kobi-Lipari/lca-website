@@ -205,7 +205,6 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, true to the co
     const order = [
       'if (!MAIL_PAGE_ON || !MAIL_PAGE_SEND_ON) return pageNotFound()',
       'await requireListMailer(context.request, context.env)',
-      "if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)",
       'await createLetterCampaign(',
       'errorResponse(ALREADY_SENDING, 409)',
       'context.waitUntil(drainCampaign(context.env, ',
@@ -229,7 +228,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, true to the co
   })
 
   it('is right that the refusals it names are the site\'s own words', () => {
-    for (const name of ['WAITS_FOR_SES', 'ALREADY_SENDING', 'SEND_CHANGED']) {
+    for (const name of ['ALREADY_SENDING', 'SEND_CHANGED']) {
       expect(read(WORDS), name).toMatch(new RegExp(`^export const ${name} = '`, 'm'))
       expect(block, name).toContain(`\`${name}\``)
     }
@@ -237,7 +236,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, true to the co
 
   it('is right that the bar and Help are given one value, and quotes Help\'s words with the Send on and off', () => {
     const page = read(PAGE)
-    expect(page).toContain("const barSends = send.state !== 'off' && send.state !== 'waits'")
+    expect(page).toContain("const barSends = send.state !== 'off'\n")
     expect(page).toContain('sendReady={barSends} phoneSends={barSends}')
     const help = read(HELP)
     // Both branches stay in the source, each as a single-quoted literal.

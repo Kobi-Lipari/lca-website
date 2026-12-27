@@ -6,7 +6,7 @@ Status: prepared, not turned on in production. This note sits beside the change 
 
 - `mailOnePage` and `mailRequestsTab` go on together. The Requests tab shows only while `mailAsk` is on, and `mailAsk`, `mailTournaments` and the server switches are already on. The count of switches is unchanged.
 - Nothing on the server changes. No migration, no function, no server constant is touched.
-- The Resend fallback is held until about Sunday, December 27, 2026. This change does not touch it.
+- Removing the old fallback mail service is a separate change. This change does not touch it.
 - Retiring Group email's own page, the old ask panel editor and the old addresses is a later step (part E) and is not in this change.
 
 ## What changes for each kind of person
@@ -64,4 +64,4 @@ Status: prepared, not turned on in production. This note sits beside the change 
 
 - Run the unit suite, the mail integration contracts and the a11y email project on the final tree.
 - Look at the pictures in `docs/review/email-switch-on/` on the shots branch.
-- Confirm the Resend fallback hold is still in place (it is a separate decision, about December 27).
+- Confirm that mail is going through Amazon SES, the one service that sends it.

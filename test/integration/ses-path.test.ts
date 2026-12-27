@@ -10,19 +10,19 @@
 // functions/utils/mail/switches, set before every case to the cutover's
 // values (MAIL_LISTS_ON set, 'ses' and 'paid') and changed where a case
 // says, so no value the code ships with decides one. Nothing here reaches
-// an outside service: the harness answers Amazon SES, Resend and the
-// sign-in service.
+// an outside service: the harness answers Amazon SES and the sign-in
+// service.
 //
 // - Each kind of email reaches the outbox through the SES catch point with
-//   the same recipient, subject, page and From line as through Resend.
+//   its recipient, subject, From line and tags.
 // - Never twice: an answer that may come after Amazon took the message (a
 //   500, a 502, a 504, a 408, no answer at all, a code no one named) is
 //   never tried again by the campaign sender or the daily run, in that run
 //   or the next; a 429 ends the run with the rest back, and the daily run
 //   sends it again in the run; a missing key, a fault of the account's
 //   setup and a refused signature end the run with the rows back untried;
-//   and nothing falls back from one service to the other.
-// - The test through Amazon SES, an LCA admin's alone.
+//   and a refused message goes to no other service.
+// - The newsletter's test.
 // - The sent newsletter, the cases WS16 steps 4 and 6 left to this step:
 //   the POST's 201 for each kind of sender, a family once, the headers and
 //   the footer, a second POST while one sends, and the switch turned off in
@@ -54,8 +54,7 @@ import { LIST_MAILERS_ONLY, MEDIA_MANAGER_SECOND_FACTOR } from '../../functions/
 import { escapeHtml } from '../../functions/utils/emailLayout'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign, stopListCampaign } from '../../functions/utils/mail/lists'
-import { ALREADY_SENDING, SES_TEST_ADMINS_ONLY } from '../../functions/utils/mail/newsletterAnswers'
-import { WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { ALREADY_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMember, seedPresident, seedSeat, seedTournament } from './factories'
@@ -96,7 +95,6 @@ vi.mock('../../domain/mail/senders', async (importOriginal) => {
 })
 
 const SES ='email.us-east-1.amazonaws.com'
-const RESEND = 'api.resend.com'
 const SITE = 'https://www.louisianachess.org'
 /** A newsletter's words, plainly made up. */
 const SAMPLE = { subject: 'Sample newsletter one', bodyHtml: '<p>Example words for a sample newsletter.</p>' }
@@ -123,14 +121,14 @@ async function mediaManager(): Promise<string> {
   return holder
 }
 
-/** One request to a mail service, as the case saw it go out: the service and the one recipient. */
-interface MailCall { via: 'ses' | 'resend'; to: string }
+/** One request to Amazon SES, as the case saw it go out: the service and the one recipient. */
+interface MailCall { via: 'ses'; to: string }
 
 const unwrap: Array<() => void> = []
 
 /**
- * Keeps every request to either mail service, over the harness's own fetch, and lets a case answer one itself in
- * Amazon's or Resend's form before the harness sees it.
+ * Keeps every request to Amazon SES, over the harness's own fetch, and lets a case answer one itself in Amazon's form
+ * before the harness sees it.
  */
 function watchMail(answer?: (call: MailCall, index: number) => Response | undefined): MailCall[] {
   const underneath = globalThis.fetch
@@ -138,10 +136,9 @@ function watchMail(answer?: (call: MailCall, index: number) => Response | undefi
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input as RequestInfo, init)
     const host = new URL(request.url).hostname
-    if (host === SES || host === RESEND) {
-      const body = (await request.clone().json()) as { to?: string | string[]; Destination?: { ToAddresses: string[] } }
-      const to = host === SES ? body.Destination!.ToAddresses[0] : Array.isArray(body.to) ? body.to[0] : body.to!
-      const call: MailCall = { via: host === SES ? 'ses' : 'resend', to }
+    if (host === SES) {
+      const body = (await request.clone().json()) as { Destination: { ToAddresses: string[] } }
+      const call: MailCall = { via: 'ses', to: body.Destination.ToAddresses[0] }
       calls.push(call)
       const instead = answer?.(call, calls.length)
       if (instead) return instead
@@ -183,14 +180,6 @@ async function countsAddUp(campaignId: string): Promise<void> {
   expect(campaign!.status).not.toBe('sending')
 }
 
-/** The two copies of one message, through Resend and then through Amazon SES, held to be the same message. */
-function expectSameMessage(throughResend: SentEmail | undefined, throughSes: SentEmail | undefined): void {
-  expect(throughResend?.via).toBe('resend')
-  expect(throughSes?.via).toBe('ses')
-  const parts = (e: SentEmail) => ({ to: e.to, subject: e.subject, html: e.html, text: e.text, from: e.from, headers: e.headers })
-  expect(parts(throughSes!)).toEqual(parts(throughResend!))
-}
-
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
@@ -210,26 +199,22 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('each kind of email through Amazon SES, the same message it is through Resend', () => {
+describe('each kind of email through Amazon SES', () => {
+  /** The one message to this address, held to be event mail: its From line, its tag and no header of its own. */
+  function eventMail(to: string, subject?: string): SentEmail {
+    const sent = emailOutbox.filter((e) => e.to === to && (subject === undefined || e.subject === subject))
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ via: 'ses', from: `${SENDER_NAME} <${DEFAULT_FROM}>`, tags: { kind: 'event' } })
+    expect(sent[0].headers).toBeUndefined()
+    return sent[0]
+  }
+
   it('a registration confirmation', async () => {
     const tournamentId = await seedTournament({ name: 'Sample Winter Open', sections: [{ name: 'Open', entryFee: 0 }] })
     const to = address('player')
     const player = await member(to)
-    const register = async () => {
-      expect((await invoke(registrationPost, { method: 'POST', as: player, body: { tournamentId, section: 'Open' } })).status).toBe(201)
-      await env.DB.prepare('DELETE FROM registrations WHERE tournament_id = ? AND member_id = ?').bind(tournamentId, player).run()
-    }
-    flags.listsOn = false
-    flags.sender = 'resend'
-    await register()
-    flags.sender = 'ses'
-    await register()
-    const [throughResend, throughSes] = emailOutbox.filter((e) => e.to === to)
-    expect(throughResend.subject).toBe('You\'re registered: Sample Winter Open')
-    expectSameMessage(throughResend, throughSes)
-    expect(throughSes.from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
-    expect(throughSes.tags).toEqual({ kind: 'event' })
-    expect(throughSes.headers).toBeUndefined()
+    expect((await invoke(registrationPost, { method: 'POST', as: player, body: { tournamentId, section: 'Open' } })).status).toBe(201)
+    expect(eventMail(to).subject).toBe('You\'re registered: Sample Winter Open')
   })
 
   it('a support reply', async () => {
@@ -237,51 +222,28 @@ describe('each kind of email through Amazon SES, the same message it is through 
     const opened = await invoke(supportPost, { method: 'POST', body: { name: 'Player One', email: to, subject: 'Sample question', body: 'Example words.' } })
     const { ticketId } = await opened.json<{ ticketId: string }>()
     const admin = await seedAdmin()
-    const reply = async () => {
-      expect((await invoke(supportReplyPost, { method: 'POST', as: admin, params: { id: ticketId }, body: { body: 'Example reply words.' } })).status).toBe(201)
-    }
-    flags.listsOn = false
-    flags.sender = 'resend'
-    await reply()
-    flags.sender = 'ses'
-    await reply()
-    const [throughResend, throughSes] = emailOutbox.filter((e) => e.to === to && e.subject === 'Re: Sample question')
-    expectSameMessage(throughResend, throughSes)
-    expect(throughSes.tags).toEqual({ kind: 'event' })
+    expect((await invoke(supportReplyPost, { method: 'POST', as: admin, params: { id: ticketId }, body: { body: 'Example reply words.' } })).status).toBe(201)
+    expect(eventMail(to, 'Re: Sample question').html).toContain('Example reply words.')
   })
 
   it('a Group email batch', async () => {
     const to = address('group')
-    flags.listsOn = false
-    flags.sender = 'resend'
     await processCampaign(bindings, await stageCampaign({ recipients: [{ email: to }] }))
-    flags.sender = 'ses'
-    await processCampaign(bindings, await stageCampaign({ recipients: [{ email: to }] }))
-    const [throughResend, throughSes] = emailOutbox.filter((e) => e.to === to)
-    expectSameMessage(throughResend, throughSes)
-    expect(throughSes.subject).toBe('Sample message one')
+    expect(eventMail(to).subject).toBe('Sample message one')
   })
 
   it('a reminder from the daily run', async () => {
     holdClock()
     await quietOldReminders()
     const { addresses: [to] } = await paidEntrants(1)
-    flags.listsOn = false
-    flags.sender = 'resend'
     await runDaily()
-    await env.DB.prepare('DELETE FROM tournament_attendee_reminders WHERE member_id IN (SELECT id FROM members WHERE email = ?)').bind(to).run()
-    flags.sender = 'ses'
-    await runDaily()
-    const [throughResend, throughSes] = emailOutbox.filter((e) => e.to === to)
-    expectSameMessage(throughResend, throughSes)
-    expect(throughSes.tags).toEqual({ kind: 'event' })
+    eventMail(to)
   })
 
   it('a newsletter batch, with its two headers, its list\'s sender and its tags, the one path list mail takes', async () => {
     const admin = await seedAdmin()
     const reader = address('reader')
     await member(reader)
-    const calls = watchMail()
     const res = await invoke(newsletterPost, { as: admin, method: 'POST', body: SAMPLE })
     expect(res.status).toBe(201)
     await flushWaitUntil()
@@ -290,7 +252,6 @@ describe('each kind of email through Amazon SES, the same message it is through 
     expect(sent.from).toBe(NEWSLETTER_FROM)
     expect(sent.tags).toEqual({ kind: 'optional', list: NEWSLETTER_LIST_ID })
     expect(Object.keys(sent.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
-    expect(calls.filter((c) => c.via === 'resend')).toEqual([])
   })
 })
 
@@ -327,7 +288,6 @@ describe('never twice: an answer that may come after Amazon took the message is 
     await sweepPendingCampaigns(bindings)
     await sweepPendingCampaigns(bindings)
     expect(calls.filter((c) => c.to === failing)).toEqual([{ via: 'ses', to: failing }])
-    expect(calls.filter((c) => c.via === 'resend')).toEqual([])
     const [failed, sent] = await rowsOf(id)
     expect(failed).toMatchObject({ status: 'failed', error: words })
     expect(sent.status).toBe('sent')
@@ -449,96 +409,65 @@ describe('never twice: an answer that may come after Amazon took the message is 
     expect(await processCampaign(bindings, id)).toEqual({ sent: 2, failed: 0, remaining: 0, done: true })
   })
 
-  it('falls back to neither service from the other: a failing Amazon SES reaches no Resend, and a failing Resend no Amazon SES', async () => {
+  it('hands a refused message to no other service: one request for it, whatever MAIL_LISTS_ON says', async () => {
     const tournamentId = await seedTournament({ name: 'Sample Autumn Quads', sections: [{ name: 'Open', entryFee: 0 }] })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    for (const sender of ['ses', 'resend'] as const) {
-      for (const listsOn of [true, false]) {
-        flags.sender = sender
-        flags.listsOn = listsOn
-        emailBehavior.succeed = false
-        const calls = watchMail()
-        const player = await member(address('player'))
-        expect((await invoke(registrationPost, { method: 'POST', as: player, body: { tournamentId, section: 'Open' } })).status).toBe(201)
-        expect(calls.map((c) => c.via), `${sender}, ${String(listsOn)}`).toEqual([sender])
-        unwrap.pop()!()
-      }
+    for (const listsOn of [true, false]) {
+      flags.listsOn = listsOn
+      emailBehavior.succeed = false
+      const calls = watchMail()
+      const player = await member(address('player'))
+      expect((await invoke(registrationPost, { method: 'POST', as: player, body: { tournamentId, section: 'Open' } })).status).toBe(201)
+      expect(calls.map((c) => c.via), String(listsOn)).toEqual(['ses'])
+      unwrap.pop()!()
     }
     expect(emailOutbox).toEqual([])
     expect(warn).toHaveBeenCalled()
   })
 })
 
-describe('the test through Amazon SES, an LCA admin\'s alone', () => {
-  it('goes through Amazon SES while Resend sends, from the newsletter\'s own From line with its list tag, and without the box through Resend from DEFAULT_FROM', async () => {
-    flags.sender = 'resend'
+describe('the newsletter\'s test through Amazon SES', () => {
+  it('goes from the newsletter\'s own From line with its list tag and its two headers', async () => {
     const admin = await seedAdmin()
-    const ticked = address('tester')
+    const to = address('tester')
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: ticked, ...SAMPLE, service: 'ses' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ sent: true })
-    const [throughSes] = emailOutbox.filter((e) => e.to === ticked)
-    expect(throughSes).toMatchObject({ via: 'ses', from: NEWSLETTER_FROM, subject: `[TEST] ${SAMPLE.subject}`, tags: { kind: 'test', list: NEWSLETTER_LIST_ID } })
-    expect(Object.keys(throughSes.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
-
-    const plain = address('tester')
-    expect((await invoke(testPost, { as: admin, method: 'POST', body: { to: plain, ...SAMPLE } })).status).toBe(200)
-    const [throughResend] = emailOutbox.filter((e) => e.to === plain)
-    expect(throughResend).toMatchObject({ via: 'resend', from: `${SENDER_NAME} <${DEFAULT_FROM}>` })
-    expect(calls).toEqual([{ via: 'ses', to: ticked }, { via: 'resend', to: plain }])
+    const [sent] = emailOutbox.filter((e) => e.to === to)
+    expect(sent).toMatchObject({ via: 'ses', from: NEWSLETTER_FROM, subject: `[TEST] ${SAMPLE.subject}`, tags: { kind: 'test', list: NEWSLETTER_LIST_ID } })
+    expect(Object.keys(sent.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
+    expect(calls).toEqual([{ via: 'ses', to }])
   })
 
-  it('refuses it to the president and to the media manager, each passing the guard, with the words, writing nothing and sending nothing', async () => {
-    flags.sender = 'resend'
+  it('is sent for the president and the media manager past the guard, which stops a president it asks a second factor of, writing and sending nothing', async () => {
     const president = await member(address('president'), { role: 'lca_observer' })
     await seedPresident(president)
     const holder = await mediaManager()
     const calls = watchMail()
     const contacts = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM mail_contacts').first<{ n: number }>())!.n
-    // With PRESIDENT_NEEDS_SECOND_FACTOR set, the president without a second factor is stopped at the guard, before the
-    // Amazon SES rule, with or without the box.
     turned.president = true
-    for (const service of [{ service: 'ses' }, {}]) {
-      const [before, sent] = [await contacts(), calls.length]
-      const res = await invoke(testPost, { as: president, aal: 'aal1', method: 'POST', body: { to: address('tester'), ...SAMPLE, ...service } })
-      expect(res.status).toBe(403)
-      expect(await res.json()).toEqual({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true })
-      expect([await contacts(), calls.length]).toEqual([before, sent])
-    }
-    // As the rule ships, the president and the media manager without a second factor pass the guard and meet the Amazon SES rule.
+    const before = await contacts()
+    const refused = await invoke(testPost, { as: president, aal: 'aal1', method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    expect(refused.status).toBe(403)
+    expect(await refused.json()).toEqual({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true })
+    expect([await contacts(), calls]).toEqual([before, []])
+    // As the rule ships, both pass the guard without a second factor; the media manager's test goes to their own address.
     turned.president = null
-    for (const [who, aal] of [[president, 'aal1'], [holder, 'aal1']] as const) {
-      const [before, sent] = [await contacts(), calls.length]
-      const res = await invoke(testPost, { as: who, aal, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-      expect(res.status, who).toBe(403)
-      expect(await res.json(), who).toEqual({ error: SES_TEST_ADMINS_ONLY })
-      expect([await contacts(), calls.length], who).toEqual([before, sent])
+    const own = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(holder).first<{ email: string }>())!.email
+    for (const [who, aal, to] of [[president, 'aal1', address('tester')], [holder, 'aal1', own], [president, 'aal2', address('tester')], [holder, 'aal2', own]] as const) {
+      expect((await invoke(testPost, { as: who, aal, method: 'POST', body: { to, ...SAMPLE } })).status, `${who} ${aal}`).toBe(200)
+      expect(calls.at(-1), `${who} ${aal}`).toEqual({ via: 'ses', to })
     }
-    for (const [who, aal] of [[president, 'aal2'], [holder, 'aal2']] as const) {
-      const [before, sent] = [await contacts(), calls.length]
-      const res = await invoke(testPost, { as: who, aal, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-      expect(res.status, who).toBe(403)
-      expect(await res.json(), who).toEqual({ error: SES_TEST_ADMINS_ONLY })
-      expect([await contacts(), calls.length], who).toEqual([before, sent])
-      // Without the box, each may send a test, through Resend as before; the media manager's goes to their own address.
-      const own = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(who).first<{ email: string }>())!.email
-      const to = who === holder ? own : address('tester')
-      expect((await invoke(testPost, { as: who, aal, method: 'POST', body: { to, ...SAMPLE } })).status, who).toBe(200)
-      expect(calls.at(-1)?.via, who).toBe('resend')
-    }
-    expect(calls.filter((c) => c.via === 'ses')).toEqual([])
-    expect(SES_TEST_ADMINS_ONLY).toBe('Only an LCA admin can send a test through Amazon SES.')
   })
 
   it('comes after the guard and the 404: with MAIL_LISTS_ON unset everyone the guard admits gets 404, and anyone else the guard\'s answer', async () => {
     flags.listsOn = false
-    flags.sender = 'resend'
     const president = await member(address('president'), { role: 'lca_observer' })
     await seedPresident(president)
     const plain = await member(address('plain'))
     const admin = await seedAdmin()
-    const body = { to: address('tester'), ...SAMPLE, service: 'ses' }
+    const body = { to: address('tester'), ...SAMPLE }
     for (const who of [president, admin]) expect((await invoke(testPost, { as: who, method: 'POST', body })).status, who).toBe(404)
     expect((await invoke(testPost, { as: plain, method: 'POST', body })).status).toBe(403)
     expect(await (await invoke(testPost, { as: plain, method: 'POST', body })).json()).toEqual({ error: 'Forbidden' })
@@ -549,28 +478,23 @@ describe('the test through Amazon SES, an LCA admin\'s alone', () => {
     expect((await invoke(testPost, { method: 'POST', body })).status).toBe(401)
   })
 
-  it('without Amazon SES\'s keys answers the words for a missing key, makes no request and is never handed to Resend instead', async () => {
-    flags.sender = 'resend'
+  it('without Amazon SES\'s keys answers the words for a missing key and makes no request', async () => {
     const admin = await seedAdmin()
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: { SES_SECRET_ACCESS_KEY: '' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: { SES_SECRET_ACCESS_KEY: '' } })
     expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers Amazon\'s refusal in Amazon\'s own words, and Resend\'s in Resend\'s, byte for byte as before', async () => {
-    flags.sender = 'resend'
+  it('answers Amazon\'s refusal in Amazon\'s own words', async () => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = 400
-    const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(ses.status).toBe(424)
-    expect(await ses.json()).toEqual({ error: 'Failed to send test email: Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage' })
-    emailBehavior.status = 403
-    const resend = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
-    expect(await resend.json()).toEqual({ error: 'Failed to send test email: Resend 403: {"message":"harness: simulated Resend outage"}' })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    expect(res.status).toBe(424)
+    expect(await res.json()).toEqual({ error: 'Failed to send test email: Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage' })
   })
 })
 
@@ -578,26 +502,21 @@ describe('a test refused by the service answers 424 with its words, and Amazon\'
   const MESSAGE_REJECTED = 'Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage'
   const warned = (warn: ReturnType<typeof vi.spyOn>, lead: string) => warn.mock.calls.map(([words]) => String(words)).filter((words) => words.startsWith(lead))
 
-  it('the newsletter\'s test through Amazon SES writes one warning in Amazon\'s words, with no address, subject or body, and a refusal by Resend writes none', async () => {
-    flags.sender = 'resend'
+  it('the newsletter\'s test writes one warning in Amazon\'s words, with no address, subject or body', async () => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = 400
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const to = address('tester')
-    const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE, service: 'ses' } })
+    const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
     expect(ses.status).toBe(424)
     expect(await ses.json()).toEqual({ error: `Failed to send test email: ${MESSAGE_REJECTED}` })
     expect(warned(warn, 'newsletter test:')).toEqual([`newsletter test: not sent, ${MESSAGE_REJECTED}`])
     const logged = JSON.stringify(warn.mock.calls)
     for (const kept of [to, SAMPLE.subject, 'Example words']) expect(logged).not.toContain(kept)
-    warn.mockClear()
-    const resend = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
-    expect(resend.status).toBe(424)
-    expect(warned(warn, 'newsletter test:')).toEqual([])
   })
 
-  it('Group email\'s test answers 424 in the service\'s words, writes Amazon\'s refusal once with no address, subject or body, and writes nothing for Resend\'s', async () => {
+  it('Group email\'s test answers 424 in the service\'s words, writes Amazon\'s refusal once with no address, subject or body', async () => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = 400
@@ -609,12 +528,6 @@ describe('a test refused by the service answers 424 with its words, and Amazon\'
     expect(warned(warn, 'group email test:')).toEqual([`group email test: not sent, ${MESSAGE_REJECTED}`])
     const logged = JSON.stringify(warn.mock.calls)
     for (const kept of [to, SAMPLE.subject, 'Example words']) expect(logged).not.toContain(kept)
-    warn.mockClear()
-    flags.sender = 'resend'
-    const resend = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
-    expect(resend.status).toBe(424)
-    expect(await resend.json()).toEqual({ error: 'Failed to send test email: Resend 400: {"message":"harness: simulated Resend outage"}' })
-    expect(warned(warn, 'group email test:')).toEqual([])
   })
 })
 
@@ -699,16 +612,8 @@ describe('the sent newsletter, the cases WS16 steps 4 and 6 left to this step', 
     const firstBatch = emailOutbox.length
     expect(firstBatch).toBe(10)
 
-    // Both switched back: the row decides, so the rest takes the rules path, waits for Amazon SES and reaches no Resend.
+    // MAIL_LISTS_ON unset: the row decides, and the sweep sends the rest with its footers, headers and gate.
     flags.listsOn = false
-    flags.sender = 'resend'
-    const calls = watchMail()
-    await sweepPendingCampaigns(bindings)
-    expect(calls).toEqual([])
-    expect((await rowsOf(campaignId)).map((r) => r.error)).toContain(WAIT_FOR_SES_WORDS)
-
-    // Amazon SES back, MAIL_LISTS_ON still unset: the sweep sends the rest, with footers, headers and the gate.
-    flags.sender = 'ses'
     const dead = (await rowsOf(campaignId)).find((r) => r.status === 'pending')!.email
     await noLongerReceives(dead)
     for (let run = 0; run < 5 && (await campaignOf(campaignId))!.status === 'sending'; run += 1) await sweepPendingCampaigns(bindings)
@@ -721,7 +626,6 @@ describe('the sent newsletter, the cases WS16 steps 4 and 6 left to this step', 
     }
     expect(emailOutbox.map((e) => e.to)).not.toContain(dead)
     expect(new Set(emailOutbox.map((e) => e.to)).size).toBe(emailOutbox.length)
-    expect(calls.filter((c) => c.via === 'resend')).toEqual([])
     expect(await campaignOf(campaignId)).toMatchObject({ status: 'completed', skipped_count: 1 })
     await countsAddUp(campaignId)
   })
@@ -838,10 +742,10 @@ describe('a stopped newsletter keeps no pending row', () => {
     expect(emailOutbox).toEqual([])
   })
 
-  it('leaves today\'s campaigns, with no list, as before: a row put back and a row written off the same, with and without a stopped newsletter beside them', async () => {
+  it('leaves Group email\'s campaigns, with no list, as they are: a row put back and a row written off the same, with and without a stopped newsletter beside them', async () => {
     const admin = await seedAdmin()
     await member(address('reader'))
-    /** Group email's put back and write-off under the rules, as WS16 step 4 holds them, read back without ids or addresses. */
+    /** Group email's put back and write-off, as WS16 step 4 holds them, read back without ids or addresses. */
     const groupEmailRun = async () => {
       const [died, throttled, waiting] = [address('died'), address('throttled'), address('waiting')]
       const id = await stageCampaign({
@@ -878,15 +782,6 @@ describe('a stopped newsletter keeps no pending row', () => {
     const beside = await groupEmailRun()
     expect(beside).toEqual(without)
     expect((await rowsOf(made.campaignId)).find((r) => r.id === inFlight.id)).toMatchObject({ status: 'failed', error: WRITTEN_OFF_WORDS })
-
-    // With the rules off, today's path is today's: a 500 through Resend tried again later, in Resend's words.
-    flags.listsOn = false
-    flags.sender = 'resend'
-    const today = await stageCampaign({ recipients: [{ email: address('today') }] })
-    emailBehavior.succeed = false
-    emailBehavior.status = 500
-    await processCampaign(bindings, today)
-    expect((await rowsOf(today))[0]).toMatchObject({ status: 'pending', attempts: 1, claimed_at: null, error: 'Resend 500: {"message":"harness: simulated Resend outage"}' })
   })
 })
 

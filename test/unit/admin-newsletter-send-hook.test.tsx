@@ -44,10 +44,9 @@ const row = (extra: Partial<Row> = {}) => ({
   id: 'campaign-sample-1', subject: 'Sample subject', totalRecipients: 155, sentCount: 40, failedCount: 0, skippedCount: 0,
   status: 'sending', createdAt: '2026-11-24 12:00:00', completedAt: null, ...extra,
 })
-const tab = (recent: unknown[] = [], extra: { sendsThrough?: string; waits?: string | null; willGet?: number } = {}) => ({
+const tab = (recent: unknown[] = [], extra: { waits?: string | null; willGet?: number } = {}) => ({
   list: { id: 'list-sample', name: 'Sample list' },
   from: 'Sample sender <news@example.org>',
-  sendsThrough: extra.sendsThrough ?? 'ses',
   summary: { addresses: 160, turnedOff: 2, stoppedAll: 2, doNotSend: 1, willGet: extra.willGet ?? 155, recent, waits: extra.waits ?? null },
 })
 
@@ -112,24 +111,16 @@ describe('with mailPageSend on', () => {
     flags.mailPageSend = true
   })
 
-  it('is unknown while the read is on its way and when it fails, then ready through Amazon SES', async () => {
+  it('is unknown while the read is on its way and when it fails, then ready', async () => {
     const { result } = renderHook(() => useNewsletterSend(true))
     expect(result.current.state).toBe('unknown')
     await settle()
     expect(result.current.state).toBe('ready')
     expect(result.current.willGet).toBe(155)
-    expect(result.current.sendsThrough).toBe('ses')
     answers = ['network']
     const failed = renderHook(() => useNewsletterSend(true))
     await settle()
     expect(failed.result.current.state).toBe('unknown')
-  })
-
-  it('waits while the newsletter goes through Resend', async () => {
-    answers = [{ status: 200, body: tab([], { sendsThrough: 'resend' }) }]
-    const { result } = renderHook(() => useNewsletterSend(true))
-    await settle()
-    expect(result.current.state).toBe('waits')
   })
 
   it('a page state the press sets is the state until it is cleared', async () => {

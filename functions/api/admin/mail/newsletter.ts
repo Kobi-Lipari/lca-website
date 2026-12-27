@@ -11,12 +11,11 @@
 // nothing read or written.
 //
 // - GET answers the list, the newsletter's From line from
-//   domain/mail/addresses.ts, the service that sends now, and the summary:
+//   domain/mail/addresses.ts, and the summary:
 //   the audience's counts and the last 10 sends (functions/utils/mail/lists.ts).
 // - POST takes { subject, bodyHtml } through parseBody and makes one send
-//   on the list, refusing, with nothing written before each refusal: 409
-//   while Resend sends, since the newsletter goes out only through Amazon
-//   SES (Q41); 503 without the link key, since no link could be signed;
+//   on the list, refusing, with nothing written before each refusal: 503
+//   without the link key, since no link could be signed;
 //   400 when nobody is on the list; and 409 while a newsletter is sending,
 //   when createListCampaign makes none. A send is logged as Group email's
 //   are, 'group_email_sent', with the campaign's id, its count and the
@@ -54,12 +53,10 @@ import {
   ALREADY_SENDING,
   LINK_KEY_MISSING,
   NOBODY_ON_THE_LIST,
-  WAITS_FOR_SES,
   letterListOf,
   newsletterNotFound,
   noSenderRefusal,
 } from '../../../utils/mail/newsletterAnswers'
-import { senderNow } from '../../../utils/mail/rules'
 import { sentWords } from '../../../utils/mail/sentWords'
 import { tabWhileScheduled } from '../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
@@ -88,7 +85,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const body: NewsletterSummaryResponse = {
     list: { id: list.id, name: list.name },
     from: fromLine(listId),
-    sendsThrough: senderNow(),
     summary: await listSummary(db, listId),
   }
   return jsonResponse(body)
@@ -108,7 +104,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (noSender) return noSender
   if (listId === TOURNAMENTS_LIST_ID) return errorResponse(TOURNAMENT_FROM_PAGE_WORDS, 409)
 
-  if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)
   const secret = context.env.MAIL_LINK_SECRET
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 

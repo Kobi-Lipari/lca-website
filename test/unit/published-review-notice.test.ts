@@ -38,13 +38,10 @@
 // on the mocked module, set for every case but the one that unsets it.
 // setTimeout is faked: it moves on at once, but for the cases on the pace,
 // which move the clock by hand.
-// The suite holds today's mail path whatever the shipped mail constants
-// say: functions/utils/mail/switches is mocked over the real module with
-// MAIL_LISTS_ON false and MAIL_SENDER 'resend'. Under the mail engine's
-// rules the seam would read the do-not-send gate, a statement the stand-in
-// database records as unexpected, and the admins' addresses here are under
-// the reserved .test name the gate refuses; WS16 step 12 moves the suite to
-// the rules.
+// The messages go the way the site sends them, to Amazon SES, whose stand-in
+// is the transport here: before each one the seam reads the do-not-send gate
+// for its address, which the stand-in database answers as empty. The keys
+// are AWS's documentation key, which opens nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventDays, sendPublishedReviewNotice } from '../../functions/utils/events/publishedReview'
 
@@ -67,18 +64,6 @@ vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
     ...real,
     get REGION_EVENTS_ON() {
       return false
-    },
-  }
-})
-vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
-  return {
-    ...real,
-    get MAIL_LISTS_ON() {
-      return false
-    },
-    get MAIL_SENDER() {
-      return 'resend'
     },
   }
 })
@@ -169,6 +154,8 @@ describe('eventDays at the edges of the calendar', () => {
 
 // The notice against a stand-in database and transport.
 
+const KEYS = { SES_ACCESS_KEY_ID: 'AKIDEXAMPLE', SES_SECRET_ACCESS_KEY: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY' }
+
 /** What the stand-in database answers, statement by statement. */
 interface Answers {
   creator: { id: string; role: string; club_id: string | null } | null
@@ -190,6 +177,7 @@ function kindOf(sql: string): string {
   if (/^UPDATE tournaments SET review_notified_at = /.test(sql)) return 'mark'
   if (/m\.full_name FROM tournaments t JOIN members m ON m\.id = t\.created_by WHERE t\.id = \?$/.test(sql)) return 'event'
   if (/FROM members WHERE role = 'lca_admin'/.test(sql)) return 'admins'
+  if (sql === 'SELECT address FROM mail_do_not_send WHERE address IN (?1)') return 'gate'
   return `unexpected: ${sql}`
 }
 
@@ -252,7 +240,14 @@ beforeEach(() => {
   handed = []
   transport = new Map()
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const body = JSON.parse(String(init?.body)) as Omit<Handed, 'url'>
+    const sent = JSON.parse(String(init?.body)) as {
+      FromEmailAddress: string
+      Destination: { ToAddresses: string[] }
+      ReplyToAddresses: string[]
+      Content: { Simple: { Subject: { Data: string }; Body: { Html: { Data: string }; Text?: { Data: string } } } }
+    }
+    const { Subject, Body } = sent.Content.Simple
+    const body = { to: sent.Destination.ToAddresses, from: sent.FromEmailAddress, reply_to: sent.ReplyToAddresses, subject: Subject.Data, html: Body.Html.Data, text: Body.Text?.Data }
     handed.push({ url: String(input), ...body })
     timeline.push(`send ${body.to.join(',')}`)
     const answer = transport.get(body.to[0]) ?? 200
@@ -271,15 +266,16 @@ afterEach(() => {
 })
 
 const answersWith = (over: Partial<Answers> = {}): Answers => ({
-  creator: GERALD, seat: false, changes: 1, event: QUADS, admins: ['a@lca.test', 'b@lca.test'], ...over,
+  creator: GERALD, seat: false, changes: 1, event: QUADS, admins: ['a@lca.example.org', 'b@lca.example.org'], ...over,
 })
 const notice = (answers: Answers, env: { SITE_URL?: string; FROM_EMAIL?: string } = {}) =>
-  sendPublishedReviewNotice({ DB: standInDb(answers, timeline, bound), RESEND_API_KEY: 're_unit_test', ...env }, QUADS.id)
+  sendPublishedReviewNotice({ DB: standInDb(answers, timeline, bound), ...KEYS, ...env }, QUADS.id)
 
 describe('sendPublishedReviewNotice: the order of what it reads, writes and sends', () => {
   it('reads the creator\'s grant, then sets the mark, then reads the event and the admins, and only then sends, one message for each admin', async () => {
     expect(await notice(answersWith())).toEqual({ notified: true, sent: 2 })
-    expect(timeline).toEqual(['creator', 'seat', 'mark', 'event', 'admins', 'send a@lca.test', 'send b@lca.test'])
+    expect(timeline).toEqual(['creator', 'seat', 'mark', 'event', 'admins', 'gate', 'send a@lca.example.org', 'gate', 'send b@lca.example.org'])
+    expect(bound.filter((b) => b.kind === 'gate').map((b) => b.args)).toEqual([['a@lca.example.org'], ['b@lca.example.org']])
     // Each statement about the event is bound to the event's id alone; the admins' read takes nothing.
     expect(bound.filter((b) => ['creator', 'mark', 'event'].includes(b.kind)).map((b) => b.args)).toEqual([[QUADS.id], [QUADS.id], [QUADS.id]])
     expect(bound.find((b) => b.kind === 'seat')?.args).toEqual([GERALD.id])
@@ -328,10 +324,10 @@ describe('sendPublishedReviewNotice: the order of what it reads, writes and send
 describe('sendPublishedReviewNotice: one message for each address', () => {
   it('hands the transport one address each time, trimmed, one message for two rows that differ only in letter case or spaces, and the same message otherwise', async () => {
     // As the query orders them: a space sorts before a capital, a capital before a small letter.
-    const admins = [' Board.Chair@LCA.test ', 'TREASURER@lca.test', 'board.chair@lca.test', 'treasurer@lca.test ']
+    const admins = [' Board.Chair@LCA.example.org ', 'TREASURER@lca.example.org', 'board.chair@lca.example.org', 'treasurer@lca.example.org ']
     expect(await notice(answersWith({ admins }))).toEqual({ notified: true, sent: 2 })
-    expect(handed.map((m) => m.to)).toEqual([['Board.Chair@LCA.test'], ['TREASURER@lca.test']])
-    expect(new Set(handed.map((m) => m.url))).toEqual(new Set(['https://api.resend.com/emails']))
+    expect(handed.map((m) => m.to)).toEqual([['Board.Chair@LCA.example.org'], ['TREASURER@lca.example.org']])
+    expect(new Set(handed.map((m) => m.url))).toEqual(new Set(['https://email.us-east-1.amazonaws.com/v2/email/outbound-emails']))
     expect(new Set(handed.map((m) => JSON.stringify([m.subject, m.html, m.text, m.from, m.reply_to]))).size).toBe(1)
     // No message names any address: no admin sees another's.
     for (const m of handed) for (const address of admins) expect(`${m.subject}\n${m.html}\n${m.text}`.toLowerCase()).not.toContain(address.trim().toLowerCase())
@@ -339,10 +335,10 @@ describe('sendPublishedReviewNotice: one message for each address', () => {
   })
 
   it('counts a send the transport refuses, and one that never arrives, out, while the rest still go', async () => {
-    transport.set('a@lca.test', 500)
-    transport.set('b@lca.test', 'throw')
-    transport.set('c@lca.test', 422)
-    const admins = ['a@lca.test', 'b@lca.test', 'c@lca.test', 'd@lca.test']
+    transport.set('a@lca.example.org', 500)
+    transport.set('b@lca.example.org', 'throw')
+    transport.set('c@lca.example.org', 422)
+    const admins = ['a@lca.example.org', 'b@lca.example.org', 'c@lca.example.org', 'd@lca.example.org']
     expect(await notice(answersWith({ admins }))).toEqual({ notified: true, sent: 1 })
     expect(handed.map((m) => m.to[0])).toEqual(admins)
     expect(timeline.slice(0, 5)).toEqual(['creator', 'seat', 'mark', 'event', 'admins'])
@@ -351,7 +347,7 @@ describe('sendPublishedReviewNotice: one message for each address', () => {
 
 describe('sendPublishedReviewNotice: the email', () => {
   it('gives the subject, the heading, the four details in order, the paragraph and the button, and the same lines in plain text', async () => {
-    await notice(answersWith({ admins: ['a@lca.test'] }))
+    await notice(answersWith({ admins: ['a@lca.example.org'] }))
     const [m] = handed
     const link = 'https://www.louisianachess.org/admin/tournaments/lafayette-winter-quads'
     expect(m.subject).toBe('Published by Gerald Landry, standing director: Lafayette Winter Quads (Sat, Dec 5, 2026)')
@@ -379,7 +375,7 @@ describe('sendPublishedReviewNotice: the email', () => {
   })
 
   it('writes a two-day event day by day in the subject, the details and the text', async () => {
-    await notice(answersWith({ admins: ['a@lca.test'], event: { ...QUADS, date: '2026-12-31', end_date: '2027-01-01' } }))
+    await notice(answersWith({ admins: ['a@lca.example.org'], event: { ...QUADS, date: '2026-12-31', end_date: '2027-01-01' } }))
     const [m] = handed
     expect(m.subject).toBe('Published by Gerald Landry, standing director: Lafayette Winter Quads (Thu, Dec 31, 2026 to Fri, Jan 1, 2027)')
     expect(m.html).toContain('>Thu, Dec 31, 2026 to Fri, Jan 1, 2027<')
@@ -393,7 +389,7 @@ describe('sendPublishedReviewNotice: the email', () => {
     ['unset', undefined, 'https://www.louisianachess.org'],
     ['blank', '   ', 'https://www.louisianachess.org'],
   ] as const)('builds the link on the site\'s address with SITE_URL %s, one slash before the path', async (_, siteUrl, origin) => {
-    await notice(answersWith({ admins: ['a@lca.test'] }), siteUrl === undefined ? {} : { SITE_URL: siteUrl })
+    await notice(answersWith({ admins: ['a@lca.example.org'] }), siteUrl === undefined ? {} : { SITE_URL: siteUrl })
     const [m] = handed
     expect(m.html).toContain(`href="${origin}/admin/tournaments/lafayette-winter-quads"`)
     expect(m.html).toContain(`src="${origin}/email-logo.jpg"`)
@@ -402,7 +398,7 @@ describe('sendPublishedReviewNotice: the email', () => {
   })
 
   it('writes the event\'s id into the link whole, whatever it holds, so the link opens that event and no other', async () => {
-    await notice(answersWith({ admins: ['a@lca.test'], event: { ...QUADS, id: 'gulf coast/quads & blitz #1?x' } }))
+    await notice(answersWith({ admins: ['a@lca.example.org'], event: { ...QUADS, id: 'gulf coast/quads & blitz #1?x' } }))
     const [m] = handed
     const path = '/admin/tournaments/gulf%20coast%2Fquads%20%26%20blitz%20%231%3Fx'
     expect(m.html).toContain(`href="https://www.louisianachess.org${path}"`)
@@ -411,7 +407,7 @@ describe('sendPublishedReviewNotice: the email', () => {
 
   it('escapes the event\'s and the director\'s names in the html, and keeps them as written in the subject and the text', async () => {
     const event = { ...QUADS, name: 'Quads <b>& "Blitz"</b>', full_name: "Gerald O'Landry <TD>" }
-    await notice(answersWith({ admins: ['a@lca.test'], event }))
+    await notice(answersWith({ admins: ['a@lca.example.org'], event }))
     const [m] = handed
     expect(m.subject).toBe(`Published by Gerald O'Landry <TD>, standing director: Quads <b>& "Blitz"</b> (Sat, Dec 5, 2026)`)
     expect(m.text?.split('\n')).toContain('Event: Quads <b>& "Blitz"</b>')
@@ -425,44 +421,53 @@ describe('sendPublishedReviewNotice: the email', () => {
 describe('sendPublishedReviewNotice: the pace of the emails', () => {
   /** The addresses the transport has been handed, in order. */
   const sentTo = () => handed.map((m) => m.to[0])
+  /** Waits for the send at hand to finish and the pause after it to be set; the faked clock does not move meanwhile. */
+  const paused = async () => {
+    const giveUp = Date.now() + 2_000
+    while (vi.getTimerCount() === 0 && Date.now() < giveUp) await new Promise((r) => setImmediate(r))
+    expect(vi.getTimerCount()).toBe(1)
+  }
 
   it('waits 400 ms between one admin\'s email and the next, with no wait before the first and none after the last', async () => {
     vi.setTimerTickMode('manual')
-    const done = notice(answersWith({ admins: ['a@lca.test', 'b@lca.test', 'c@lca.test'] }))
-    await vi.advanceTimersByTimeAsync(0)
-    expect(sentTo()).toEqual(['a@lca.test'])
+    const done = notice(answersWith({ admins: ['a@lca.example.org', 'b@lca.example.org', 'c@lca.example.org'] }))
+    await paused()
+    expect(sentTo()).toEqual(['a@lca.example.org'])
     await vi.advanceTimersByTimeAsync(399)
-    expect(sentTo()).toEqual(['a@lca.test'])
+    expect(vi.getTimerCount()).toBe(1)
+    expect(sentTo()).toEqual(['a@lca.example.org'])
     await vi.advanceTimersByTimeAsync(1)
-    expect(sentTo()).toEqual(['a@lca.test', 'b@lca.test'])
+    await paused()
+    expect(sentTo()).toEqual(['a@lca.example.org', 'b@lca.example.org'])
     await vi.advanceTimersByTimeAsync(399)
-    expect(sentTo()).toEqual(['a@lca.test', 'b@lca.test'])
+    expect(vi.getTimerCount()).toBe(1)
+    expect(sentTo()).toEqual(['a@lca.example.org', 'b@lca.example.org'])
     await vi.advanceTimersByTimeAsync(1)
     expect(await done).toEqual({ notified: true, sent: 3 })
-    expect(sentTo()).toEqual(['a@lca.test', 'b@lca.test', 'c@lca.test'])
+    expect(sentTo()).toEqual(['a@lca.example.org', 'b@lca.example.org', 'c@lca.example.org'])
     expect(vi.getTimerCount()).toBe(0)
-    // The mark was set before the first email, and nothing was read between the emails.
-    expect(timeline).toEqual(['creator', 'seat', 'mark', 'event', 'admins', 'send a@lca.test', 'send b@lca.test', 'send c@lca.test'])
+    // The mark was set before the first email, and nothing but each address's gate was read between the emails.
+    expect(timeline).toEqual(['creator', 'seat', 'mark', 'event', 'admins', 'gate', 'send a@lca.example.org', 'gate', 'send b@lca.example.org', 'gate', 'send c@lca.example.org'])
   })
 
   it('waits the same after a send the transport refuses, the email after it going 400 ms later', async () => {
     vi.setTimerTickMode('manual')
-    transport.set('a@lca.test', 429)
-    const done = notice(answersWith({ admins: ['a@lca.test', 'b@lca.test'] }))
-    await vi.advanceTimersByTimeAsync(0)
-    expect(sentTo()).toEqual(['a@lca.test'])
-    expect(vi.getTimerCount()).toBe(1)
+    transport.set('a@lca.example.org', 429)
+    const done = notice(answersWith({ admins: ['a@lca.example.org', 'b@lca.example.org'] }))
+    await paused()
+    expect(sentTo()).toEqual(['a@lca.example.org'])
     await vi.advanceTimersByTimeAsync(399)
-    expect(sentTo()).toEqual(['a@lca.test'])
+    expect(vi.getTimerCount()).toBe(1)
+    expect(sentTo()).toEqual(['a@lca.example.org'])
     await vi.advanceTimersByTimeAsync(1)
     expect(await done).toEqual({ notified: true, sent: 1 })
-    expect(sentTo()).toEqual(['a@lca.test', 'b@lca.test'])
+    expect(sentTo()).toEqual(['a@lca.example.org', 'b@lca.example.org'])
   })
 
   it('sends one admin\'s email with no wait at all', async () => {
     vi.setTimerTickMode('manual')
-    expect(await notice(answersWith({ admins: ['solo@lca.test'] }))).toEqual({ notified: true, sent: 1 })
-    expect(sentTo()).toEqual(['solo@lca.test'])
+    expect(await notice(answersWith({ admins: ['solo@lca.example.org'] }))).toEqual({ notified: true, sent: 1 })
+    expect(sentTo()).toEqual(['solo@lca.example.org'])
     expect(vi.getTimerCount()).toBe(0)
   })
 })

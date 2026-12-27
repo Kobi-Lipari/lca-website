@@ -425,9 +425,8 @@ export const A11Y_VARS_FILE = '.dev.vars.a11y'
  * holds a key that could charge a card, send mail, read the Facebook page or
  * call the scanning service. With an empty key every such call is refused,
  * but not every function stops before calling out: the Facebook feed and the
- * scanner check for a missing key first, while createCheckoutSession, and the
- * Resend helpers while Resend sends, still send their request to
- * api.stripe.com or api.resend.com (with no key, so it is refused there).
+ * scanner check for a missing key first, while createCheckoutSession still
+ * sends its request to api.stripe.com (with no key, so it is refused there).
  * Those requests run in the worker, where page.route cannot stop them.
  * Amazon SES's transport stops before any request when its keys are empty.
  * test/unit/browser-test-wiring.test.ts checks that every setting the
@@ -436,7 +435,6 @@ export const A11Y_VARS_FILE = '.dev.vars.a11y'
  */
 export const A11Y_EMPTY_SECRETS = [
   'STRIPE_SECRET_KEY',
-  'RESEND_API_KEY',
   'FACEBOOK_PAGE_TOKEN',
   'FACEBOOK_PAGE_ID',
   // Instagram's own key and account, bound empty, so the Instagram feed answers an empty list and asks nothing.

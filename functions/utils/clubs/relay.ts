@@ -8,7 +8,7 @@
 //   2. else each representative whose seat covers the club's region;
 //   3. else, while that seat is open, each LCA admin.
 // What came of each copy is read from the seam's own answer, sendEmailOutcome
-// in functions/utils/email.ts (classify in functions/utils/mail/outcome.ts):
+// in functions/utils/email.ts (classifyOnce in functions/utils/mail/outcome.ts):
 //   - 'sent': that address took it;
 //   - 'never': that address was refused (the mail gate's refusal of a dead
 //     address, or a refusal of this message), so the relay goes on to the
@@ -18,11 +18,10 @@
 //     fault of its own), which says nothing of the address, so the relay
 //     stops there: no further keeper is written to and the visitor is told
 //     the message was not sent.
-// Which failures give which answer is the seam's rule, not this file's: with
-// the engine's rules on (MAIL_LISTS_ON) a 500, a 502, a 504 and a request with
-// no answer read 'never', since the service may have taken the message, so
-// for those the relay goes on as before; with the rules off they read
-// 'later'. Only when no keeper's address takes the message is the visitor
+// Which failures give which answer is the seam's rule, not this file's: a
+// 500, a 502, a 504 and a request with no answer read 'never', since the
+// service may have taken the message, so for those the relay goes on to the
+// next keeper. Only when no keeper's address takes the message is the visitor
 // told it could not be sent.
 //
 // The visitor's address is the reply-to on the club's own copy alone, and

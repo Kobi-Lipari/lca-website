@@ -9,8 +9,7 @@
 // read. A send to members picked by hand works past 100 of them: the members
 // are read in chunks, under the 100 values D1 binds to one statement. Each
 // role in MEMBER_ROLES, with and without the President seat, is tried. The
-// mail switches are held to today's path, as in
-// test/integration/campaigns.test.ts. Every person and address is made up,
+// mail switches are held with MAIL_LISTS_ON unset. Every person and address is made up,
 // under campaign.test.lca, a name the do-not-send gate lets through.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,7 +28,7 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
       return false
     },
     get MAIL_SENDER() {
-      return 'resend'
+      return 'ses'
     },
   }
 })

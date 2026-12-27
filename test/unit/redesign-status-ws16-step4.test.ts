@@ -652,9 +652,9 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the date and the new files', () => {
     const older = ['functions/utils/admin/campaigns.ts', 'functions/utils/auth.ts', 'workers/daily-emails/src/index.ts']
     const texts: Array<readonly [string, string]> = [
       ...[...NEW_LINTED, ...CHANGED.filter((f) => f.endsWith('.ts') && !older.includes(f)), ...CHANGED_UNIT].map((file) => [file, read(file)] as const),
-      ['campaigns.ts, the rules', between(read(older[0]), '// ── Under the engine\'s rules', 'How long the request path keeps working')],
-      ['campaigns.ts, the drain under the rules', between(read(older[0]), 'The request path under the engine\'s rules', 'Finishes any campaign that still has work left.')],
-      ['campaigns.ts, the sweep under the rules', between(read(older[0]), 'The sweep under the engine\'s rules', '\n}\n')],
+      ['campaigns.ts, the rules', between(read(older[0]), '// ── Outcomes and runs', 'Sends as much of a fresh campaign')],
+      ['campaigns.ts, the drain under the rules', between(read(older[0]), 'It goes by the plan\'s sizes', 'Finishes any campaign that still has work left.')],
+      ['campaigns.ts, the sweep under the rules', between(read(older[0]), 'The sweep, by the plan\'s sizes', '\n}\n')],
       ['auth.ts, the list mailers', between(read(older[1]), 'The people who may send the LCA newsletter', '\n}\n')],
       ['auth.ts, the second factor', between(read(older[1]), 'The 403 an LCA admin gets', '\n}\n')],
       ['the worker\'s Env', between(read(older[2]), 'interface Env {', '\n}\n')],

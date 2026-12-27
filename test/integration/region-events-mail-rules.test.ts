@@ -13,10 +13,9 @@
 //   nothing, says so, and nothing sends it again;
 // - a send the service refuses with a 429 does not end the approval's loop
 //   or the announce's: the next address is still tried;
-// - with the rules off, as before that switch, the same addresses are sent to.
 // The cases set every switch they read themselves, through getters on the
 // mocked modules: REGION_EVENTS_ON and CLUB_KEEPERS_ON, MAIL_LISTS_ON and
-// MAIL_SENDER 'resend'. None reads a switch as it ships. Every club, person,
+// MAIL_SENDER. None reads a switch as it ships. Every club, person,
 // address and event is made up, and mail is read from the test outbox.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +46,7 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
       return flags.listsOn
     },
     get MAIL_SENDER() {
-      return 'resend' as const
+      return 'ses' as const
     },
   }
 })
@@ -187,17 +186,6 @@ describe('the approval\'s emails under the mail engine\'s rules', () => {
     expect(mailTo(approved.repAddress)).toEqual([])
     expect(mailTo(asked.repAddress)).toEqual([])
   })
-
-  it('sends to the same LCA admin with the rules off, as before the newsletter list\'s switch', async () => {
-    flags.listsOn = false
-    const w = await world()
-    const bounced = `player.five.${w.n}@example.org`
-    await adminAt(bounced)
-    await noLongerReceives(bounced)
-    const res = await move(w.representative, w.id, { action: 'submit' })
-    expect(res.status).toBe(200)
-    expect(mailTo(bounced)).toHaveLength(1)
-  })
 })
 
 describe('the announce to an event\'s entrants under the mail engine\'s rules', () => {
@@ -239,14 +227,5 @@ describe('the announce to an event\'s entrants under the mail engine\'s rules', 
     }
     expect(emailOutbox.map((e) => e.to)).toEqual([w.entrants.reached])
     expect(await rows(w.id, 'announcement_sent')).toBe(1)
-  })
-
-  it('sends to the entrant on the do-not-send list and the one mail cannot reach with the rules off, as before the newsletter list\'s switch', async () => {
-    flags.listsOn = false
-    const w = await running()
-    const res = await send(w.representative, w.id)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sent: 4, failed: 0, left: 0, total: 4, words: 'Sent to 4.' }) // moved by the paced group sends: the answer carries what is left and the words
-    expect(emailOutbox.map((e) => e.to).sort()).toEqual(Object.values(w.entrants).sort())
   })
 })

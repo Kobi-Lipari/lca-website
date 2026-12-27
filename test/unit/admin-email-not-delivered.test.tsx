@@ -38,7 +38,6 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   getNewsletter: vi.fn(async () => ({
     list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' },
     from: 'Sample Sender <newsletter@example.org>',
-    sendsThrough: 'ses',
     summary: { addresses: 12, turnedOff: 1, stoppedAll: 1, doNotSend: 1, willGet: 9, recent: [], waits: null },
   })),
 }))

@@ -592,9 +592,9 @@ describe('REDESIGN_STATUS.md, WS16 step 5: the date and the new files', () => {
       ['AdminEmailPage.tsx, the newsletter\'s calls', between(read(older[0]), 'The newsletter\'s send, after its one confirm step', 'async function handleSendTest')],
       ['admin/api.ts, the newsletter\'s calls', between(read(older[1]), '// The LCA newsletter in Group email (WS16 step 5)', 'export type AnnouncementTone')],
       ['AuditLogPanel.tsx, the label', between(read(older[2]), 'group_email_stopped', '\n')],
-      ['the worker\'s header', between(read(older[3]), 'rows that can wait. A \'later\' among', 'that worked.')],
+      ['the worker\'s header', between(read(older[3]), 'rows that can wait. A \'later\' among', 'as REDESIGN_STATUS.md records.')],
       ['the worker\'s second try', between(read(older[3]), 'const LATER_TRIES', '// Quiet on a normal night')],
-      ['the worker\'s phases', between(read(older[3]), 'const budget = new ReminderBudget()', '// 1d. Record each member')],
+      ['the worker\'s phases', between(read(older[3]), 'const budget = new ReminderBudget()', '\n  },\n}')],
       ['ratingSnapshots.ts, the stamp', between(read(older[4]), 'With stampUnanswered', 'export async function')],
     ]
     for (const [name, text] of texts) {

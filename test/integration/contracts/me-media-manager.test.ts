@@ -22,7 +22,7 @@ import { seedAdmin, seedMember, seedSeat } from '../factories'
 import { expectContract, fetchCount, invoke, resetHarness } from '../harness'
 import { countingDb } from '../mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
@@ -56,7 +56,7 @@ async function rows() {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   // The seats a case made, with their terms, which cascade.

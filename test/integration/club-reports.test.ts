@@ -29,7 +29,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, expectContract, invoke, resetHarness, spamCheckBehavior } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -71,7 +71,7 @@ beforeEach(() => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   // The middle of the run's own hour, held still, so every call of a case lands in one hour.
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
@@ -336,34 +336,50 @@ describe('where a suggestion goes', () => {
 })
 
 describe('a busy service is no verdict on an address (WS09 checkpoint X\'s review, F3)', () => {
-  it('a 429, a fault of the service or no answer at the club\'s rep writes to no further keeper: the row waits in My region, the visitor is told Sent., and nothing goes twice', async () => {
+  it('a 429 or a 503 at the club\'s rep writes to no further keeper: the row waits in My region, the visitor is told Sent., and nothing goes twice', async () => {
     flags.pagesOn = true
     const busyWays = [
       ['a 429', () => { emailBehavior.succeed = false; emailBehavior.status = 429 }],
-      ['a fault of the service', () => { emailBehavior.succeed = false; emailBehavior.status = 500 }],
-      ['no answer', () => { emailBehavior.loseAnswer = 1 }],
+      ['the service unavailable', () => { emailBehavior.succeed = false; emailBehavior.status = 503 }],
     ] as const
     for (const [way, busy] of busyWays) {
       emailOutbox.length = 0
       emailBehavior.succeed = true
       emailBehavior.status = 500
       emailBehavior.failFor = null
-      emailBehavior.loseAnswer = null
       const club = await makeClub({ rep: true, reps: 1 })
       await onlyAdmin()
       busy()
-      if (!emailBehavior.succeed) emailBehavior.failFor = [club.rep!.email]
+      emailBehavior.failFor = [club.rep!.email]
       const words = suggestion()
       const result = await suggest(club.slug, words)
       expect(result.status, way).toBe(200)
       expect(await result.json(), way).toEqual({ sent: true })
-      // No answer means the service may have it: the club's rep alone, once; a refusal for now, no one at all.
-      expect(emailOutbox.map((e) => e.to), way).toEqual(emailBehavior.succeed ? [club.rep!.email] : [])
+      // Refused for now: no copy at all.
+      expect(emailOutbox.map((e) => e.to), way).toEqual([])
       expect((await rowsOf(club.id)).map((r) => r.message), way).toContain(words.message)
     }
   }, SLOW)
 
-  it('with the engine\'s rules on, a 503 at the club\'s rep stops the walk as well', async () => {
+  it('a 500 or no answer at the club\'s rep may have gone, so it is not tried there again and the walk goes on to the region\'s representative', async () => {
+    flags.pagesOn = true
+    for (const lost of [false, true]) {
+      resetHarness()
+      const club = await makeClub({ rep: true, reps: 1 })
+      await onlyAdmin()
+      if (lost) {
+        emailBehavior.loseAnswer = 1
+      } else {
+        emailBehavior.succeed = false
+        emailBehavior.status = 500
+        emailBehavior.failFor = [club.rep!.email]
+      }
+      expect((await suggest(club.slug, suggestion())).status, String(lost)).toBe(200)
+      expect(emailOutbox.map((e) => e.to), String(lost)).toEqual(lost ? [club.rep!.email, club.reps[0].email] : [club.reps[0].email])
+    }
+  }, SLOW)
+
+  it('with the mail lists on, a 503 at the club\'s rep stops the walk as well', async () => {
     flags.pagesOn = true
     flags.listsOn = true
     const club = await makeClub({ rep: true, reps: 1 })
@@ -378,7 +394,7 @@ describe('a busy service is no verdict on an address (WS09 checkpoint X\'s revie
 
 describe('what the row holds', () => {
   it('holds the least, the same for a signed-in sender, grows no table but its own and the limiter\'s, and logs nothing, in each state of the mail switches', async () => {
-    for (const [listsOn, sender] of [[false, 'resend'], [true, 'resend'], [true, 'ses']] as const) {
+    for (const [listsOn, sender] of [[false, 'ses'], [true, 'ses']] as const) {
       resetHarness()
       flags.pagesOn = true
       flags.listsOn = listsOn

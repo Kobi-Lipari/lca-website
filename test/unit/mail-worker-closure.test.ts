@@ -82,8 +82,8 @@ function closure(entry: string, skip: (from: string, file: string) => boolean = 
   return { files, packages, missing }
 }
 
-/** The seam: deliver(), the two transports and Amazon SES's signer, the switches, the rules that read them and the answer's kinds. */
-const SEAM = ['send', 'resend', 'ses', 'sigv4', 'switches', 'rules', 'outcome'].map((name) => `functions/utils/mail/${name}.ts`)
+/** The seam: deliver(), Amazon SES's transport and signer, the switches, the rules that read them and the answer's kinds. */
+const SEAM = ['send', 'ses', 'sigv4', 'switches', 'rules', 'outcome'].map((name) => `functions/utils/mail/${name}.ts`)
 const ADDRESSES = 'domain/mail/addresses.ts'
 /** What the clubs' two jobs bring into the worker (WS09 steps 15 and 29): the monthly check and the 14 days, and what they reach. */
 const CLUB_FILES = [
@@ -119,7 +119,7 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
     expect(specifiersOf('domain/format/html.ts')).toEqual([])
   })
 
-  it('hold the seam\'s seven files and the addresses, each a file of the tree', () => {
+  it('hold the seam\'s six files and the addresses, each a file of the tree', () => {
     for (const file of [...SEAM, ADDRESSES]) {
       expect(existsSync(join(ROOT, file)), file).toBe(true)
       expect([...files], file).toContain(file)

@@ -36,8 +36,7 @@
 // - The harness's knobs: reset by resetHarness and counted as documented.
 //
 // Since WS16 step 3 every list message here carries the one-click headers
-// list mail must carry, and list mail the gate lets through waits for
-// Amazon SES while Resend sends.
+// list mail must carry.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_FROM } from '../../domain/mail/addresses'
@@ -47,7 +46,7 @@ import { onRequestPatch as registrationStatusPatch } from '../../functions/api/a
 import { processCampaign } from '../../functions/utils/admin/campaigns'
 import { sendEmailOutcome } from '../../functions/utils/email'
 import { emptyGate, GATE_QUERY_SIZE, GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../../functions/utils/mail/gate'
-import { deliver, REFUSAL_WORDS, TOO_MANY_OUTSIDE_CALLS, WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { deliver, REFUSAL_WORDS, TOO_MANY_OUTSIDE_CALLS } from '../../functions/utils/mail/send'
 import { runKeptMail } from '../../functions/utils/mail/kept'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from './factories'
 import { emailBehavior, emailOutbox, fetchCount, flushWaitUntil, invoke, resetHarness, uscfBehavior } from './harness'
@@ -56,7 +55,10 @@ import {
   reminderRow, runDaily,
 } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend', plan: 'free', complaintStops: true }))
+/** What the seam answers for a message Amazon SES took, with the harness's id for it. */
+const SENT = { ok: true, providerId: expect.stringMatching(/^ses-\d+$/) }
+
+const flags = vi.hoisted(() => ({ listsOn: false, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -108,7 +110,7 @@ const columnsOf = (table: string) =>
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['tournament_attendee_reminders', 'tournament_reminders', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {
@@ -351,22 +353,22 @@ describe('the seam and a gate it is given', () => {
 
   it('asks the gate it was given and reads no table of its own when that gate answers, either way', async () => {
     const may = countingDb()
-    expect(await deliver({ ...bindings, DB: may.db } as never, message(reader(1)), fake(null))).toEqual({ ok: true })
-    // List mail the gate lets through waits for Amazon SES while Resend sends (WS16 step 3), with no read of its own either.
+    expect(await deliver({ ...bindings, DB: may.db } as never, message(reader(1)), fake(null))).toEqual(SENT)
+    // List mail the gate lets through goes, with no read of its own either.
     expect(await deliver({ ...bindings, DB: may.db } as never, message(reader(2), { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: ONE_CLICK_HEADERS }), fake(null)))
-      .toEqual({ ok: false, waitForSes: true, error: WAIT_FOR_SES_WORDS })
+      .toEqual(SENT)
     expect(may.ran).toEqual([])
     const may2 = countingDb()
     const before = fetchCount
     expect(await deliver({ ...bindings, DB: may2.db } as never, message(reader(3)), fake('do_not_send'))).toEqual({ ok: false, refused: 'do_not_send', error: REFUSAL_WORDS.do_not_send })
     expect(may2.ran).toEqual([])
     expect(fetchCount).toBe(before)
-    expect(emailOutbox.map((e) => e.to)).toEqual([reader(1)])
+    expect(emailOutbox.map((e) => e.to)).toEqual([reader(1), reader(2)])
   })
 
   it('reads its own gate for exactly the one address when the gate it was given did not read it, or was read for another list', async () => {
     const own = countingDb()
-    expect(await deliver({ ...bindings, DB: own.db } as never, message(reader(1)), fake(undefined))).toEqual({ ok: true })
+    expect(await deliver({ ...bindings, DB: own.db } as never, message(reader(1)), fake(undefined))).toEqual(SENT)
     expect(own.mailReads().map((r) => r.binds)).toEqual([1])
     await noLongerReceives(reader(2))
     const other = countingDb()
@@ -386,7 +388,7 @@ describe('the seam and a gate it is given', () => {
 })
 
 describe('the seam and the runtime\'s words for too many outside calls', () => {
-  it('reads them as the limit with the rules on, whatever follows them and in any case, and as a lost answer with the rules off', async () => {
+  it('reads them as the limit, whatever follows them and in any case', async () => {
     const wordings = [TOO_MANY_OUTSIDE_CALLS, `Error: ${TOO_MANY_OUTSIDE_CALLS} To avoid this error, see the platform's limits.`, TOO_MANY_OUTSIDE_CALLS.toUpperCase()]
     for (const words of wordings) {
       flags.listsOn = true
@@ -394,14 +396,11 @@ describe('the seam and the runtime\'s words for too many outside calls', () => {
       const on = await deliver(bindings as never, message(reader(1)))
       expect(on, words).toEqual({ ok: false, limitRefused: true, error: words })
       expect(Object.keys(on)).not.toContain('noAnswer')
-      flags.listsOn = false
-      const off = await deliver(bindings as never, message(reader(1)))
-      expect(off, words).toEqual({ ok: false, noAnswer: true, error: words })
       vi.restoreAllMocks()
     }
   })
 
-  it('reads any other failure of the request as a lost answer, with the rules on too, and never as the limit', async () => {
+  it('reads any other failure of the request as a lost answer, and never as the limit', async () => {
     flags.listsOn = true
     for (const words of ['Network connection lost.', 'Too many requests', 'subrequests', 'The operation was aborted']) {
       vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error(words))
@@ -425,35 +424,35 @@ describe('the seam and the runtime\'s words for too many outside calls', () => {
 })
 
 describe('what each answer of the service means for a message', () => {
-  // [status, with the rules on, with the rules off]
-  const answers: Array<[number, 'later' | 'never', 'later' | 'never']> = [
-    [429, 'later', 'later'],
-    [503, 'later', 'later'],
-    [401, 'later', 'never'],
-    [403, 'later', 'never'],
-    [500, 'never', 'later'],
-    [502, 'never', 'later'],
-    [504, 'never', 'later'],
-    [400, 'never', 'never'],
-    [404, 'never', 'never'],
-    [422, 'never', 'never'],
+  // [status, what it means, the words of the refusal as the log writes them]
+  const amazon = (status: number, code: string) => `Email send failed: Amazon SES ${status} ${code}: harness: simulated Amazon SES outage`
+  const gateway = (status: number) => `Email send failed: Amazon SES ${status}: <html><body><h1>${status}</h1><p>harness: simulated Amazon SES outage</p></body></html>`
+  const answers: Array<[number, 'later' | 'never', string]> = [
+    [429, 'later', amazon(429, 'TooManyRequestsException')],
+    [503, 'later', amazon(503, 'ServiceUnavailable')],
+    [401, 'later', amazon(401, 'NotAuthorized')],
+    [403, 'later', amazon(403, 'AccessDeniedException')],
+    [500, 'never', amazon(500, 'InternalFailure')],
+    [502, 'never', gateway(502)],
+    [504, 'never', gateway(504)],
+    [400, 'never', amazon(400, 'MessageRejected')],
+    // Amazon's 404 is NotFoundException, a fault of the account's setup, which every message would meet.
+    [404, 'later', amazon(404, 'NotFoundException')],
+    [422, 'never', amazon(422, 'MessageRejected')],
   ]
 
-  it.each(answers)('a %i from the service is %s with the rules on and %s with them off, and the log line names no address', async (status, on, off) => {
+  it.each(answers)('a %i from the service is %s, and the log line names no address', async (status, kind, words) => {
     const warn = vi.spyOn(console, 'warn')
     emailBehavior.succeed = false
     emailBehavior.status = status
-    const note = { to: reader(1), subject: 'Fall news', html: '<p>Hi</p>' }
     flags.listsOn = true
-    expect(await sendEmailOutcome(bindings, note)).toBe(on)
-    flags.listsOn = false
-    expect(await sendEmailOutcome(bindings, note)).toBe(off)
-    expect(warn.mock.calls.map(([words]) => words)).toEqual([`Email send failed (${status}): ${JSON.stringify({ message: 'harness: simulated Resend outage' })}`, expect.stringContaining(`(${status})`)])
+    expect(await sendEmailOutcome(bindings, { to: reader(1), subject: 'Fall news', html: '<p>Hi</p>' })).toBe(kind)
+    expect(warn.mock.calls).toEqual([[words]])
     expect(JSON.stringify(warn.mock.calls)).not.toContain('@')
     expect(emailOutbox).toEqual([])
   })
 
-  it('a message that went is sent with either rule, and a refused address is never, with the log line naming the refusal and not the address', async () => {
+  it('a message that went is sent, and a refused address is never, with the log line naming the refusal and not the address', async () => {
     const warn = vi.spyOn(console, 'warn')
     await noLongerReceives(reader(2))
     flags.listsOn = true
@@ -529,23 +528,20 @@ describe('the daily run, a claim given back and a claim kept', () => {
     await env.DB.prepare('DELETE FROM mail_retries').run()
   })
 
-  it('a 429 gives the claim back and ends the phase after one call; with the rules off every row is tried', async () => {
+  it('a 429 gives the claim back and ends the phase after one call', async () => {
     const open = await seedTournament({ registrationStatus: 'open', date: dayFromToday(30) })
     const ids: string[] = []
     for (const address of ['a@example.org', 'b@example.org', 'c@example.org']) ids.push(await bell(open, await seedMember({ email: address }), address))
     emailBehavior.succeed = false
     emailBehavior.status = 429
-    for (const [listsOn, calls] of [[true, 1], [false, 3]] as const) {
-      flags.listsOn = listsOn
-      const hosts = recordHosts()
-      try {
-        await runDaily()
-      } finally {
-        hosts.stop()
-      }
-      expect(hosts.hosts.filter((h) => h === 'api.resend.com'), `rules ${listsOn}`).toHaveLength(calls)
-      for (const id of ids) expect(await reminderRow(id), `rules ${listsOn}`).toEqual({ sent_registration_open: 0, sent_week_before: 0, registration_opened_notified_at: null })
+    const hosts = recordHosts()
+    try {
+      await runDaily()
+    } finally {
+      hosts.stop()
     }
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(1)
+    for (const id of ids) expect(await reminderRow(id)).toEqual({ sent_registration_open: 0, sent_week_before: 0, registration_opened_notified_at: null })
   })
 
   it('a key refused with a 401 is given back and ends the phase as a 429 is', async () => {
@@ -561,11 +557,11 @@ describe('the daily run, a claim given back and a claim kept', () => {
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(1)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(1)
     for (const id of ids) expect((await reminderRow(id))?.sent_registration_open).toBe(0)
   })
 
-  it('a 500 keeps the claim with the rules on, so the next run sends nothing; with the rules off the next run sends them', async () => {
+  it('a 500 keeps the claim, so the next run sends nothing', async () => {
     const open = await seedTournament({ registrationStatus: 'open', date: dayFromToday(30) })
     const ids: string[] = []
     for (const address of ['a@example.org', 'b@example.org', 'c@example.org']) ids.push(await bell(open, await seedMember({ email: address }), address))
@@ -579,20 +575,12 @@ describe('the daily run, a claim given back and a claim kept', () => {
       hosts.stop()
     }
     // A 500 may come after the service took the message, so each row is tried once and none is tried again.
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(3)
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toHaveLength(3)
     for (const id of ids) expect((await reminderRow(id))?.sent_registration_open, id).toBe(1)
     emailBehavior.succeed = true
     await runDaily()
     expect(emailOutbox).toEqual([])
 
-    flags.listsOn = false
-    await env.DB.prepare(`UPDATE tournament_reminders SET sent_registration_open = 0, registration_opened_notified_at = NULL`).run()
-    emailBehavior.succeed = false
-    await runDaily()
-    expect(emailOutbox).toEqual([])
-    emailBehavior.succeed = true
-    await runDaily()
-    expect(emailOutbox.map((e) => e.to).sort()).toEqual(['a@example.org', 'b@example.org', 'c@example.org'])
   })
 
   it('a daily run over no rows reads no gate and makes no claim', async () => {
@@ -702,15 +690,6 @@ describe('the daily run\'s budget on the free plan, across its phases and its lo
     expect(fetchCount).toBe(90)
     expect(await lookedUp()).toBe(60)
 
-    resetHarness()
-    for (let i = 0; i < 60; i++) uscfBehavior.members[`8${String(i).padStart(7, '0')}`] = rated(1400 + i)
-    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL, uscf_checked_at = NULL WHERE uscf_id IS NOT NULL').run()
-    await env.DB.prepare('UPDATE tournament_reminders SET sent_registration_open = 0, registration_opened_notified_at = NULL').run()
-    flags.listsOn = false
-    flags.plan = 'free'
-    await runDaily()
-    expect(emailOutbox).toHaveLength(30)
-    expect(fetchCount).toBe(90)
   })
 })
 
@@ -780,7 +759,7 @@ describe('the director\'s announce and Group email\'s batch under the rules', ()
     } finally {
       hosts.stop()
     }
-    expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toEqual([])
+    expect(hosts.hosts.filter((h) => h === 'email.us-east-1.amazonaws.com')).toEqual([])
     const logged = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'announcement_sent' ORDER BY rowid DESC LIMIT 1`).first<{ detail: string }>()
     expect(JSON.parse(logged!.detail)).toMatchObject({ sent: 0, failed: 2 })
   })
@@ -807,17 +786,13 @@ describe('the director\'s announce and Group email\'s batch under the rules', ()
   const recipient = (id: string, address: string) =>
     env.DB.prepare('SELECT status, error, attempts FROM email_campaign_recipients WHERE id = ?').bind(`${id}-${address}`).first()
 
-  it('writes a walk-in placeholder off as not a real address, tried once, and mails the other; with the rules off the placeholder is sent as today', async () => {
+  it('writes a walk-in placeholder off as not a real address, tried once, and mails the other', async () => {
     const placeholder = 'guest-4@walkin.lca.invalid'
     const id = await campaignOf([placeholder, 'here@example.org'])
     expect(await processCampaign(bindings as never, id)).toEqual({ sent: 1, failed: 1, remaining: 0, done: true })
     expect(await recipient(id, placeholder)).toEqual({ status: 'failed', error: REFUSAL_WORDS.not_sendable, attempts: 1 })
     expect(emailOutbox.map((e) => e.to)).toEqual(['here@example.org'])
 
-    flags.listsOn = false
-    const today = await campaignOf([placeholder])
-    expect(await processCampaign(bindings as never, today)).toEqual({ sent: 1, failed: 0, remaining: 0, done: true })
-    expect(emailOutbox.map((e) => e.to)).toEqual(['here@example.org', placeholder])
   })
 
   it('mails a batch when the gate cannot be read, and reads the gate once for it when it can', async () => {
@@ -875,7 +850,7 @@ describe('the tables on D1', () => {
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE email = ?').bind(stranger).first()).toEqual({ n: 0 })
     await contact(stranger, { choices: { [NEWSLETTER_LIST_ID]: { choice: 'out' } } })
     expect(await deliver(bindings as never, message(stranger, { kind: 'optional', listId: NEWSLETTER_LIST_ID, headers: ONE_CLICK_HEADERS }))).toMatchObject({ ok: false, refused: 'opted_out' })
-    expect(await deliver(bindings as never, message(stranger))).toEqual({ ok: true })
+    expect(await deliver(bindings as never, message(stranger))).toEqual(SENT)
   })
 
   it('holds a family\'s one address as one choice for every account that writes it, and event mail still reaches each', async () => {

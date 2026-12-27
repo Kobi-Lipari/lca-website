@@ -20,7 +20,7 @@ import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
 import { seedAdmin, seedMember } from './factories'
 import { invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: false, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -58,7 +58,7 @@ async function mailTables(): Promise<Record<string, unknown[]>> {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   for (const table of ['email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send']) {
     await env.DB.prepare(`DELETE FROM ${table}`).run()
   }

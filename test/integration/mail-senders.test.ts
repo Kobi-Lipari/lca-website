@@ -54,7 +54,7 @@ const flags = vi.hoisted(() => ({
   listsOn: true,
   pageOn: true,
   sendOn: true,
-  sender: 'resend',
+  sender: 'ses',
   presidentNeedsSecondFactor: true,
   mediaManagerNeedsSecondFactor: true,
 }))
@@ -190,9 +190,8 @@ beforeEach(async () => {
   flags.listsOn = true
   flags.pageOn = true
   flags.sendOn = true
-  // With 'resend', issue/send answers 409 WAITS_FOR_SES to everyone it admits here, which shows only that the guard
-  // let them by; test/integration/newsletter-page-send.test.ts pins the real sends of those it admits.
-  flags.sender = 'resend'
+  // test/integration/newsletter-page-send.test.ts pins the real sends of those issue/send admits.
+  flags.sender = 'ses'
   // Both constants set, so the cases below hold the rule as it was to the byte; the cases at the foot turn them.
   flags.presidentNeedsSecondFactor = true
   flags.mediaManagerNeedsSecondFactor = true

@@ -40,7 +40,7 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
       return flags.listsOn
     },
     get MAIL_SENDER() {
-      return 'resend'
+      return 'ses'
     },
     get WORKERS_PLAN() {
       return 'free'

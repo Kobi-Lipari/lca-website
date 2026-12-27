@@ -135,7 +135,7 @@ describe('REDESIGN_STATUS.md, WS16, the small mail change: the claims, read from
   it('exports addressRefused beside classify, and sameAddresses compares sets', () => {
     expect(typeof outcome.addressRefused).toBe('function')
     const source = read('functions/utils/mail/outcome.ts')
-    expect(source.indexOf('export function addressRefused')).toBeGreaterThan(source.indexOf('export function classify('))
+    expect(source.indexOf('export function addressRefused')).toBeGreaterThan(source.indexOf('export function classifyOnce('))
     expect(outcome.addressRefused({ ok: false, refused: 'do_not_send', error: 'Sample words.' })).toBe(true)
     expect(outcome.addressRefused({ ok: false, refused: 'opted_out', error: 'Sample words.' })).toBe(false)
     const schedule = read('functions/utils/mail/schedule.ts')

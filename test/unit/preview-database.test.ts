@@ -295,7 +295,7 @@ describe('README.md: Safe previews', () => {
   it('states the shared-login, secrets and logo-bucket facts', () => {
     expect(safe).toMatch(/Supabase/)
     expect(safe).toMatch(/Stripe test keys/)
-    expect(safe).toMatch(/Resend key off previews/)
+    expect(safe).toMatch(/Amazon SES keys off previews/)
     expect(safe).toMatch(/lca-club-logos/)
     expect(safe).toMatch(/never target the preview database/)
   })

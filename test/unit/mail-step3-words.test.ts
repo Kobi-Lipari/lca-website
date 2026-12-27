@@ -18,7 +18,7 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
 const SOURCE = [
   'functions/utils/mail/links.ts', 'functions/utils/mail/footer.ts', 'functions/utils/mail/lists.ts', 'functions/utils/mail/linkAnswers.ts',
-  'functions/utils/mail/send.ts', 'functions/utils/mail/resend.ts', 'functions/utils/mail/rules.ts', 'functions/utils/mail/gate.ts', 'functions/utils/mail/outcome.ts',
+  'functions/utils/mail/send.ts', 'functions/utils/mail/rules.ts', 'functions/utils/mail/gate.ts', 'functions/utils/mail/outcome.ts',
   'functions/api/mail/unsubscribe/[token].ts', 'functions/api/mail/preferences/[token].ts',
   'domain/mail/footer.ts', 'domain/contracts/mail.ts', 'domain/mail/address.ts',
 ]
@@ -54,14 +54,10 @@ describe('the files of WS16 step 3', () => {
     expect(text.split('\n').filter((line) => /listFooter/.test(line) && DASHES.test(line))).toEqual([])
   })
 
-  it('writes no sender address of its own: the only address a test send goes from is DEFAULT_FROM, and no file here spells one', () => {
-    for (const file of SOURCE.filter((f) => f !== 'functions/utils/mail/send.ts' && f !== 'functions/utils/mail/resend.ts')) {
+  it('writes no sender address of its own: no file here spells one', () => {
+    for (const file of SOURCE) {
       const code = read(file).split('\n').filter((line) => !/^\s*(?:\/\/|\/\*\*|\*)/.test(line)).join('\n')
       expect(code, file).not.toMatch(/[\w.-]+@louisianachess\.org/)
-    }
-    for (const file of ['functions/utils/mail/send.ts', 'functions/utils/mail/resend.ts']) {
-      const code = read(file).split('\n').filter((line) => !/^\s*(?:\/\/|\/\*\*|\*)/.test(line)).join('\n')
-      expect(code, file).not.toMatch(/@louisianachess\.org/)
     }
   })
 })

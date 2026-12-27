@@ -23,7 +23,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { defaultSubject } from '@domain/mail/letter'
-import { TEST_NO_WORDS, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { TEST_NO_WORDS } from '@domain/mail/newsletterWords'
 
 const flags = vi.hoisted(() => ({ mailLists: true, mailPage: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -114,7 +114,7 @@ const letter = (extra: Record<string, unknown> = {}) => ({
 const NONE = { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
 const count = () => ({
   status: 200,
-  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'resend', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
+  body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 155, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 155, recent: [], waits: null } },
 })
 const SENT = { status: 200, body: { sent: true, to: ADDRESS } }
 const refusedWith = (reason: string, by = 'Player Two') => ({ status: 409, body: { error: 'Sample refusal words', reason, changedBy: by, changedAt: '2026-11-16 20:17:00' } })
@@ -469,12 +469,11 @@ describe('step 3, Send, not yet available', () => {
     }
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(statusLine().textContent).not.toBe(WAITS_FOR_SES)
   })
 
-  it('says the same words on a press while the server answers that Amazon SES sends, asking nothing of the server', async () => {
+  it('says the same words on a first press, with no test sent before it, asking nothing of the server', async () => {
     windowAt(1440)
-    on('GET', COUNT_URL, { status: 200, body: { ...count().body, sendsThrough: 'ses' } })
+    on('GET', COUNT_URL, { status: 200, body: { ...count().body } })
     await thePage()
     const before = calls.length
     fireEvent.click(sendStep())

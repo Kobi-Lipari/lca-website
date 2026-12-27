@@ -28,7 +28,7 @@
 // read from the environment. Nothing here reaches an outside service.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_FROM, SENDER_NAME } from '../../domain/mail/addresses'
+import { SENDER_NAME } from '../../domain/mail/addresses'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as preferencesGet, onRequestPatch as preferencesPatch } from '../../functions/api/mail/preferences/[token]'
 import { onRequestGet as unsubscribeGet, onRequestPost as unsubscribePost } from '../../functions/api/mail/unsubscribe/[token]'
@@ -41,7 +41,7 @@ import { seedMailContact, seedMember } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, message } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -100,7 +100,7 @@ async function seedClubList(): Promise<void> {
 beforeEach(async () => {
   resetHarness()
   flags.listsOn = true
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   flags.plan = 'free'
   flags.complaintStops = true
   for (const table of ['mail_list_choices', 'mail_contacts', 'mail_do_not_send']) await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -363,15 +363,15 @@ describe('the preferences page\'s writes', () => {
   })
 })
 
-describe('the seam, with the rules and the sender at every value', () => {
-  it('sends a test through Resend with no headers key when the message carries none, from noreply@louisianachess.org', async () => {
+describe('the seam, with MAIL_LISTS_ON at each value', () => {
+  it('sends a test with no headers when the message carries none, from the From it was given', async () => {
     for (const listsOn of [false, true]) {
       flags.listsOn = listsOn
       emailOutbox.length = 0
-      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from: 'other.sender@example.org', shape: 'campaign' }))
-      expect(result, String(listsOn)).toEqual({ ok: true })
+      const result = await deliver(bindings as never, message('tester@test.lca', { kind: 'test', from: 'other.sender@example.org' }))
+      expect(result, String(listsOn)).toEqual({ ok: true, providerId: expect.stringMatching(/^ses-\d+$/) })
       expect(emailOutbox).toHaveLength(1)
-      expect(emailOutbox[0].from).toBe(`${SENDER_NAME} <${DEFAULT_FROM}>`)
+      expect(emailOutbox[0].from).toBe(`${SENDER_NAME} <other.sender@example.org>`)
       expect(emailOutbox[0].headers).toBeUndefined()
     }
   })

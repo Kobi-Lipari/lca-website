@@ -21,7 +21,7 @@ import { seedMember } from './factories'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: true, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: true, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -127,7 +127,7 @@ beforeEach(async () => {
   flags.pagesOn = false
   flags.keepersOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   await env.DB.batch([
     env.DB.prepare('DELETE FROM board_seat_assignments'),
     env.DB.prepare('DELETE FROM automation_runs'),
@@ -394,15 +394,6 @@ describe('the do-not-send gate', () => {
     for (const line of lines) expect(line).not.toContain('@')
     await env.DB.prepare('DELETE FROM mail_do_not_send').run()
     expect(await runReportClock(clockEnv(), new Date(now.getTime() + DAY), FAST)).toMatchObject({ passedOn: 1, sent: 1 })
-  })
-
-  it('with the engine\'s rules off no mail table is read, and an address on the list is mailed as today', async () => {
-    const [admin] = await onlyAdmins(1)
-    await stop(admin.email)
-    await suggest(await makeClub(), { createdAt: '2026-11-09 18:00:00' })
-    const { db, ran } = countingDb()
-    expect(await runReportClock(clockEnv(db), now, FAST)).toMatchObject({ passedOn: 1, sent: 1 })
-    expect(ran.filter((r) => /\bmail_/.test(r.sql))).toEqual([])
   })
 })
 

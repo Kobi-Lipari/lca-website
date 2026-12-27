@@ -105,7 +105,7 @@ beforeEach(() => {
   }))
   on('GET', ISSUE_URL, { status: 200, body: letter() })
   on('PUT', ISSUE_URL, { status: 200, body: letter(BODY, 4) })
-  on('GET', '/api/admin/mail/newsletter', { status: 200, body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', sendsThrough: 'resend', summary: { addresses: 9, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 9, recent: [], waits: null } } })
+  on('GET', '/api/admin/mail/newsletter', { status: 200, body: { list: { id: 'lca-newsletter', name: 'LCA newsletter' }, from: 'x', summary: { addresses: 9, turnedOff: 0, stoppedAll: 0, doNotSend: 0, willGet: 9, recent: [], waits: null } } })
 })
 afterEach(() => {
   cleanup()

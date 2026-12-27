@@ -27,7 +27,7 @@ import { ADDRESS_HEADER, limit } from '../../functions/utils/rateLimit'
 import { seedMember } from './factories'
 import { emailOutbox, expectContract, invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, keepersOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -67,7 +67,7 @@ beforeEach(() => {
   flags.pagesOn = false
   flags.keepersOn = false
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
 })
 afterEach(() => {
   vi.useRealTimers()

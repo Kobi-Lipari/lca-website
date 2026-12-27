@@ -161,7 +161,6 @@ function newsletter(recent: Send[] = [SENT]): ApiNewsletter {
   return {
     list: { id: 'lca-newsletter', name: 'LCA newsletter' },
     from: 'Sample Sender <newsletter@example.org>',
-    sendsThrough: 'resend',
     summary: { addresses: 12, turnedOff: 1, stoppedAll: 1, doNotSend: 1, willGet: 9, recent, waits: null },
   }
 }

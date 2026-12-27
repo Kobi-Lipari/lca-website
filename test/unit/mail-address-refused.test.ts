@@ -1,40 +1,20 @@
 // test/unit/mail-address-refused.test.ts
 //
 // Two small answers about addresses in the mail code:
-// - addressRefused, beside classify in functions/utils/mail/outcome.ts:
+// - addressRefused, beside classifyOnce in functions/utils/mail/outcome.ts:
 //   true only for the seam's own refusals of an address (do_not_send and
-//   not_sendable), with the engine's rules on and off, and false for every
-//   other kind of result, Amazon's and Resend's answers among them; it agrees
-//   with classify that a refusal of the gate is 'never'. A 503 stays 'later'
-//   under the rules, with or without Amazon's mark.
+//   not_sendable), and false for every other kind of result, Amazon's answers
+//   among them; it agrees with classifyOnce that a refusal of the gate is
+//   'never'. A 503 stays 'later', with or without Amazon's mark.
 // - sameAddresses in functions/utils/mail/schedule.ts compares two lists as
 //   sets of the same length, so a list that repeats an address no longer
 //   matches a different list, and a thousand addresses compare at once.
 //
 // Every address here is plainly made up.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { addressRefused, classify } from '../../functions/utils/mail/outcome'
+import { describe, expect, it } from 'vitest'
+import { addressRefused, classifyOnce } from '../../functions/utils/mail/outcome'
 import type { SendResult } from '../../functions/utils/mail/send'
 import { sameAddresses } from '../../functions/utils/mail/schedule'
-
-const flags = vi.hoisted(() => ({ listsOn: false, sender: 'resend' }))
-vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
-  return {
-    ...real,
-    get MAIL_LISTS_ON() {
-      return flags.listsOn
-    },
-    get MAIL_SENDER() {
-      return flags.sender
-    },
-  }
-})
-
-beforeEach(() => {
-  flags.listsOn = false
-  flags.sender = 'resend'
-})
 
 const fail = (extra: Partial<Exclude<SendResult, { ok: true }>>): SendResult => ({ ok: false, error: 'Sample words.', ...extra })
 
@@ -48,7 +28,6 @@ const ROWS: ReadonlyArray<readonly [string, SendResult, boolean]> = [
   ['a request with no answer', fail({ noAnswer: true }), false],
   ['a missing key', fail({ keyMissing: true }), false],
   ['a gate that could not be read', fail({ gateUnread: true }), false],
-  ['list mail held for Amazon SES', fail({ waitForSes: true }), false],
   ['a request the runtime would not make', fail({ limitRefused: true }), false],
   ['a configuration fault from Amazon SES', fail({ status: 400, code: 'NotFoundException', fromSes: true }), false],
   ['a refusal of the key', fail({ status: 403, code: 'AccessDeniedException', fromSes: true }), false],
@@ -56,37 +35,28 @@ const ROWS: ReadonlyArray<readonly [string, SendResult, boolean]> = [
   ['Amazon SES calling a parameter bad, its invalid address error among them', fail({ status: 400, code: 'BadRequestException', fromSes: true }), false],
   ['Amazon SES answering 503', fail({ status: 503, code: 'ServiceUnavailable', fromSes: true }), false],
   ['Amazon SES answering 500', fail({ status: 500, fromSes: true }), false],
-  ['Resend refusing with a 422', fail({ status: 422 }), false],
-  ['Resend answering 429', fail({ status: 429 }), false],
+  ['a 422 with no mark of the service', fail({ status: 422 }), false],
+  ['a 429 with no mark of the service', fail({ status: 429 }), false],
   ['a result with no mark at all', fail({}), false],
 ]
 
-describe('addressRefused: a verdict on the address, beside classify', () => {
-  for (const rulesOn of [false, true]) {
-    describe(`with the engine's rules ${rulesOn ? 'on' : 'off'}`, () => {
-      beforeEach(() => {
-        flags.sender = rulesOn ? 'ses' : 'resend'
-      })
+describe('addressRefused: a verdict on the address, beside classifyOnce', () => {
+  it.each(ROWS)('%s', (_, result, refused) => {
+    expect(addressRefused(result)).toBe(refused)
+  })
 
-      it.each(ROWS)('%s', (_, result, refused) => {
-        expect(addressRefused(result)).toBe(refused)
-      })
+  it('agrees with classifyOnce that a refusal of the gate is never, and a true answer is never anything but never', () => {
+    for (const reason of ['do_not_send', 'not_sendable'] as const) {
+      const result = fail({ refused: reason })
+      expect(addressRefused(result)).toBe(true)
+      expect(classifyOnce(result)).toBe('never')
+    }
+    for (const [, result] of ROWS) if (addressRefused(result)) expect(classifyOnce(result)).toBe('never')
+  })
 
-      it('agrees with classify that a refusal of the gate is never, and a true answer is never anything but never', () => {
-        for (const reason of ['do_not_send', 'not_sendable'] as const) {
-          const result = fail({ refused: reason })
-          expect(addressRefused(result)).toBe(true)
-          expect(classify(result)).toBe('never')
-        }
-        for (const [, result] of ROWS) if (addressRefused(result)) expect(classify(result)).toBe('never')
-      })
-    })
-  }
-
-  it('reads a 503 as later under the rules, with or without Amazon\'s mark, and never as a verdict on the address', () => {
-    flags.sender = 'ses'
+  it('reads a 503 as later, with or without Amazon\'s mark, and never as a verdict on the address', () => {
     for (const result of [fail({ status: 503, code: 'ServiceUnavailable', fromSes: true }), fail({ status: 503 })]) {
-      expect(classify(result)).toBe('later')
+      expect(classifyOnce(result)).toBe('later')
       expect(addressRefused(result)).toBe(false)
     }
   })

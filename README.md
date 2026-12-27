@@ -43,7 +43,7 @@ rating reporting, club management, membership, and governance.
 | Scheduled jobs | Standalone Cloudflare Worker (cron) for reminder emails and auto open/close of registration |
 | Auth | Supabase Auth |
 | Payments | Stripe (Checkout + webhooks) |
-| Email | Amazon SES (Resend is kept only as the way back until it is removed) |
+| Email | Amazon SES |
 | Testing | Vitest, `@cloudflare/vitest-pool-workers` (integration tests run against a real Workers runtime + in-memory D1) |
 
 **Brand:** Navy `#1a2744` / Gold `#c8a94a`, Geist typeface.
@@ -154,11 +154,11 @@ command would act on `lca-db`.
   signing in on a preview uses a real account.
 - **Secrets are separate.** Set preview secrets in the Pages dashboard under
   the Preview environment: Stripe test keys, never the live ones. Leave the
-  Amazon SES keys and the Resend key off previews until test mail is wanted;
+  Amazon SES keys off previews until test mail is wanted;
   without them every send fails and is logged, and the page that triggered it
   carries on. Previews existed before this setup and may already hold live
   keys, so before the first push of a redesign branch a check goes over the Preview
-  environment's secrets and removes any live Stripe, Amazon SES or Resend key.
+  environment's secrets and removes any live Stripe or Amazon SES key.
 - **Pictures are separate.** Previews bind `CLUB_LOGOS` to their own
   bucket, `lca-club-logos-preview`, never production's `lca-club-logos`, so
   a logo or photo uploaded on a preview never shows on the live site. Nothing
@@ -195,11 +195,10 @@ database for each from the migrations and `scripts/seed/fixtures.sql`
 (synthetic data only), in `.wrangler/a11y/on` and `.wrangler/a11y/off`, and
 serves each build with `wrangler pages dev` on its own database, on ports
 8801 and 8802, using the fake values in
-`.dev.vars.a11y`, with the Stripe, Resend, Facebook and scanning keys bound
+`.dev.vars.a11y`, with the Stripe, Facebook and scanning keys bound
 empty, so your own `.dev.vars` is overridden. Nothing it runs touches a
 remote database. With every key empty, a call to a real service is refused,
-but a checkout or an email can still send that refused request to Stripe or
-Resend. The specs are in `test/a11y`: `smoke.spec.ts` runs axe on the
+but a checkout can still send that refused request to Stripe. The specs are in `test/a11y`: `smoke.spec.ts` runs axe on the
 homepage of both builds (issues the site already has are listed in
 `known-violations.json` until the full sweep fixes them), and `baseline.ts`
 checks that today's colours and fonts still match `baseline.json`

@@ -29,7 +29,7 @@ import type { Env } from '../../functions/types'
 import { seedMember } from './factories'
 import { emailOutbox, expectContract, invoke, resetHarness } from './harness'
 
-const flags = vi.hoisted(() => ({ pagesOn: false, listsOn: false, sender: 'resend' as 'resend' | 'ses' }))
+const flags = vi.hoisted(() => ({ pagesOn: false, listsOn: false, sender: 'ses' }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
   return {
@@ -70,7 +70,7 @@ beforeEach(async () => {
   await env.DB.prepare('DELETE FROM rate_limits').run()
   flags.pagesOn = true
   flags.listsOn = false
-  flags.sender = 'resend'
+  flags.sender = 'ses'
   const middle = new Date()
   middle.setUTCMinutes(30, 0, 0)
   vi.useFakeTimers({ toFake: ['Date'] })

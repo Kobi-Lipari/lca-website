@@ -5,7 +5,7 @@
 // do-not-send list and, for list mail, each person's choices on that list,
 // so a loop reads its whole list before it sends and each send then asks
 // the gate without a query of its own. deliver() in ./send asks the gate
-// once the engine's rules are on, and for list mail always.
+// about every message.
 //
 // What the gate refuses, in this order:
 // - not_sendable: an address mail cannot reach (isSendableAddress in

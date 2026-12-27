@@ -11,8 +11,7 @@
 // as Stripe's webhook's is not.
 //
 // Every answer, a browser's OPTIONS check among them, is 404
-// { error: 'Not found' } before the body is read, unless the engine's rules
-// are on (engineRulesOn in functions/utils/mail/rules.ts) and
+// { error: 'Not found' } before the body is read, unless
 // SES_SNS_TOPIC_ARN is set, a secret of the production Pages project alone.
 // Then, in this order:
 // 1. A body that declares, or turns out to hold, more than
@@ -51,7 +50,6 @@
 // number.
 import type { Env } from '../../types'
 import { NO_STORE, noStore } from '../../utils/mail/linkAnswers'
-import { engineRulesOn } from '../../utils/mail/rules'
 import { SES_REGION } from '../../utils/mail/ses'
 import { applySesEvent, type SesEventResult } from '../../utils/mail/sesEvents'
 import {
@@ -94,9 +92,9 @@ const received = () => {
   return answer(body, 200)
 }
 
-/** The topic this deployment takes reports from, while the receiver is live: the engine's rules on and the topic bound. */
+/** The topic this deployment takes reports from, while the receiver is live: the topic bound. */
 function liveTopic(env: Env): string | null {
-  return engineRulesOn() && env.SES_SNS_TOPIC_ARN ? env.SES_SNS_TOPIC_ARN : null
+  return env.SES_SNS_TOPIC_ARN ? env.SES_SNS_TOPIC_ARN : null
 }
 
 /**

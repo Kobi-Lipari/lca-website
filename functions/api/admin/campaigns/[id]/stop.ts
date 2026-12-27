@@ -8,10 +8,7 @@
 // them to their own in the history (functions/utils/admin/chosenPeople.ts);
 // another person's answers 404, as one that is not there. Its contract is in
 // domain/contracts/mail.ts.
-// The guard answers first; then 409 in words while the mail engine's rules
-// are off (engineRulesOn() in functions/utils/mail/rules.ts), since the
-// sender's old path does not mark a row before its send and a stop could not
-// keep a row from going; then 404 for no Group email campaign by that id (a
+// The guard answers first; then 404 for no Group email campaign by that id (a
 // newsletter's send is stopped from its own page); then 409 in words when it
 // is not sending; then stopGroupCampaign (functions/utils/admin/campaigns.ts):
 // the untried rows are failed with "Not sent: the send was stopped." and the
@@ -23,10 +20,9 @@
 import type { Env } from '../../../../types'
 import type { GroupEmailStopResponse } from '../../../../../domain/contracts/mail'
 import { recordAdminAction } from '../../../../utils/admin/audit'
-import { NOT_SENDING_WORDS, STOP_NEEDS_RULES_WORDS, stopGroupCampaign } from '../../../../utils/admin/campaigns'
+import { NOT_SENDING_WORDS, stopGroupCampaign } from '../../../../utils/admin/campaigns'
 import { SEAT_SEES, sendsAsSeatOnly } from '../../../../utils/admin/chosenPeople'
 import { isResponse, requireListMailer } from '../../../../utils/auth'
-import { engineRulesOn } from '../../../../utils/mail/rules'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -34,7 +30,6 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
-  if (!engineRulesOn()) return errorResponse(STOP_NEEDS_RULES_WORDS, 409)
 
   const db = context.env.DB
   const campaignId = context.params.id as string

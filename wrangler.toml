@@ -79,7 +79,7 @@ bucket_name = "lca-mail-archive"
 #
 # Migrate it with `npm run db:migrate:preview`, which runs
 # scripts/db/preview-guard.ts first. Secrets for previews (Stripe test keys;
-# no Resend key until test mail is wanted) are set separately in the Pages
+# no Amazon SES keys until test mail is wanted) are set separately in the Pages
 # dashboard under the Preview environment.
 # ---------------------------------------------------------------------------
 [env.preview]
