@@ -72,7 +72,8 @@ describe('Create account when the address has to be confirmed', () => {
     draw('/register', visitor())
     createAccount()
     const heading = await screen.findByRole('heading', { name: 'Check your email' })
-    expect(document.activeElement).toBe(heading)
+    // The page moves focus in an effect, which can run just after the heading is found.
+    await waitFor(() => expect(document.activeElement).toBe(heading))
     expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
     expect(screen.queryByLabelText('Email')).toBeNull()
     expect(screen.getByText(EMAIL)).toBeTruthy()
