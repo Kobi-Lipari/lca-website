@@ -29,6 +29,8 @@ export interface DashboardData {
   /** The family card keeps the children in step when one is added, edited or removed. */
   readonly setChildren: Dispatch<SetStateAction<DashboardChild[]>>
   readonly tickets: ApiSupportTicket[]
+  /** The person's own requests to be a club's rep that wait for an answer. */
+  readonly repRequests: ReadonlyArray<{ clubName: string; askedOn: string }>
   readonly loadingData: boolean
   readonly loadError: string | null
   /** Where the tickets stand: they load apart, so a failed read is told from none (the rail never counts it as 0). */
@@ -49,6 +51,7 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
   const [children, setChildren] = useState<DashboardChild[]>([])
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
+  const [repRequests, setRepRequests] = useState<ReadonlyArray<{ clubName: string; askedOn: string }>>([])
   const [loadingData, setLoadingData] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [ticketsState, setTicketsState] = useState<'loading' | 'ready' | 'failed'>('loading')
@@ -68,6 +71,7 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
         setMember(data.member)
         setRegistrations(data.registrations)
         setChildren(data.children ?? [])
+        setRepRequests(data.repRequests ?? [])
         loaded.current(data.member)
         setLoadError(null)
       } catch (err) {
@@ -124,7 +128,7 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
       })
   }, [])
 
-  return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh }
+  return { member, setMember, registrations, children, setChildren, tickets, repRequests, loadingData, loadError, ticketsState, reload, refresh }
 }
 
 /** The token that opens the signed-in person's own email choices page ("Email settings"). */

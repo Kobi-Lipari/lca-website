@@ -153,3 +153,12 @@ describe('a page that needs a sign-in', () => {
     expect(handed()).toBe('/dashboard?tab=family#family')
   })
 })
+
+describe('the event a visitor was registering for', () => {
+  it('is named on Log in and on Create account', () => {
+    draw({ pathname: '/login', state: { from: EVENT, eventName: 'Example Spring Open' } }, visitor(signUp))
+    expect(screen.getByText(/Log in to register for Example Spring Open/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'Create one' }))
+    expect(screen.getByText(/account to register for Example Spring Open/)).toBeTruthy()
+  })
+})

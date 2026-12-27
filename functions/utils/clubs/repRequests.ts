@@ -230,3 +230,20 @@ export async function repRequestsFor(db: D1Database, member: MemberRow, clubId: 
   if (member.role !== 'lca_admin' && !(await isRegionalRepFor(db, member.id, clubId))) return []
   return openRepRequests(db, { member, all: true, regions: [], clubId })
 }
+
+/**
+ * A member's open requests, each with the club's name and the day they asked, for My LCA. A database that cannot
+ * answer (one without the table yet) gives none, so the rest of My LCA still loads.
+ */
+export async function openRepRequestsOf(db: D1Database, memberId: string): Promise<Array<{ clubName: string; askedOn: string }>> {
+  try {
+    const rows = await db
+      .prepare(`SELECT c.name AS club_name, q.created_at FROM club_rep_requests q JOIN clubs c ON c.id = q.club_id
+                WHERE q.member_id = ? AND q.status = 'open' ORDER BY q.id`)
+      .bind(memberId)
+      .all<{ club_name: string; created_at: string }>()
+    return (rows.results ?? []).map((r) => ({ clubName: r.club_name, askedOn: formatDate(r.created_at, { stored: 'utc', year: true }) }))
+  } catch {
+    return []
+  }
+}

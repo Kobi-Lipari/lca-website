@@ -60,6 +60,8 @@ export async function getMe(): Promise<{
   registrations: ApiRegistration[]
   directedTournaments: ApiDirectedTournament[]
   children?: ApiChild[]
+  /** The person's own open requests to be a club's rep, sent only while there is one. */
+  repRequests?: Array<{ clubName: string; askedOn: string }>
 }> {
   const response = await fetch('/api/me', {
     headers: await authHeaders(),

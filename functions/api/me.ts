@@ -18,6 +18,8 @@ import { syncSupabaseUserFullName } from '../utils/supabase'
 import { getDirectedTournamentIds } from '../utils/admin/permissions'
 import { listChildren } from '../utils/family'
 import { withMyPlay } from '../utils/events/myPlay'
+import { openRepRequestsOf } from '../utils/clubs/repRequests'
+import { CLUB_PAGES_ON } from '../utils/clubs/pages'
 import {
   errorResponse,
   handleOptions,
@@ -110,7 +112,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     directedTournaments = directed.results ?? []
   }
 
+  // The person's own requests to be a club's rep that nobody has answered yet, so My LCA can say they are waiting.
+  // Left out when there are none.
+  const repRequests = CLUB_PAGES_ON ? await openRepRequestsOf(context.env.DB, authResult.id) : []
+
   return jsonResponse({
+    ...(repRequests.length > 0 ? { repRequests } : {}),
     member,
     registrations: await withMyPlay(context.env.DB, (registrations.results ?? []).map((r) => listedRow(r as Record<string, unknown>)) as unknown as Parameters<typeof withMyPlay>[1]),
     directedTournaments,

@@ -20,7 +20,7 @@ import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
 import { isMembershipTier, MEMBERSHIP_TIER_PRICES, type MembershipTier as TierId } from '@domain/membership/tiers'
 import { pathTo, TIER_FACTS } from '@/areas/membership/joinPath'
 import { HouseholdLabel } from '@/areas/membership/components/HouseholdLabel'
-import { HOUSEHOLD_CARD } from '@/areas/membership/components/householdLook'
+import { HOUSEHOLD_CARD, HOUSEHOLD_CHOICE } from '@/areas/membership/components/householdLook'
 
 interface MembershipTier {
   id: string
@@ -290,7 +290,7 @@ export function TierChooser() {
                 data-testid={`tier-${tier.id}`}
                 className={cn(
                   'flex min-h-[4.5rem] cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-col sm:items-stretch sm:gap-0 sm:p-5',
-                  tier.id === 'family' && HOUSEHOLD_CARD,
+                  tier.id === 'family' && HOUSEHOLD_CHOICE,
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
@@ -476,7 +476,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                 className={cn(
                   'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
-                  tier.id === 'family' && HOUSEHOLD_CARD,
+                  tier.id === 'family' && HOUSEHOLD_CHOICE,
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30 dark:border-lca-gold dark:ring-[3px] dark:ring-lca-gold' : 'hover:border-ink/30',
                 )}
               >
@@ -610,7 +610,7 @@ export function MembershipPage() {
             .{' '}
             <button
               type="button"
-              className="font-medium text-ink underline"
+              className="-my-3 inline-flex min-h-11 items-center font-medium text-ink underline"
               onClick={() => navigate('/dashboard')}
             >
               View my profile

@@ -422,3 +422,30 @@ test('the feed is left out when a town, a search or more than one state is chose
   await open(page, '/tournaments?state=all')
   await expect(page.getByRole('region', { name: 'Calendar feed' })).toHaveCount(0)
 })
+
+// The filter menus open over the list, whose month headings stay in view as it scrolls: every choice on screen must be
+// the thing on top where it is drawn, or a click lands on what covers it.
+for (const view of ['list', 'table', 'calendar', 'map'] as const) {
+  test(`nothing covers an open filter menu in the ${view} view at 1280 by 800`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await open(page, `/tournaments${view === 'list' ? '' : `?view=${view}`}`)
+    for (const name of ['Where', 'When', 'Type']) {
+      const button = page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}:`) })
+      await button.click()
+      const covered = await button.evaluate((el) => {
+        const menu = el.parentElement!.parentElement!.lastElementChild as HTMLElement
+        const box = menu.getBoundingClientRect()
+        return [...menu.querySelectorAll('button')].flatMap((choice) => {
+          const at = choice.getBoundingClientRect()
+          const x = at.left + at.width / 2
+          const y = at.top + at.height / 2
+          // Choices scrolled out of the menu's own box, or below the window, are not on screen to be covered.
+          if (y < box.top || y > box.bottom || y > window.innerHeight) return []
+          return choice.contains(document.elementFromPoint(x, y)) ? [] : [choice.textContent ?? '']
+        })
+      })
+      expect(covered, `covered choices under ${name}`).toEqual([])
+      await page.keyboard.press('Escape')
+    }
+  })
+}

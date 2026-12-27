@@ -35,6 +35,8 @@ export function RegisterPage() {
   const location = useLocation()
   // The page the person was on their way to (an event's Register, a page that needs a sign-in), handed on by Log in.
   const goTo = returnPath((location.state as { from?: unknown } | null)?.from)
+  // The event a visitor was registering for, when its page sent them by way of Log in.
+  const eventName = (location.state as { eventName?: string } | null)?.eventName
   const [error, setError] = useState<string | null>(null)
   // New sign-ups paused on Admin (sitePauses): the page says so and makes no account.
   const signupsPaused = useSignupsPaused()
@@ -171,8 +173,9 @@ export function RegisterPage() {
                 Member registration
               </CardTitle>
               <CardDescription>
-                Create your LCA account. You can add or purchase membership
-                after signing up.
+                {eventName
+                  ? `Create your LCA account to register for ${eventName}.`
+                  : 'Create your LCA account. You can add or purchase membership after signing up.'}
               </CardDescription>
             </CardHeader>
 

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 
 const BODY = { small: 'text-sm', medium: 'text-base', large: 'text-[21px]' } as const
 
-const HEAD = 'sticky top-[var(--header-h,0px)] z-10 border-b border-hairline bg-surface-2 px-2 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink-muted sm:px-3 print:static'
+const HEAD = 'sticky top-[var(--header-h,0px)] z-10 border-b border-hairline bg-surface-2 px-2 py-2.5 text-sm font-semibold uppercase tracking-wide text-ink-muted sm:px-3 print:static'
 const CELL = 'border-b border-hairline px-2 py-2.5 align-middle group-last/row:border-b-0 sm:px-3'
 
 function Side({ name, rating, query, strong }: { name: string | null; rating: number | null; query: string; strong: boolean }) {

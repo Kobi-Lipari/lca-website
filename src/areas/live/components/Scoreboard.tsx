@@ -39,9 +39,11 @@ export interface ScoreboardProps {
   standings: ApiStanding[]
   /** The prize winners of a section, drawn by the page over its final standings. */
   prizeWinners: (section: string) => ReactNode
+  /** The line saying when the answer was read, with Refresh. */
+  updated?: ReactNode
 }
 
-export function Scoreboard({ tournament, pairings, standings, prizeWinners }: ScoreboardProps) {
+export function Scoreboard({ tournament, pairings, standings, prizeWinners, updated }: ScoreboardProps) {
   const [params, setParams] = useSearchParams()
   const [typed, setTyped] = useState('')
   const [tiebreaks, setTiebreaks] = useState(false)
@@ -123,6 +125,7 @@ export function Scoreboard({ tournament, pairings, standings, prizeWinners }: Sc
       />
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <div className="space-y-3 print:hidden">
+          {updated}
           <div>
             <label htmlFor="find-your-name" className="block text-sm font-semibold text-ink">Find your name</label>
             <input

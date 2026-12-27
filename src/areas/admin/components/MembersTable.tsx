@@ -158,6 +158,8 @@ function ExpiryCell({
       return
     }
     onSave(draft)
+    // An emptied box shows the stored date until the save is made, since the page may ask first and be told no.
+    if (draft === '') setDraft(value)
   }
 
   return (

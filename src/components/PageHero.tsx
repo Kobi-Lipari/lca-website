@@ -93,12 +93,12 @@ export function PageHero({
   const quiet = seal && FEATURES.quietHeader
   const compact = seal && (FEATURES.phoneHeaderCompact || quiet)
   const focusable = headingRef ? { ref: headingRef, tabIndex: -1 } : {}
-  // With a photo behind it, the header holds its layers (relative and isolated, so their negative stacking stays inside it) and the line under the title takes Home's soft line color.
+  // With a photo behind it, the header holds its layers (relative and isolated, so their negative stacking stays inside it) and the line under the title takes Home's soft line color. It stands above the month headings and pinned table cells below (z 1 to 3), so its menus are not painted over.
   const withPhoto = FEATURES.pageHeaderPhotos && photo !== undefined
   const subtitleColor = withPhoto ? undefined : 'text-white/60'
   const subtitleStyle = withPhoto ? { color: LINE_ON_PHOTO } : undefined
   return (
-    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', withPhoto && 'relative isolate', className)}>
+    <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', withPhoto && 'relative isolate z-[4]', className)}>
       {withPhoto && photo && <PageHeaderPhoto page={photo} />}
       <div
         className={cn(

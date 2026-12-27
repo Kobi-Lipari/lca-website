@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
 import { FEATURES } from '@/lib/features'
-import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
+import { ACTION_SIZE } from '@/lib/brand'
 import { ErrorSummary, FieldError, SendFailure } from '@/components/forms/formErrors'
 import { FIELD_CLASS, PRIMARY_BUTTON, focusField, invalidProps, isEmailAddress, type FieldProblem } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
@@ -52,6 +52,9 @@ export function LoginPage() {
   const [typedEmail, setTypedEmail] = useState('')
   const keptFor = (email: string) => ((location.state as { from?: string } | null)?.from ? null : keptPlace(email))
   const redirectTo = keptFor(user?.email ?? typedEmail) ?? (location.state as { from?: string } | null)?.from ?? '/dashboard'
+
+  // The event a visitor was registering for, when its page sent them here.
+  const eventName = (location.state as { eventName?: string } | null)?.eventName
 
   // Two things have to be true before it is safe to redirect away.
   //
@@ -186,6 +189,8 @@ export function LoginPage() {
                     ? "Log in to renew your membership. You'll come straight back to pay."
                     : FEATURES.joinPath && /^\/join(\?|$)/.test(redirectTo)
                       ? "Sign in to finish your membership. You'll come straight back to pay."
+                      : eventName
+                      ? `Log in to register for ${eventName}. You'll come straight back.`
                       : 'Enter your email and password to sign in to your account.'}
               </CardDescription>
             </CardHeader>
@@ -294,16 +299,12 @@ export function LoginPage() {
                   {submitting ? 'Logging in…' : 'Log in'}
                 </Button>
 
-                <p className="text-center text-sm text-muted-foreground">
-                  Don&apos;t have an account?{' '}
-                  <Link
-                    to="/register"
-                    state={location.state}
-                    className={TEXT_LINK}
-                  >
+                <p className="text-center text-sm text-muted-foreground">Don&apos;t have an account?</p>
+                <Button asChild variant="outline" className={cn('-mt-2 w-full', ACTION_SIZE)}>
+                  <Link to="/register" state={location.state}>
                     Create one
                   </Link>
-                </p>
+                </Button>
               </CardFooter>
             </form>
             )}

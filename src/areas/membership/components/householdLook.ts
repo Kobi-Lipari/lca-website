@@ -14,3 +14,9 @@ import { FEATURES } from '@/lib/features'
 export const HOUSEHOLD_CARD = FEATURES.newLook
   ? 'border-brand-navy/30 bg-status-partner-tint'
   : 'border-brand-navy/30'
+
+/**
+ * The Family card among cards to choose from. In dark mode its tint reads as a second chosen card, so there it keeps
+ * only the edge and the label, and the ring marks the chosen card alone.
+ */
+export const HOUSEHOLD_CHOICE = `${HOUSEHOLD_CARD} dark:bg-card`
