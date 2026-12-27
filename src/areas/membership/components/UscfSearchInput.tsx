@@ -48,6 +48,9 @@ interface Props {
    */
   onIdChange?: (id: string) => void
   initialUscfId?: string
+  /** The name the form around the box already holds: it fills the name search until the person types in those boxes. */
+  suggestedFirstName?: string
+  suggestedLastName?: string
   className?: string
 }
 
@@ -149,6 +152,8 @@ export default function UscfSearchInput({
   onIdInput,
   onIdChange,
   initialUscfId,
+  suggestedFirstName = '',
+  suggestedLastName = '',
   className,
 }: Props) {
   // Name search by default: hardly anyone knows their USCF ID by heart.
@@ -156,8 +161,11 @@ export default function UscfSearchInput({
   // the value they came to edit is the one they are shown.
   const [mode, setMode] = useState<SearchMode>(initialUscfId ? 'id' : 'name')
   const [idInput, setIdInput] = useState(initialUscfId ?? '')
-  const [lastNameInput, setLastNameInput] = useState('')
-  const [firstNameInput, setFirstNameInput] = useState('')
+  // Null until the person types in the box; the suggested name shows until then.
+  const [lastNameTyped, setLastNameInput] = useState<string | null>(null)
+  const [firstNameTyped, setFirstNameInput] = useState<string | null>(null)
+  const lastNameInput = lastNameTyped ?? suggestedLastName
+  const firstNameInput = firstNameTyped ?? suggestedFirstName
   const [status, setStatus] = useState<Status>('idle')
   const [results, setResults] = useState<UscfPlayerResult[]>([])
   const [selectedPlayer, setSelectedPlayer] = useState<UscfPlayerResult | null>(null)

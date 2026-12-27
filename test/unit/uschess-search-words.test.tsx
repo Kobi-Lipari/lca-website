@@ -141,3 +141,15 @@ describe('"By ID" and "By name" show the chosen one by more than colour', () => 
     }
   })
 })
+
+describe('the name search starts from the name the form already holds', () => {
+  it('fills both boxes, follows the form, and keeps what was typed into them', () => {
+    const view = render(<UscfSearchInput onSelect={() => {}} />)
+    const box = (name: RegExp | string) => screen.getByRole('textbox', { name }) as HTMLInputElement
+    view.rerender(<UscfSearchInput onSelect={() => {}} suggestedFirstName="Robin" suggestedLastName="Fixture" />)
+    expect([box('Last name').value, box(/First name/).value]).toEqual(['Fixture', 'Robin'])
+    fireEvent.change(box('Last name'), { target: { value: 'Other' } })
+    view.rerender(<UscfSearchInput onSelect={() => {}} suggestedFirstName="Sam" suggestedLastName="Sample" />)
+    expect([box('Last name').value, box(/First name/).value]).toEqual(['Other', 'Sam'])
+  })
+})

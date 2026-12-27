@@ -1048,6 +1048,7 @@ export function DashboardPage() {
     const settled = !loadingData && !loadError
     const facts: TodoFacts = {
       ...NO_FACTS,
+      renewPath: FEATURES.joinPath ? '/renew' : '/membership',
       member: settled ? member : null,
       registrations: settled ? registrations : null,
       childCount: settled ? children.length : null,

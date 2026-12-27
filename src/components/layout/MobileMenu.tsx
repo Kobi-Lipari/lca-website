@@ -100,6 +100,7 @@ import {
   SunMoon,
   User,
   X,
+  Trophy,
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -192,6 +193,7 @@ const OUTLINED_ON_NAVY = 'inline-flex items-center justify-center gap-2 border-[
 
 /** The icon of each role row and of each More row that has one. */
 const ROW_ICONS: Partial<Record<NavId, LucideIcon>> = {
+  results: Trophy,
   donate: Heart,
   contact: Mail,
   websiteHelp: CircleHelp,

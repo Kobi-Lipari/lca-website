@@ -62,6 +62,14 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   useEffect(() => {
     if (setup && planActive) card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [setup, planActive])
+  // Add a child's own button leaves the page as the form opens, so the focus is moved: to the form's first box, and back
+  // to the button when the form is cancelled.
+  const focusNext = useRef<'form' | 'button' | null>(null)
+  useEffect(() => {
+    const next = focusNext.current
+    focusNext.current = null
+    if (next) card.current?.querySelector<HTMLElement>(next === 'form' ? 'form input' : '[data-add-child]')?.focus()
+  }, [adding])
   const [editingId, setEditingId] = useState<string | null>(null)
   // With nameParts on, the name is asked for in two parts.
   const [form, setForm] = useState({ fullName: '', firstName: '', lastName: '', uscfId: '' })
@@ -91,6 +99,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   function startAdd() {
     setEditingId(null)
     setForm({ fullName: '', firstName: '', lastName: '', uscfId: '' })
+    focusNext.current = 'form'
     setAdding(true)
     setError(null)
     setFormError(null)
@@ -182,7 +191,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
         <Button type="submit" className={cn('min-h-11', GOLD)} disabled={busy || (FEATURES.nameParts ? !form.firstName.trim() || !form.lastName.trim() : !form.fullName.trim())}>
           {editingId ? 'Save' : 'Add'}
         </Button>
-        <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={cancel} aria-label="Cancel"><X className="size-4" /></Button>
+        <Button type="button" variant="outline" className="min-h-11 min-w-11" onClick={() => { if (adding) focusNext.current = 'button'; cancel() }} aria-label="Cancel"><X className="size-4" /></Button>
       </div>
       {formError && (
         <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive sm:col-span-3">{formError}</p>
@@ -209,7 +218,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
           )}
         </div>
         {!adding && children && !(planActive && room > 0) && (
-          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={startAdd}>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" data-add-child onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         )}
@@ -237,7 +246,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
               ? <><span className="font-semibold">Finish setting up your family membership:</span> add the children it covers.</>
               : <>You can add {room} more {room === 1 ? 'child' : 'children'} to your membership.</>}
           </p>
-          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={startAdd}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} data-add-child onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         </div>

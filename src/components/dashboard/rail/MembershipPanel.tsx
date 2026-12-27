@@ -13,6 +13,7 @@ import { usChessState } from '@/areas/membership/usChess'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { longDayWords } from '@/components/dashboard/rail/railWords'
+import { FEATURES } from '@/lib/features'
 
 type Status = 'active' | 'expired' | 'none'
 
@@ -54,7 +55,7 @@ export function MembershipPanel({ member, childIsMember = false }: { member: Api
             </Button>
           ) : (
             <Button asChild variant="gold" className="min-h-11">
-              <Link to="/membership">{status === 'none' ? 'Join LCA' : 'Renew membership'}</Link>
+              <Link to={status === 'none' || !FEATURES.joinPath ? '/membership' : '/renew'}>{status === 'none' ? 'Join LCA' : 'Renew membership'}</Link>
             </Button>
           )}
           {status === 'none' && (

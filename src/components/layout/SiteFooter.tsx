@@ -106,7 +106,7 @@ const linkClass = (folds: boolean) =>
   )
 
 /** The brand block's two buttons: 48 pixels high in the phone's layout, side by side across the width, and 44 in the wider two. */
-const brandButtonClass = (folds: boolean) => (folds ? 'h-12 px-4 text-[15px] font-semibold' : 'h-11 px-4 text-sm font-semibold')
+const brandButtonClass = (folds: boolean) => (folds ? 'h-12 px-4 text-[0.9375rem] font-semibold' : 'h-11 px-4 text-sm font-semibold')
 
 /** Donate in the brand block: outlined in white on the navy, its line full white on hover, never a fill. */
 const OUTLINED = 'inline-flex items-center justify-center rounded-lg border border-white/70 hover:border-white'

@@ -780,3 +780,11 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     expect(screen.queryByRole('button', { name: /Pay now/ })).toBeNull()
   })
 })
+
+describe('Membership renewal', () => {
+  it('sends Renew membership to the renew path, not the membership page', () => {
+    const c = railCase('new-member')
+    wrap(<MembershipPanel member={{ ...(c.facts.member as object), membership_status: 'expired', membership_expiry: '2026-03-31' } as never} />)
+    expect(screen.getByRole('link', { name: 'Renew membership' }).getAttribute('href')).toBe('/renew')
+  })
+})

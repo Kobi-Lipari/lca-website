@@ -1419,3 +1419,16 @@
     @apply font-sans;
     }
 }
+
+/*
+ * Dark mode's own unchecked radio buttons and checkboxes are dim grey fills that read as switched off. An unchecked one that
+ * can be used is drawn as the light control instead, a white box with a clear edge, which stands out on the navy. A checked
+ * or disabled one is left as it is. Unlayered, so it wins over an accent-* utility, whose light accent would turn the control dark again.
+ */
+@media screen {
+    :root[data-look="new"].dark input[type="radio"]:not(:checked):not(:disabled),
+    :root[data-look="new"].dark input[type="checkbox"]:not(:checked):not(:disabled):not(:indeterminate) {
+        color-scheme: light;
+        accent-color: auto;
+    }
+}

@@ -162,3 +162,15 @@ describe('the event a visitor was registering for', () => {
     expect(screen.getByText(/account to register for Example Spring Open/)).toBeTruthy()
   })
 })
+
+describe('what Create account says before it is sent', () => {
+  it('says the account is free and not a membership, with a way to join, the password rule and what a US Chess ID is', () => {
+    draw('/register', visitor(vi.fn()))
+    expect(document.body.textContent).toContain('An account is free and is not an LCA membership.')
+    expect(screen.getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/join')
+    const password = document.getElementById('password') as HTMLInputElement
+    expect(document.getElementById(password.getAttribute('aria-describedby')!)!.textContent).toBe('At least 6 characters.')
+    expect(screen.getByRole('link', { name: 'US Chess ID' }).getAttribute('href')).toBe('/glossary#us-chess-id')
+    expect(screen.getByRole('link', { name: 'join US Chess' }).getAttribute('href')).toBe('https://new.uschess.org/join-us-chess')
+  })
+})

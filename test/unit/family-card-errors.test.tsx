@@ -91,3 +91,15 @@ describe('the family card when the list could not be read', () => {
     expect(calls.getMyChildren).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('the family card\'s focus', () => {
+  it('moves to the first name box when Add a child is pressed, and back to the button on Cancel', async () => {
+    draw()
+    const add = await screen.findByRole('button', { name: /Add a child/ })
+    add.focus()
+    fireEvent.click(add)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('First name')))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Add a child/ })))
+  })
+})

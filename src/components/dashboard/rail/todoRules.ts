@@ -83,6 +83,8 @@ export interface TodoFacts {
   readonly childCount: number | null
   /** A child on the account holds a membership today: the parent's own is then theirs to choose. */
   readonly childIsMember?: boolean
+  /** Where a renewal is made; the guided renew path unless the page says otherwise (joinPath off). */
+  readonly renewPath?: string
   /** An adult, not a guest, not a child account: who the Family item is for. */
   readonly canAddChildren: boolean
   /** The tickets the LCA team answered, each with when. */
@@ -252,6 +254,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
 
   // 3 and 11: the LCA membership.
   if (member) {
+    const renewPath = facts.renewPath ?? '/renew'
     const state = membershipState(member, today)
     if ((state === 'none' && !facts.childIsMember) || state === 'expired') {
       const ended = dayOf(member.membership_expiry)
@@ -260,7 +263,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
         rank: 3,
         words: state === 'none' ? 'You are not an LCA member yet' : ended ? `Your LCA membership ended ${longDate(ended)}` : 'Your LCA membership ended',
         button: state === 'none' ? 'Join LCA' : 'Renew membership',
-        action: { kind: 'link', href: '/membership' },
+        action: { kind: 'link', href: state === 'none' ? '/membership' : renewPath },
         date: null,
         requestedAt: null,
       })
@@ -272,7 +275,7 @@ export function todoRows(facts: TodoFacts, now: Date): TodoRow[] {
         rank: 11,
         words: `Your LCA membership ends ${longDate(end)}`,
         button: 'Renew early',
-        action: { kind: 'link', href: '/membership' },
+        action: { kind: 'link', href: renewPath },
         date: end,
         requestedAt: null,
       })

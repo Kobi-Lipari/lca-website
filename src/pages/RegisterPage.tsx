@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
 import { useSignupsPaused } from '@/lib/siteSettings'
+import { USCHESS_JOIN_URL } from '@/areas/membership/usChess'
 import { AGE_BOX, AGE_LINE, AGE_PROBLEM } from '@/areas/membership/joinPath'
 import { joinName } from '@domain/members/nameParts'
 import { ACTION_SIZE, TEXT_LINK } from '@/lib/brand'
@@ -54,6 +55,8 @@ export function RegisterPage() {
   const [problems, setProblems] = useState<FieldProblem[]>([])
   const [uscfIdTyped, setUscfIdTyped] = useState(false)
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
+  // The name as typed above, for the US Chess search's name boxes.
+  const [typedName, setTypedName] = useState({ first: '', last: '' })
 
   if (!loading && user) {
     return <Navigate to={goTo} replace />
@@ -150,7 +153,7 @@ export function RegisterPage() {
     <div>
       <PageHero
         title={PAGES.register.name}
-        subtitle="Join the Louisiana Chess Association to register for tournaments, manage your membership, and connect with clubs statewide."
+        subtitle="Create a free account to register for tournaments, manage your membership, and connect with clubs statewide."
       />
 
       <section className="mx-auto max-w-6xl px-6 py-12">
@@ -176,6 +179,8 @@ export function RegisterPage() {
                 {eventName
                   ? `Create your LCA account to register for ${eventName}.`
                   : 'Create your LCA account. You can add or purchase membership after signing up.'}
+                {' '}An account is free and is not an LCA membership.{' '}
+                <Link to={FEATURES.joinPath ? '/join' : '/membership'} className={TEXT_LINK}>Join LCA</Link>
               </CardDescription>
             </CardHeader>
 
@@ -233,12 +238,12 @@ export function RegisterPage() {
                     <legend className="mb-2 text-sm font-medium sm:col-span-2">Your name</legend>
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First name</Label>
-                      <Input id="firstName" name="firstName" type="text" className={FIELD_CLASS} autoComplete="given-name" maxLength={100} disabled={submitting} onChange={() => clearProblem('firstName')} {...invalidProps(problems, 'firstName')} />
+                      <Input id="firstName" name="firstName" type="text" className={FIELD_CLASS} autoComplete="given-name" maxLength={100} disabled={submitting} onChange={(e) => { clearProblem('firstName'); const first = e.target.value; setTypedName((n) => ({ ...n, first })) }} {...invalidProps(problems, 'firstName')} />
                       <FieldError field="firstName" problems={problems} />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="lastName">Last name</Label>
-                      <Input id="lastName" name="lastName" type="text" className={FIELD_CLASS} autoComplete="family-name" maxLength={100} disabled={submitting} onChange={() => clearProblem('lastName')} {...invalidProps(problems, 'lastName')} />
+                      <Input id="lastName" name="lastName" type="text" className={FIELD_CLASS} autoComplete="family-name" maxLength={100} disabled={submitting} onChange={(e) => { clearProblem('lastName'); const last = e.target.value; setTypedName((n) => ({ ...n, last })) }} {...invalidProps(problems, 'lastName')} />
                       <FieldError field="lastName" problems={problems} />
                     </div>
                   </fieldset>
@@ -253,7 +258,11 @@ export function RegisterPage() {
                       placeholder="Jane Doe"
                       autoComplete="name"
                       disabled={submitting}
-                      onChange={() => clearProblem('name')}
+                      onChange={(e) => {
+                        clearProblem('name')
+                        const words = e.target.value.trim().split(/\s+/)
+                        setTypedName(words.length > 1 ? { first: words[0], last: words[words.length - 1] } : { first: '', last: words[0] })
+                      }}
                       {...invalidProps(problems, 'name')}
                     />
                     <FieldError field="name" problems={problems} />
@@ -287,7 +296,9 @@ export function RegisterPage() {
                     disabled={submitting}
                     onChange={() => clearProblem('password')}
                     {...invalidProps(problems, 'password')}
+                    aria-describedby={problems.some((p) => p.field === 'password') ? `password-rule ${errorId('password')}` : 'password-rule'}
                   />
+                  <p id="password-rule" className="text-sm text-muted-foreground">At least 6 characters.</p>
                   <FieldError field="password" problems={problems} />
                 </div>
 
@@ -311,8 +322,15 @@ export function RegisterPage() {
                     onSelect={(player) => { clearProblem('uscf-record'); setUscfPlayer(player) }}
                     onIdInput={(hasInput) => { clearProblem('uscf-record'); setUscfIdTyped(hasInput) }}
                     initialUscfId=""
+                    suggestedFirstName={typedName.first}
+                    suggestedLastName={typedName.last}
                   />
                   <FieldError field="uscf-record" problems={problems} />
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    A <a href="/glossary#us-chess-id" target="_blank" rel="noopener" className={TEXT_LINK}>US Chess ID</a> is the number
+                    US Chess gives each member. To get one,{' '}
+                    <a href={USCHESS_JOIN_URL} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>join US Chess</a>. Both links open in a new tab.
+                  </p>
                 </div>
 
 

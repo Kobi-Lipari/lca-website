@@ -311,6 +311,12 @@ describe('what the sheet holds, for each of the twelve people', () => {
     expect(all.filter((row) => waiting.includes(row))).toEqual('newClubs' in switches ? waiting : [])
   })
 
+  it('draws an icon in the Results row\'s chip, so it does not read as an empty space', () => {
+    flags.newNews = true
+    draw('/')
+    expect(sheet().querySelector('[data-slot="menu-sheet-results"] svg.lucide-trophy')).not.toBeNull()
+  })
+
   it('gives a signed-out visitor Join LCA in gold and Log in outlined with its icon in the band, and no account card, role rows or Log out', () => {
     draw('/')
     const buttons = [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-buttons"] > a')]
