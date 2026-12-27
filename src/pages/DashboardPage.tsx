@@ -1059,7 +1059,7 @@ export function DashboardPage() {
       announceRequests: counts.announceRequests,
       announceHref: FEATURES.mailOnePage ? EMAIL_REQUESTS_HREF : '/admin/newsletter',
       announceOn: announceItem,
-      announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk, hasRequest: e.state !== 'none' })) : null,
+      announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk && !directedTournaments.some((t) => t.id === e.eventId && t.status === 'completed'), hasRequest: e.state !== 'none' })) : null,
       notDelivered: counts.notDelivered,
       needsAttention: counts.needsAttention,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
@@ -1082,7 +1082,7 @@ export function DashboardPage() {
         onRefresh={refresh}
         hash={location.hash}
         tools={repRequests.length > 0 ? <><RepRequestsWaiting requests={repRequests} />{railTools}</> : railTools}
-        directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: 'upcoming' }))}
+        directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: t.status === 'completed' ? 'completed' : 'upcoming' }))}
         roles={{
           admin: <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} boardInbox={isBoardMember && !has('board')} />,
           email: <>{newsletterCard}<EmailTabHead items={emailWaiting} /></>,

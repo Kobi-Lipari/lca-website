@@ -113,14 +113,14 @@ afterEach(() => {
   Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
 })
 
-interface Draw { over?: Record<string, unknown>; who?: ApiMember | null; mine?: ApiMyRegistration | null; players?: number }
-async function draw({ over = {}, who = PARENT, mine = null, players = 0 }: Draw = {}) {
+interface Draw { over?: Record<string, unknown>; who?: ApiMember | null; mine?: ApiMyRegistration | null; players?: number; query?: string }
+async function draw({ over = {}, who = PARENT, mine = null, players = 0, query = '' }: Draw = {}) {
   const roster = Array.from({ length: players }, (_, i) => ({ member_id: `p${i}`, section: 'Open', withdrawn_at: null, full_name: `Player ${i + 1}`, uscf_id: null, uscf_rating: null }))
   api.getTournament.mockResolvedValue({ tournament: event(over), roster, pairings: [], myRegistration: mine })
   const value = { user: who ? { id: who.id } : null, member: who, session: null, role: 'member', loading: false } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={value}>
-      <MemoryRouter initialEntries={['/tournaments/t1']}>
+      <MemoryRouter initialEntries={[`/tournaments/t1${query}`]}>
         <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -379,5 +379,47 @@ describe('while the children are being read', () => {
     await theList()
     expect(screen.queryByText('Loading who can play…')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Register now' })).toBeNull()
+  })
+})
+
+describe('what was chosen before signing in', () => {
+  const grades = [section('sec-1', 'Open', 30), section('sec-2', 'Elementary', 20, { gradeMin: 0, gradeMax: 5 })]
+  const asked = '?section=Elementary&byes=2&grade=section'
+
+  it('starts every child ticked with the section and byes, and only the first with the grade box', async () => {
+    await draw({ over: { sections: grades }, query: asked })
+    const root = await theList()
+    expect(root.textContent).toContain('Before you signed in you chose the Elementary section and a bye in round 2.')
+    fireEvent.click(within(root).getByRole('checkbox', { name: 'Child One' }))
+    fireEvent.click(within(root).getByRole('checkbox', { name: 'Child Two' }))
+    for (const name of ['Child One', 'Child Two']) {
+      expect((within(root).getByLabelText(`Section for ${name}`) as HTMLSelectElement).value).toBe('Elementary')
+    }
+    expect(within(root).getAllByRole('button', { name: '2' }).map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
+    const boxes = within(root).getAllByRole('checkbox', { name: /this school year/ }) as HTMLInputElement[]
+    expect(boxes.map((b) => b.checked)).toEqual([true, false])
+    // The button that is off says why.
+    expect(root.textContent).toContain('Tick the grade box for Child Two to continue.')
+    fireEvent.click(boxes[1])
+    expect(root.textContent).not.toContain('Tick the grade box')
+    fireEvent.click(within(root).getByRole('button', { name: 'Register 2, pay $40' }))
+    await waitFor(() => expect(api.createBatchRegistration).toHaveBeenCalledTimes(1))
+    expect(api.createBatchRegistration).toHaveBeenCalledWith('t1', [
+      { memberId: 'c1', section: 'Elementary', byeRounds: [2], gradeRange: '0-5' },
+      { memberId: 'c2', section: 'Elementary', byeRounds: [2], gradeRange: '0-5' },
+    ])
+  })
+
+  it('names no total until every player has a section, and drops the refusal once one is chosen', async () => {
+    await draw()
+    const root = await theList()
+    fireEvent.click(within(root).getByRole('checkbox', { name: 'Child One' }))
+    expect(root.textContent).toContain('Choose a section to see the total')
+    expect(root.textContent).not.toContain('No entry fee')
+    fireEvent.click(within(root).getByRole('button', { name: 'Register Child One' }))
+    expect(within(root).getByRole('alert').textContent).toBe('Choose a section for Child One.')
+    fireEvent.change(within(root).getByLabelText('Section for Child One'), { target: { value: 'Open' } })
+    expect(within(root).queryByRole('alert')).toBeNull()
+    expect(root.textContent).toContain('Total $30')
   })
 })

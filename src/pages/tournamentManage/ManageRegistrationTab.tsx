@@ -35,7 +35,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
     showMembershipSwitch, requiresMembership, setRequiresMembership, saving,
     handleSaveRegistrationSettings, roster, rosterSaving, handleRosterUpdate, isRated, sections,
     waitlist, offering, handleOfferSpot, handleAddWalkIn, walkIn, setWalkIn, handleWalkInLookup,
-    walkInLookingUp, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole, walkInCheckIn, setWalkInCheckIn,
+    walkInLookingUp, walkInLookupNote, setWalkInLookupNote, walkInAdded, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole, walkInCheckIn, setWalkInCheckIn,
   } = m
   // Only an LCA admin may mark an entry refunded, or change one that is (functions/api/registrations/[id].ts).
   const canRefund = authRole === 'lca_admin'
@@ -444,7 +444,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               <Label htmlFor="wi-uscf">US Chess ID {isRated ? '(required)' : '(optional)'}</Label>
               <div className="flex gap-1.5">
                 <Input id="wi-uscf" value={walkIn.uscfId}
-                  onChange={(e) => { setNeedsId(false); setWalkIn((p) => ({ ...p, uscfId: e.target.value })) }}
+                  onChange={(e) => { setNeedsId(false); setWalkInLookupNote(''); setWalkIn((p) => ({ ...p, uscfId: e.target.value })) }}
                   required={isRated} aria-invalid={needsId || undefined} aria-describedby={needsId ? 'wi-uscf-error' : undefined} />
                 <Button type="button" variant="outline" size="sm" className="shrink-0"
                   onClick={handleWalkInLookup}
@@ -453,6 +453,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                 </Button>
               </div>
               {needsId && <p id="wi-uscf-error" role="alert" className="text-sm text-destructive">Enter a US Chess ID. Rated events require it.</p>}
+              <p role="status" className="text-sm text-ink">{walkInLookupNote}</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="wi-name">Full name</Label>
@@ -516,6 +517,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               <Button type="submit" className={goldButtonClass} disabled={walkInSaving}>
                 {walkInSaving ? 'Adding…' : 'Add walk-in'}
               </Button>
+              <p role="status" className="mt-2 text-sm font-medium text-ok">{walkInAdded}</p>
             </div>
           </form>
         </div>

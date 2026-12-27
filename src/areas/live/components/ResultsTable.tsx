@@ -15,7 +15,7 @@ import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { TextSize } from '../prefs'
-import { lastGameRound, rowDomId, tableCell, type ColumnChoice } from '../standingsModel'
+import { BYE_NOTE, byePoints, lastGameRound, rowDomId, tableCell, type ColumnChoice } from '../standingsModel'
 
 const TIEBREAKS: ReadonlyArray<{ key: keyof LiveStanding['tiebreaks']; name: string }> = [
   { key: 'modifiedMedian', name: 'Modified median' },
@@ -149,6 +149,7 @@ export function ResultsTable({
         </TableBody>
       </Table>
       <p className="mt-1.5 text-xs text-muted-foreground">Rd: round · Pts: points · W-D-L: wins, draws and losses</p>
+      {rows.some((r) => byePoints(r) > 0) && <p className="mt-1.5 text-xs text-muted-foreground">{BYE_NOTE}</p>}
       <ResultLegend />
       <details className="mt-1.5 text-xs text-muted-foreground print:hidden">
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-ink">How ties are broken</summary>

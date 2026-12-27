@@ -118,7 +118,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
         </div>
       )}
       {t.entry_fee != null && (
-        <p className={cn(z.gap, z.note, 'font-medium text-foreground')}>${t.entry_fee} entry</p>
+        <p className={cn(z.gap, z.note, 'font-medium text-foreground')}>{t.entry_fee > 0 ? `$${t.entry_fee} entry` : 'Free entry'}</p>
       )}
       {regOpen && !isPast && <p className={cn('mt-0.5 font-medium text-ok-600', z.note)}>Registration open</p>}{cancelled && <p className={cn('mt-0.5 font-semibold text-ink', z.note)}>{CANCELLED_WORD}</p>}
       {registrationSummary(t) && (

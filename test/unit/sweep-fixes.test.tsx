@@ -345,7 +345,7 @@ describe('a club\'s page, where an officer\'s role, a news date and the contact 
 
 /** An event open for entries, four rounds, so three byes may be picked. */
 function openTournament(): ApiTournamentDetail {
-  return { ...tournament(), id: 't3', name: 'Fixture Fall Open', date: '2026-11-21', status: 'upcoming', registration_status: 'open', rounds: 4 } as ApiTournamentDetail
+  return { ...tournament(), id: 't3', name: 'Fixture Fall Open', date: '2099-11-21', status: 'upcoming', registration_status: 'open', rounds: 4 } as ApiTournamentDetail
 }
 
 const ENTRY: ApiMyRegistration = {

@@ -152,3 +152,28 @@ describe('"Check in now" on the Add walk-in player form', () => {
     expect((screen.getByLabelText(/Check in now/) as HTMLInputElement).checked).toBe(true)
   })
 })
+
+describe('what the walk-in form says back', () => {
+  it('says who was added and where', async () => {
+    await openRegistration()
+    api.adminAddWalkIn.mockResolvedValue({})
+    fireEvent.change(screen.getByLabelText('Section'), { target: { value: 'Open' } })
+    await addWalkIn('Walt Example')
+    expect(await screen.findByText('Added Walt Example to Open.')).toBeTruthy()
+  })
+
+  for (const [when, answer, words] of [
+    ['finds nobody', new Response(JSON.stringify({ upstreamUnavailable: false, player: null })), 'US Chess has no player with that ID. Check the number.'],
+    ['cannot reach US Chess', new Response('{}', { status: 503 }), 'US Chess could not be reached. Type the name and rating yourself.'],
+    ['is refused the ID', new Response(JSON.stringify({ error: 'A valid 8-digit US Chess ID is required' }), { status: 400 }), 'A valid 8-digit US Chess ID is required. Type the name and rating yourself if you need to.'],
+  ] as const) {
+    it(`says so when the look up ${when}`, async () => {
+      await openRegistration()
+      vi.stubGlobal('fetch', vi.fn(async () => answer))
+      fireEvent.change(screen.getByLabelText(/^US Chess ID/), { target: { value: '12345678' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Look up' }))
+      expect(await screen.findByText(words)).toBeTruthy()
+      vi.unstubAllGlobals()
+    })
+  }
+})

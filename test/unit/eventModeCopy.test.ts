@@ -117,6 +117,11 @@ describe('event week (the table, row 1)', () => {
 })
 
 describe('the day before (the table, row 2)', () => {
+  it('says Today after midnight on the playing day, while the phase still runs to 6:00 AM', () => {
+    const night = { phase: 'dayBefore' as const, ...R1, players: [player()], updatedAt: '2027-06-12T05:14:00-05:00' }
+    expect(words(night).strip.startsWith('Today · ')).toBe(true)
+    expect(words({ ...night, updatedAt: '2027-06-11T23:50:00-05:00' }).strip.startsWith('Tomorrow · ')).toBe(true)
+  })
   it('a player is told to check in at the desk, and where', () => {
     const w = words({ phase: 'dayBefore', ...R1, players: [player()] })
     expect(w.strip).toBe('Tomorrow · Paul Morphy Open · Check in at the desk before Round 1 at 10:00 AM · Hotel Monteleone, New Orleans')

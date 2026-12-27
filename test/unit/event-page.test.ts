@@ -48,6 +48,12 @@ describe('day text', () => {
 })
 
 describe('feeLadder', () => {
+  it('says Free, never $0', () => {
+    const free = { fees: { regular: 0, early: null, late: null } }
+    expect(feeLadder([free], {}, 0)[0].amount).toBe('Free')
+    expect(feeLadder([free, { fees: { regular: 30, early: null, late: null } }], {}, 0)[0].amount).toBe('Free to $30')
+  })
+
   const sec = (regular: number, early: number | null = null, late: number | null = null) => ({ fees: { regular, early, late } })
   it('is one line when only the regular price exists', () => {
     const lines = feeLadder([sec(50), sec(50)], {}, at('2026-10-01 09:00'))

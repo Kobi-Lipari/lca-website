@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiManageRosterPlayer, ApiRatingReport, ApiTournamentGame } from '@/lib/api'
 import {
-  checkInCounts, findByCode, lastPairedRound, nextStep, ratingChecks, roundCount, searchRoster, stages, startingStage,
+  checkInCounts, findByCode, finishQuestion, lastPairedRound, nextStep, ratingChecks, roundCount, searchRoster, stages, startingStage,
   type ConsoleEvent,
 } from '@/areas/workspace/consoleState'
 
@@ -38,6 +38,16 @@ describe('the next step', () => {
   it('does not count a bye as a result still to enter', () => {
     const bye = game(1, 2, 'pending', { black_member_id: null })
     expect(roundCount([game(1, 1, '1-0'), bye], 1)).toEqual({ round: 1, boards: 1, entered: 1, left: 0 })
+  })
+})
+
+describe('the question before finishing', () => {
+  it('names a section with players whose rounds are not all paired, and no empty section', () => {
+    const roster = [player(1), player(2, { section: 'Under 1200' })]
+    const games = [game(1, 1, '1-0'), game(2, 1, '1-0')]
+    expect(finishQuestion(['Open', 'Under 1200', 'Empty'], roster, games, 2))
+      .toBe('Not every round has been played: Under 1200 has 0 of 2 rounds paired. Finish this event anyway? The public page will show these as final standings.')
+    expect(finishQuestion(['Open'], roster, games, 2)).toBe('Finish this event? The public page will show final standings.')
   })
 })
 

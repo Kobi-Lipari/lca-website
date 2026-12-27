@@ -77,7 +77,7 @@ export interface FeeLine {
 interface LadderSection { fees: { regular: number; early: number | null; late: number | null } }
 interface LadderTournament { early_deadline?: string | null; late_after?: string | null }
 
-const dollars = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`
+const dollars = (n: number) => (n <= 0 ? 'Free' : `$${Number.isInteger(n) ? n : n.toFixed(2)}`)
 
 function range(values: number[]): string {
   const low = Math.min(...values)

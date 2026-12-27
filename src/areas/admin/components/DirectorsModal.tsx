@@ -4,7 +4,7 @@
 // president created; the server (directors.ts) enforces who may assign for
 // which event. Naming a director gives them that event alone and never
 // changes their role.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -33,6 +33,9 @@ export function DirectorsModal({ tournament, onClose }: {
   tournament: Pick<ApiTournamentListItem, 'id' | 'name'>
   onClose: () => void
 }) {
+  // The sheet takes the focus as it opens, so it is read out and Escape closes it.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { box.current?.focus() }, [])
   const [directors, setDirectors] = useState<ApiTournamentDirector[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
@@ -93,11 +96,12 @@ export function DirectorsModal({ tournament, onClose }: {
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
       style={{ background: 'rgba(0,0,0,0.45)' }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="w-full max-w-md rounded-t-2xl border bg-background p-6 shadow-lg sm:rounded-xl">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="directors-title" tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border bg-background p-6 shadow-lg outline-none sm:rounded-xl">
         <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-border sm:hidden" />
         <div className="mb-1 flex items-start justify-between">
-          <h3 className="text-base font-semibold text-ink">Tournament directors</h3>
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
+          <h3 id="directors-title" className="text-base font-semibold text-ink">Tournament directors</h3>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
         </div>
         <p className="mb-5 text-sm text-muted-foreground">
           {tournament.name}: directors can manage the roster, pairings, and results.

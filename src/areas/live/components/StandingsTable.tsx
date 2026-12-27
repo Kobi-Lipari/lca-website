@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRow
 import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { BYE_NOTE, byePoints } from '../standingsModel'
 
 const fmt = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(1))
 
@@ -152,6 +153,7 @@ function NewStandingsTable({ standings, sectionName, showHeading = true }: Stand
           ))}
         </TableBody>
       </Table>
+      {rows.some((r) => byePoints(r) > 0) && <p className="mt-1.5 text-sm text-muted-foreground">{BYE_NOTE}</p>}
       <p className="mt-1.5 text-sm text-muted-foreground">
         Pts: points · W-D-L: wins, draws and losses · {TIEBREAKS.map((t) => `${t.short}: ${t.long}`).join(' · ')}
       </p>

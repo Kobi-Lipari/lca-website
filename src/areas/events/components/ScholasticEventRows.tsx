@@ -65,7 +65,7 @@ export function ScholasticParentsRow({ t }: { t: UnifiedTournament }) {
         start={t.start_date}
         end={t.end_date}
         lca={lca}
-        meta={[town(t), !lca && t.organizer ? `Run by ${t.organizer}` : null, lca && t.entry_fee != null ? `$${t.entry_fee} entry` : null]}
+        meta={[town(t), !lca && t.organizer ? `Run by ${t.organizer}` : null, lca && t.entry_fee != null ? (t.entry_fee > 0 ? `$${t.entry_fee} entry` : 'Free entry') : null]}
         action={actionOf(t)}
       >
         {lca && (

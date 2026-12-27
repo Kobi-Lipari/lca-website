@@ -50,6 +50,12 @@ describe('playerFacts', () => {
 })
 
 describe('dayCard', () => {
+  it('does not say the event\'s name a second time under its heading', () => {
+    const card = dayCard(item({ viewer: 'td', players: [], td: { registered: 40, unpaid: 2, waitlisted: 0, checkedIn: 31, fixits: [] } }))
+    expect(card.line).not.toContain(card.name)
+    expect(card.line.length).toBeGreaterThan(0)
+  })
+
   it('a guardian\'s rows start with each child\'s name', () => {
     const card = dayCard(item({ viewer: 'guardian', players: [{ memberId: 'a', firstName: 'Maya', section: 'Open', paid: true }, { memberId: 'b', firstName: 'Theo', section: 'U800', paid: true }] }))
     expect(card.rows.map((r) => r.who)).toEqual(['Maya · Open', 'Theo · U800'])
