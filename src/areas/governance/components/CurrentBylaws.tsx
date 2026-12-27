@@ -6,6 +6,7 @@
 // document's own PDF and shows only when it has one.
 import { useEffect, useState } from 'react'
 import { Download, ExternalLink } from 'lucide-react'
+import { LoadNotice } from '@/components/LoadNotice'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
 import { splitBylaws, yearOf } from '@/areas/governance/governanceYears'
 import { useHeritageHook } from '@/contexts/heritage-layout'
@@ -19,14 +20,18 @@ function pdfOf(doc: ApiGovernanceDocument): string | null {
 export function CurrentBylaws() {
   const hook = useHeritageHook()
   const [state, setState] = useState<{ current: ApiGovernanceDocument | null; history: ApiGovernanceDocument[] } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let live = true
     Promise.all([getGovernanceDocuments('bylaws'), getGovernanceDocuments('amendments')]).then(
       ([bylaws, amendments]) => { if (live) setState(splitBylaws(bylaws, amendments)) },
-      () => { if (live) setState({ current: null, history: [] }) },
+      () => { if (live) setFailed(true) },
     )
     return () => { live = false }
-  }, [])
+  }, [attempt])
+
+  if (failed) return <LoadNotice alert words="The bylaws could not be loaded. Check your connection and try again." onRetry={() => { setFailed(false); setAttempt((n) => n + 1) }} />
 
   if (state === null) return <p role="status" className="min-h-6 text-sm text-muted-foreground">Loading…</p>
   const { current, history } = state

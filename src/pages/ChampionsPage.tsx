@@ -19,6 +19,8 @@ import { plainRows, plaquesOf, portraitsOf } from '@/areas/events/championRows'
 import { ChampionFeature, HonorPlaques, PictureWall } from '@/areas/events/components/ChampionsBoard'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHero } from '@/components/PageHero'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 import { FEATURES } from '@/lib/features'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ChessTitleShort, ReigningChampions, UpcomingChampionships } from '@/areas/events/components/ChampionHeadlines'
@@ -44,6 +46,34 @@ export function ChampionsPage() {
   return <ChampionsHonorRollPage />
 }
 
+const CHAMPIONS_FAILED = 'The champions could not be loaded. Check your connection and try again.'
+
+/** The champions' read, for both pages: whether it is slow or failed, and a way to ask again. */
+function useChampionsRead() {
+  const [champions, setChampions] = useState<ApiChampion[]>([])
+  const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [slow, restartSlow] = useSlow(loading)
+  useEffect(() => {
+    // An answer a later ask has overtaken is let go.
+    let current = true
+    getChampions()
+      .then((d) => { if (current) { setChampions(d.champions); setUpcoming(d.upcoming) } })
+      .catch(() => { if (current) setError(CHAMPIONS_FAILED) })
+      .finally(() => { if (current) setLoading(false) })
+    return () => { current = false }
+  }, [attempt])
+  const askAgain = () => {
+    restartSlow()
+    setError(null)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
+  return { champions, upcoming, loading, error, slow, askAgain }
+}
+
 /** The two sides of the honor board: the anchor their addresses name, the word on the switch and the words over the list. */
 const BOARD_SIDES = [
   { kind: 'state', label: 'State', heading: 'State champions' },
@@ -61,9 +91,7 @@ const sideOf = (hash: string): ChampionKind => (hash.startsWith('#scholastic-') 
  */
 function ChampionsBoardPage() {
   usePageMeta('champions')
-  const [champions, setChampions] = useState<ApiChampion[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { champions, loading, error, slow, askAgain } = useChampionsRead()
   const [search, setSearch] = useState('')
   const { hash } = useLocation()
   const [tab, setTab] = useState<ChampionKind>(sideOf(hash))
@@ -72,13 +100,6 @@ function ChampionsBoardPage() {
     setLastHash(hash)
     if (hash) setTab(sideOf(hash))
   }
-
-  useEffect(() => {
-    getChampions()
-      .then((d) => setChampions(d.champions))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load champions'))
-      .finally(() => setLoading(false))
-  }, [])
 
   // The rows come after the first draw, so the place an address names is moved to once they are there.
   useEffect(() => {
@@ -108,8 +129,9 @@ function ChampionsBoardPage() {
         subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."
       />
       <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-        {loading && <PageHold><LoadingRows count={8} rowClass="h-11" /></PageHold>}
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {slow && <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />}
+        {loading && !slow && <PageHold><LoadingRows count={8} rowClass="h-11" /></PageHold>}
+        {error && <LoadNotice alert words={error} onRetry={askAgain} />}
         {!loading && !error && champions.length === 0 && (
           <div className="rounded-xl border border-dashed p-8 text-center">
             <p className="font-medium text-ink">The honor roll is being put together.</p>
@@ -160,10 +182,7 @@ function ChampionsBoardPage() {
 
 function ChampionsHonorRollPage() {
   usePageMeta('champions')
-  const [champions, setChampions] = useState<ApiChampion[]>([])
-  const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { champions, upcoming, loading, error, slow, askAgain } = useChampionsRead()
   const [search, setSearch] = useState('')
   // The two lists are tabs (decision 119): the one an address's #scholastic-champions names, else the state list.
   const { hash } = useLocation()
@@ -181,13 +200,6 @@ function ChampionsHonorRollPage() {
   // heading band and parts its sections.
   const ornaments = useHeritageOrnaments()
   const hook = useHeritageHook()
-
-  useEffect(() => {
-    getChampions()
-      .then((d) => { setChampions(d.champions); setUpcoming(d.upcoming) })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load champions'))
-      .finally(() => setLoading(false))
-  }, [])
 
   useEffect(() => {
     const anchor = pending.current
@@ -227,8 +239,9 @@ function ChampionsHonorRollPage() {
     >
       <div className="space-y-12">
         {ornaments && <ThickThinRule />}
-        {loading && <PageHold><ChampionsLoading /></PageHold>}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {slow && <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />}
+        {loading && !slow && <PageHold><ChampionsLoading /></PageHold>}
+        {error && <LoadNotice alert words={error} onRetry={askAgain} />}
 
         <UpcomingChampionships upcoming={upcoming} />
 

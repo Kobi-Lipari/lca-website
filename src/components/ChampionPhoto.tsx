@@ -9,12 +9,14 @@
 import type { SyntheticEvent } from 'react'
 import { championPhotoSet, type ChampionPhotoSize } from '@/lib/championPhotos'
 
-export function ChampionPhoto({ url, alt, size, width, height, eager = false, className }: {
+export function ChampionPhoto({ url, alt, size, width, height, sizes, eager = false, className }: {
   url: string
   alt: string
   size: ChampionPhotoSize
   width: number
   height: number
+  /** The width it is drawn at, where that is not the size's own box. */
+  sizes?: string
   /** The first photograph of a page is drawn at once; the rest wait until they near the screen. */
   eager?: boolean
   className?: string
@@ -31,7 +33,7 @@ export function ChampionPhoto({ url, alt, size, width, height, eager = false, cl
     <img
       src={set ? set.src : url}
       srcSet={set?.srcSet}
-      sizes={set?.sizes}
+      sizes={set ? sizes ?? set.sizes : undefined}
       alt={alt}
       width={width}
       height={height}

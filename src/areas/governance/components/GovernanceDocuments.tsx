@@ -1,6 +1,7 @@
 // src/areas/governance/components/GovernanceDocuments.tsx
 import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus, Trash2, Upload, FileText, Pencil, ChevronDown } from 'lucide-react'
+import { LoadNotice } from '@/components/LoadNotice'
 import { DocRow } from '@/areas/governance/components/GovLayout'
 import { ThemeScope } from '@/components/ThemeScope'
 import { useHeritageHook } from '@/contexts/heritage-layout'
@@ -212,6 +213,8 @@ export function GovernanceDocuments({
 }) {
   const [docs, setDocs] = useState<ApiGovernanceDocument[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -224,10 +227,10 @@ export function GovernanceDocuments({
 
   useEffect(() => {
     getGovernanceDocuments(category)
-      .then(setDocs)
-      .catch(() => {})
+      .then((found) => { setDocs(found); setFailed(false) })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false))
-  }, [category])
+  }, [category, attempt])
 
   function startAdd() {
     setForm(emptyForm)
@@ -317,10 +320,18 @@ export function GovernanceDocuments({
   }
 
   useEffect(() => {
-    if (!loading) onCount?.(docs.length)
-  }, [loading, docs.length, onCount])
+    // A list that could not be read counts below zero: it is neither filled nor empty, and stays on the page.
+    if (!loading) onCount?.(failed ? -1 : docs.length)
+  }, [loading, failed, docs.length, onCount])
 
   if (loading) return <LoadingList words="Loading the documents…"><p className="text-sm text-muted-foreground">Loading…</p></LoadingList>
+
+  if (failed) return (
+    <div>
+      <h3 className="mb-3 text-base font-semibold text-ink">{title}</h3>
+      <LoadNotice alert words={`${title} could not be loaded. Check your connection and try again.`} onRetry={() => { setLoading(true); setAttempt((n) => n + 1) }} />
+    </div>
+  )
 
   return (
     <div>
@@ -491,7 +502,7 @@ export function GovernanceSections({
   const anyFilled = sections.some((section) => (counts[section.category] ?? 0) > 0)
   const filled = (section: GovernanceSection) => (counts[section.category] ?? 0) > 0
   const ordered = loaded ? [...sections.filter(filled), ...sections.filter((section) => !filled(section))] : sections
-  const shown = (section: GovernanceSection) => !loaded || filled(section) || isAdmin || !anyFilled
+  const shown = (section: GovernanceSection) => !loaded || filled(section) || (counts[section.category] ?? 0) < 0 || isAdmin || !anyFilled
 
   // A link to one list (#treasurer) or to a part of the page lands on it: the browser cannot, while the lists are loading.
   useEffect(() => {

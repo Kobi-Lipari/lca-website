@@ -63,7 +63,7 @@ function EventLink({ t }: { t: UnifiedTournament }) {
   )
 }
 
-function NextEvent({ events, loading }: { events: readonly UnifiedTournament[]; loading: boolean }) {
+function NextEvent({ events, loading, failed }: { events: readonly UnifiedTournament[]; loading: boolean; failed?: boolean }) {
   const [next, then] = nextScholasticEvents(events)
   return (
     <aside aria-labelledby="next-scholastic-h" className="rounded-xl border bg-card p-5 shadow-sm lg:col-start-2 lg:row-start-1">
@@ -74,7 +74,7 @@ function NextEvent({ events, loading }: { events: readonly UnifiedTournament[]; 
         <LoadingList words="Loading events" count={1} className="mt-2"><p role="status" className="mt-2 text-sm text-muted-foreground">Loading events</p></LoadingList>
       ) : !next ? (
         <>
-          <p className="mt-2 text-base text-ink">No scholastic events are listed right now.</p>
+          <p className="mt-2 text-base text-ink">{failed ? 'The next event could not be loaded.' : 'No scholastic events are listed right now.'}</p>
           <Button asChild variant="outline" className="mt-4 min-h-11">
             <Link to="/tournaments">All tournaments</Link>
           </Button>
@@ -99,11 +99,11 @@ function NextEvent({ events, loading }: { events: readonly UnifiedTournament[]; 
 }
 
 /** The guide: the next event and the seven questions, for the events the page has read. */
-export function ParentQuestions({ events, loading }: { events: readonly UnifiedTournament[]; loading: boolean }) {
+export function ParentQuestions({ events, loading, failed }: { events: readonly UnifiedTournament[]; loading: boolean; failed?: boolean }) {
   return (
     <section aria-labelledby="parent-questions-h" data-section="parent-questions" className="mx-auto max-w-6xl px-6 pt-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <NextEvent events={events} loading={loading} />
+        <NextEvent events={events} loading={loading} failed={failed} />
         <div className="lg:col-start-1 lg:row-start-1">
           <h2 id="parent-questions-h" className="text-xl font-bold text-ink">Questions parents ask</h2>
           <p className="mt-1 text-sm text-muted-foreground">

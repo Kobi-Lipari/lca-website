@@ -16,6 +16,8 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { getResults } from '@/lib/api'
 import { LoadingList } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
+import { LoadNotice } from '@/components/LoadNotice'
+import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 
 export function ResultsPage() {
   usePageTitle('Results')
@@ -25,16 +27,24 @@ export function ResultsPage() {
   const key = `${year ?? ''}|${championshipOnly}`
   const [answer, setAnswer] = useState<{ key: string; data: ResultsResponse | null } | null>(null)
 
+  const [attempt, setAttempt] = useState(0)
+
   useEffect(() => {
     let cancelled = false
     getResults({ year, championshipOnly })
       .then((data) => { if (!cancelled) setAnswer({ key, data }) })
       .catch(() => { if (!cancelled) setAnswer({ key, data: null }) })
     return () => { cancelled = true }
-  }, [year, championshipOnly, key])
+  }, [year, championshipOnly, key, attempt])
 
   const ready = answer !== null && answer.key === key
   const data = ready ? answer.data : null
+  const [slow, restartSlow] = useSlow(!ready)
+  const askAgain = () => {
+    restartSlow()
+    setAnswer(null)
+    setAttempt((n) => n + 1)
+  }
   const set = (patch: { year?: number | null; championship?: boolean }) => {
     const next = new URLSearchParams(params)
     if (patch.year !== undefined) { if (patch.year === null) next.delete('year'); else next.set('year', String(patch.year)) }
@@ -57,11 +67,13 @@ export function ResultsPage() {
           </div>
         )}
         <div className="mt-6">
-          {!ready ? (
+          {slow ? (
+            <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
+          ) : !ready ? (
             // The wait holds the page's height and leaves the footer out, as the News page's does, so a short answer never pulls the footer up the screen.
             <PageHold><LoadingList words="Loading the results…" count={5}><p role="status" className="text-sm text-ink-muted">Loading…</p></LoadingList></PageHold>
           ) : !data ? (
-            <p role="alert" className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">The results could not be loaded. Try again in a moment.</p>
+            <LoadNotice alert words="The results could not be loaded. Check your connection and try again." onRetry={askAgain} />
           ) : data.events.length === 0 ? (
             <p className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">
               {championshipOnly ? 'No State Championship results for this year yet.' : 'No finished tournaments yet.'}

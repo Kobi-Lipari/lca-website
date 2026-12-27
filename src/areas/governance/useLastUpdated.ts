@@ -35,12 +35,12 @@ export function updatedLine(on: boolean, state: { ready: boolean; stamp: string 
   return state.ready ? lastUpdatedWords(state.stamp) : null
 }
 
-/** The amendments, newest first, until they have loaded; null while loading. */
-export function useAmendments(): ApiGovernanceDocument[] | null {
-  const [docs, setDocs] = useState<ApiGovernanceDocument[] | null>(null)
+/** The amendments, newest first: null while loading, false when they could not be read. */
+export function useAmendments(): ApiGovernanceDocument[] | null | false {
+  const [docs, setDocs] = useState<ApiGovernanceDocument[] | null | false>(null)
   useEffect(() => {
     let live = true
-    getGovernanceDocuments('amendments').then((d) => { if (live) setDocs(d) }, () => { if (live) setDocs([]) })
+    getGovernanceDocuments('amendments').then((d) => { if (live) setDocs(d) }, () => { if (live) setDocs(false) })
     return () => { live = false }
   }, [])
   return docs

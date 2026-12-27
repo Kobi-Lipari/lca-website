@@ -7,13 +7,15 @@
 import type { ApiGovernanceDocument } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 
-export function ChangeLog({ docs, headingId = 'change-log' }: { docs: ApiGovernanceDocument[] | null; headingId?: string }) {
-  const sorted = [...(docs ?? [])].sort((a, b) => (b.doc_date ?? b.created_at).localeCompare(a.doc_date ?? a.created_at))
+export function ChangeLog({ docs, headingId = 'change-log' }: { docs: ApiGovernanceDocument[] | null | false; headingId?: string }) {
+  const sorted = [...(docs || [])].sort((a, b) => (b.doc_date ?? b.created_at).localeCompare(a.doc_date ?? a.created_at))
   return (
     <section aria-labelledby={`${headingId}-title`}>
       <h2 id={`${headingId}-title`} className="mb-2 text-base font-bold text-ink">Change log</h2>
       {docs === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : docs === false ? (
+        <p className="text-sm text-muted-foreground">The change log could not be loaded. Reload the page to try again.</p>
       ) : sorted.length === 0 ? (
         <p className="text-sm text-muted-foreground">No changes are recorded yet.</p>
       ) : (

@@ -1,6 +1,6 @@
 // src/pages/TournamentDetailPage.tsx
-import { LoadNotice } from '@/components/LoadNotice'
-import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
+import { LoadNotice, SlowPage } from '@/components/LoadNotice'
+import { useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -643,10 +643,10 @@ export function TournamentDetailPage() {
 
   // ── Loading / error states ───────────────────────────────────────────────
 
+  // A slow answer keeps the page's title and the way back,
+  // over the notice and its Try again.
   if (slow) return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
-    </div>
+    <SlowPage title="Tournament" onRetry={askAgain} />
   )
   if (loading && registerFirst) return <EventPageLoading />
   if (loading && FEATURES.loadingShapes) return <PagePlaceholder />

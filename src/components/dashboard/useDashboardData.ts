@@ -5,6 +5,7 @@
 // their three latest support tickets, which load separately and never block
 // the page. Taken out of the page unchanged, so the rail can read the same
 // answers; the page and the hook behave exactly as the page did before.
+import { serverWords } from '@/lib/serverWords'
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import {
@@ -81,9 +82,7 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
         setLoadError(
           err instanceof ApiError && err.status === 401
             ? 'Your session has expired. Taking you back to the login page…'
-            : err instanceof Error
-              ? err.message
-              : 'Failed to load profile',
+            : serverWords(err, 'Your page could not be loaded. Check your connection and try again.'),
         )
       } finally {
         setLoadingData(false)

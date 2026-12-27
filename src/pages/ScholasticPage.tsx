@@ -16,6 +16,7 @@ import { PAGES, pageTrail } from '@/lib/pageNames'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { GlossaryLink } from '@/areas/glossary'
+import { LoadNotice } from '@/components/LoadNotice'
 import { ScholasticTodayRow } from '@/areas/events/components/ScholasticEventRows'
 import { ScholasticParents } from '@/areas/events/components/ScholasticParents'
 import { ParentQuestions } from '@/areas/events/components/ParentQuestions'
@@ -97,11 +98,15 @@ function ScholasticPageToday() {
   usePageMeta('scholastic')
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     getClearinghouse(true)
       .then((d) => {
-        const scholastic = (d.tournaments ?? [])
+        // An error answer has no list: it is a failed read, not an empty calendar.
+        if (!Array.isArray(d.tournaments)) throw new Error('No list in the answer')
+        const scholastic = d.tournaments
           .filter((t) => isScholasticTournament(t.name, t.sections, t.eligibility))
           // LCA events first, then soonest first within each group
           .sort(
@@ -111,9 +116,15 @@ function ScholasticPageToday() {
           )
         setTournaments(scholastic)
       })
-      .catch(() => setTournaments([]))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false))
-  }, [])
+  }, [attempt])
+
+  const askAgain = () => {
+    setFailed(false)
+    setLoading(true)
+    setAttempt((n) => n + 1)
+  }
 
   return (
     <div>
@@ -126,7 +137,7 @@ function ScholasticPageToday() {
       />
 
       {/* Questions parents ask, with the next scholastic event beside them (parentGuide). */}
-      {FEATURES.parentGuide && <ParentQuestions events={tournaments} loading={loading} />}
+      {FEATURES.parentGuide && <ParentQuestions events={tournaments} loading={loading} failed={failed} />}
 
       {/* ── Two-zone body ── */}
       <section className="mx-auto max-w-6xl px-6 py-10">
@@ -148,6 +159,8 @@ function ScholasticPageToday() {
                 <p role="status" className="sr-only">Loading tournaments…</p>
                 <LoadingRows count={1} rowClass="h-56 sm:h-36" />
               </>
+            ) : failed ? (
+              <LoadNotice alert words="The tournaments could not be loaded. Check your connection and try again." onRetry={askAgain} />
             ) : tournaments.length === 0 ? (
               <div className="rounded-xl border border-dashed px-6 py-10 text-center">
                 <Trophy className="mx-auto mb-3 size-8 text-muted-foreground" />

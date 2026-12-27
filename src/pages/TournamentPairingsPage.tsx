@@ -25,8 +25,8 @@ import { Scoreboard } from '@/areas/live/components/Scoreboard'
 import { LoadingBar, LoadingRows } from '@/components/layout/LoadingRows'
 import { PageHero } from '@/components/PageHero'
 import { useSiteEventSetting } from '@/lib/siteSettings'
-import { LoadNotice } from '@/components/LoadNotice'
-import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
+import { LoadNotice, SlowPage } from '@/components/LoadNotice'
+import { useSlow } from '@/hooks/useSlow'
 import { UpdatedLine } from '@/areas/live/components/UpdatedLine'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -223,10 +223,10 @@ function TodaysPairingsPage() {
       .finally(() => setRefreshing(false))
   }
 
+  // A slow answer keeps the page's title and the way back,
+  // over the notice and its Try again.
   if (slow) return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
-      <LoadNotice words={SLOW_WORDS} onRetry={askAgain} />
-    </div>
+    <SlowPage title="Pairings" onRetry={askAgain} />
   )
 
   if (loading && FEATURES.scoreboard) return (
