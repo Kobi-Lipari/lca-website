@@ -277,6 +277,8 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       // The sponsor panel (sponsors) is the same Glass panel, on the same navy photo, so its ring is gold too.
       'src/components/home/SponsorPanel.tsx',
       'src/components/home/TrustLine.tsx',
+      // The lighter homepage's wider strip is a navy ground on the photo too.
+      'src/components/home/WideStrip.tsx',
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
       'src/components/layout/ColophonFooter.tsx',

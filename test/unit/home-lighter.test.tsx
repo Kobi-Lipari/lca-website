@@ -31,6 +31,9 @@ import {
 } from '@/components/home/lighterData'
 import { doorsV2 } from '@/components/home/doorsData'
 import { PhoneStrip } from '@/components/home/PhoneStrip'
+import { WideStrip, type StripNext } from '@/components/home/WideStrip'
+import { nextLcaEvent } from '@/components/home/lighterData'
+import { latestStateChampion } from '@/components/home/trustFigures'
 import { DECLARED_SWITCHES, homeV2Parts, type Features } from '@/lib/features'
 
 // heroLook and heroPhoto ship on; these cases are the page's top as it was before them, so both are held off here (the new top is in test/unit/home-hero-look.test.tsx).
@@ -131,6 +134,69 @@ describe('the lighter homepage as plain data', () => {
       expect(li.querySelector('a')).toBeNull()
     }
     expect(screen.getAllByRole('link')).toHaveLength(2) // members and since
+  })
+
+  describe('the wide strip', () => {
+    const NOW = Date.parse('2026-03-02T18:00:00Z')
+    const event = (id: string, start: string, more: Record<string, unknown> = {}) => ({
+      id, name: `Event ${id}`, start_date: start, end_date: null, organizer: null, city: 'Testville', state: 'LA', venue: null,
+      rating_system: null, eligibility: null, contact: null, link: null, is_lca: 1, source: 'lca' as const, ...more,
+    })
+    const next = (events: ReturnType<typeof event>[], featured: ReturnType<typeof event> | null, more: Partial<StripNext> = {}): StripNext =>
+      ({ events, featured, now: NOW, calendar: 'ready', sponsored: false, ...more })
+    const figures = { champions: 91, clubs: 27, latest: { year: 2025, name: 'Sample Champion' } }
+
+    it('takes the earliest LCA event that is coming and not already shown, and no other group\'s', () => {
+      const events = [
+        event('over', '2026-02-01'), event('other', '2026-03-05', { source: 'clearinghouse', is_lca: 0, organizer: 'Some Club' }),
+        event('cancelled', '2026-03-06', { cancelled_at: '2026-01-01 10:00' }), event('second', '2026-05-01'), event('first', '2026-04-01'),
+        event('listed', '2026-04-15', { source: 'clearinghouse', is_lca: 0, organizer: 'Louisiana Chess Association' }),
+      ]
+      expect(nextLcaEvent(events, [], NOW)?.id).toBe('first')
+      expect(nextLcaEvent(events, ['first'], NOW)?.id).toBe('listed')
+      expect(nextLcaEvent(events, ['first', 'listed', 'second'], NOW)).toBeNull()
+      expect(nextLcaEvent(undefined, [], NOW)).toBeNull()
+    })
+
+    it('shows the LCA event after the Next up card\'s, as one link with its name, date and city, and See all', () => {
+      const first = event('first', '2026-04-04')
+      const { container } = draw(<WideStrip figures={figures} next={next([first, event('second', '2026-05-09')], first)} />)
+      const block = container.querySelector('[data-slot="strip-next"]')!
+      expect(block.getAttribute('href')).toBe('/tournaments/second')
+      expect(block.textContent).toBe('Next LCA event Event second · May 9 · Testville')
+      expect(screen.getByRole('link', { name: 'See all events' }).getAttribute('href')).toBe('/tournaments')
+      expect(container.querySelector('[data-slot="strip-champion"]')).toBeNull()
+      expect([...container.querySelectorAll('ul a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+        ['Since 1909', expect.stringContaining('archive.org')], ['300+ members', '/membership'], ['25+ clubs', '/clubs#map'], ['91 state champions', '/champions'],
+      ])
+      expect(container.textContent).not.toMatch(/meet today/i)
+    })
+
+    it('shows the latest state champion when there is no other LCA event, and nothing on the right with neither', () => {
+      const only = event('only', '2026-04-04')
+      const { container, unmount } = draw(<WideStrip figures={figures} next={next([only], only)} />)
+      const block = container.querySelector('[data-slot="strip-champion"]')!
+      expect(block.getAttribute('href')).toBe('/champions')
+      expect(block.textContent).toBe('State champion 2025 Sample Champion')
+      unmount()
+      const bare = draw(<WideStrip figures={{ champions: null, clubs: null }} next={next([only], only)} />)
+      expect(bare.container.querySelectorAll('[data-slot="home-wide-strip"] > div > div')).toHaveLength(1)
+      expect(bare.container.querySelector('[data-slot="home-wide-strip"] > div')!.className).not.toContain('grid-cols')
+    })
+
+    it('keeps the right part\'s place, empty, while the calendar loads', () => {
+      const { container } = draw(<WideStrip figures={figures} next={next([], null, { calendar: 'loading' })} />)
+      expect(container.querySelectorAll('[data-slot="home-wide-strip"] > div > div')).toHaveLength(2)
+      expect(container.querySelector('[data-slot="strip-champion"]')).toBeNull()
+    })
+
+    it('names the newest year\'s state champion, both of co-champions, and no scholastic one', () => {
+      expect(latestStateChampion([
+        { kind: 'state', year: 2024, champion: 'A' }, { kind: 'state', year: 2025, champion: 'B' },
+        { kind: 'state', year: 2025, champion: 'C' }, { kind: 'scholastic', year: 2026, champion: 'D' },
+      ])).toEqual({ year: 2025, name: 'B and C' })
+      expect(latestStateChampion(null)).toBeNull()
+    })
   })
 
   it('drops three Start here links that the page reaches another way, and no door is left with fewer than two', () => {
@@ -294,23 +360,27 @@ describe('the page with homeLighter on', () => {
     expect(band.textContent).not.toContain('A vote in LCA board elections')
   })
 
-  it('says the affiliation above the headline, with 1909 there from 601 pixels and in the strip on a phone, each linked to the notice', async () => {
+  it('says only the affiliation above the headline, and Since 1909 in the strip at every width, linked to the notice', async () => {
     const { container } = await lighter()
     const line = container.querySelector('[data-slot="affiliate-line"]')!
-    expect(line.textContent).toBe('US Chess state affiliate · Since 1909')
+    expect(line.textContent).toBe('US Chess state affiliate')
+    expect(line.querySelector('a')).toBeNull()
     expect(line.nextElementSibling?.tagName).toBe('H1')
-    // The year and its dot leave the line on a phone, where the strip (drawn only there) carries the year.
-    expect(line.querySelector('span')!.className).toContain('hidden min-[601px]:inline')
-    expect(line.querySelector('span')!.textContent).toBe(' · Since 1909')
-    const strip = container.querySelector('[data-slot="home-phone-strip"]')!
-    expect(strip.className).toContain('min-[601px]:hidden')
-    const link = within(line as HTMLElement).getByRole('link', { name: 'Since 1909, the 1909 newspaper notice (opens in a new tab)' })
-    expect(link.textContent).toBe('Since 1909')
-    expect(link.getAttribute('href')).toBe('https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up')
-    expect(link.getAttribute('target')).toBe('_blank')
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    const phone = container.querySelector('[data-slot="home-phone-strip"]')!
+    const wide = container.querySelector('[data-slot="home-wide-strip"]')!
+    expect(phone.className).toContain('min-[601px]:hidden')
+    expect(wide.className).toContain('hidden min-[601px]:block')
+    for (const strip of [phone, wide]) {
+      const link = within(strip as HTMLElement).getByRole('link', { name: 'Since 1909, the 1909 newspaper notice (opens in a new tab)' })
+      expect(link.textContent?.replace(/\s/g, '')).toBe('Since1909')
+      expect(link.getAttribute('href')).toBe('https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up')
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    }
+    // One in each strip, and only one strip is drawn at any width.
     expect(container.textContent?.match(/1909/g)).toHaveLength(2)
     expect(container.textContent).not.toMatch(/1915|founded/)
+    await waitFor(() => expect(wide.querySelectorAll('ul a')).toHaveLength(4))
   })
 
   it('says the calendar could not be loaded in the list and the weekend card, never "nothing on the calendar"', async () => {
