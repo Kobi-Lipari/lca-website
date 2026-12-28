@@ -486,6 +486,8 @@ export function GovernanceSections({
   layout,
   between,
   idOf,
+  hideEmpty = false,
+  onCounts,
 }: {
   sections: readonly GovernanceSection[]
   isAdmin: boolean
@@ -493,6 +495,10 @@ export function GovernanceSections({
   between?: ReactNode
   /** The id each list's box carries, so a contents rail can link to it. */
   idOf?: (category: GovernanceSection['category']) => string
+  /** Leave out a list with nothing in it, even when no list has anything. An admin still sees it, to add to it. */
+  hideEmpty?: boolean
+  /** Told each list's count as it is read; below zero for one that could not be read. */
+  onCounts?: (counts: Partial<Record<string, number>>) => void
 }) {
   const [counts, setCounts] = useState<Partial<Record<string, number>>>({})
   const report = useCallback((category: string, count: number) => {
@@ -502,7 +508,8 @@ export function GovernanceSections({
   const anyFilled = sections.some((section) => (counts[section.category] ?? 0) > 0)
   const filled = (section: GovernanceSection) => (counts[section.category] ?? 0) > 0
   const ordered = loaded ? [...sections.filter(filled), ...sections.filter((section) => !filled(section))] : sections
-  const shown = (section: GovernanceSection) => !loaded || filled(section) || (counts[section.category] ?? 0) < 0 || isAdmin || !anyFilled
+  const shown = (section: GovernanceSection) => !loaded || filled(section) || (counts[section.category] ?? 0) < 0 || isAdmin || (!anyFilled && !hideEmpty)
+  useEffect(() => { onCounts?.(counts) }, [counts, onCounts])
 
   // A link to one list (#treasurer) or to a part of the page lands on it: the browser cannot, while the lists are loading.
   useEffect(() => {

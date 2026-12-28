@@ -42,9 +42,24 @@ test('the old governance addresses open their tab', async ({ page }, testInfo) =
 test('on a phone the bylaws contents open as a sheet', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== ON, 'newAbout is on in the a11y-on build only')
   await page.setViewportSize({ width: 390, height: 844 })
+  // The seed records no amendment, so one is answered here for the change log to hold.
+  await page.route('**/api/governance/documents?category=amendments', (route) => route.fulfill({
+    json: { documents: [{ id: 'fx-doc-amendment', category: 'amendments', title: 'Fixture amendment', content: '<p>Made up.</p>', doc_date: '2026-01-15', year: 2026, created_at: '2026-01-15 00:00:00' }] },
+  }))
   await openDrawn(page, '/about/bylaws', [page.getByRole('button', { name: 'Contents' })])
   await page.getByRole('button', { name: 'Contents' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByRole('heading', { name: 'Change log' })).toBeVisible()
   await expect(sheet.getByRole('link', { name: 'Tournament rules' })).toBeVisible()
+})
+
+test('with no amendment recorded the contents sheet leaves the change log out', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== ON, 'newAbout is on in the a11y-on build only')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openDrawn(page, '/about/bylaws', [page.getByRole('button', { name: 'Contents' })])
+  await page.getByRole('button', { name: 'Contents' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByRole('link', { name: 'Tournament rules' })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Change log' })).toHaveCount(0)
+  await expect(sheet.getByRole('heading', { name: 'Change log' })).toHaveCount(0)
 })
