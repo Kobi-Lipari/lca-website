@@ -1,7 +1,7 @@
 // src/components/layout/Masthead.tsx
 //
 // The home page's tucked masthead (build spec 5.1, behind mastheadTucked):
-// the A2 masthead with no strip above it. The old strip's date, since-1915
+// the A2 masthead with no strip above it. The old strip's date, since-1909
 // note, affiliate line, Donate and Log in are gone from here; Search, Log in
 // and Donate sit on the logo line, and the ruled line of links is the page's
 // way in. It is drawn in three layouts, chosen from the spec's breakpoints

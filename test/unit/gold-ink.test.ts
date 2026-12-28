@@ -73,7 +73,7 @@ const hero = (cls: string) => [
   "        <div className=\"absolute inset-0 bg-cover bg-center\" style={{ backgroundImage: 'url(/hero.jpg)', filter: 'brightness(0.55)' }} />",
   '        <div className="absolute inset-0 bg-brand-navy/55 mix-blend-multiply" />',
   '        <div className="absolute inset-0 flex flex-col items-center justify-end text-white">',
-  `          <p className="text-sm ${cls}">Louisiana's chess community since 1915</p>`,
+  `          <p className="text-sm ${cls}">Louisiana's chess community since 1909</p>`,
   '        </div>',
   '      </div>',
 ].join('\n')

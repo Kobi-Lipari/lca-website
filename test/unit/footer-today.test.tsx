@@ -101,7 +101,7 @@ describe('today\'s footer, with the chrome off', () => {
         const copy = markup(FooterToday, path)
         expect(live).toBe(copy)
         // It is today's footer, read by its own words, not an empty drawing.
-        expect(live).toContain('Serving Louisiana players since 1915')
+        expect(live).toContain('Serving Louisiana players since 1909')
         expect(live).toContain('Follow us on Facebook')
         expect(live).not.toContain('site-footer')
       })
@@ -114,7 +114,7 @@ describe('the new footer, with the chrome on', () => {
     Object.assign(flags, { newLook: true, newNav: true })
     const live = markup(Footer, path)
     expect(live).toContain('data-slot="site-footer"')
-    for (const words of ['Serving Louisiana players since 1915', 'Follow us on Facebook', 'Find a tournament', 'All rights reserved', 'Chess clubs', 'Meeting minutes', 'Contact us']) {
+    for (const words of ['Serving Louisiana players since 1909', 'Follow us on Facebook', 'Find a tournament', 'All rights reserved', 'Chess clubs', 'Meeting minutes', 'Contact us']) {
       expect(live, words).not.toContain(words)
     }
     expect(live).not.toBe(markup(FooterToday, path))

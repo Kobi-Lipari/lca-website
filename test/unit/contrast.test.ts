@@ -272,9 +272,13 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/components/ImpersonationBanner.tsx',
       // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
       'src/components/home/HomeHero.tsx',
+      // The lighter homepage's strip on a phone is a navy ground on the photo, so its ring is gold.
+      'src/components/home/PhoneStrip.tsx',
       // The sponsor panel (sponsors) is the same Glass panel, on the same navy photo, so its ring is gold too.
       'src/components/home/SponsorPanel.tsx',
       'src/components/home/TrustLine.tsx',
+      // The lighter homepage's wider strip is a navy ground on the photo too.
+      'src/components/home/WideStrip.tsx',
       'src/components/layout/AboutMenu.tsx',
       // The home page's tucked masthead and colophon footer are light surfaces: they take the look's own ring.
       'src/components/layout/ColophonFooter.tsx',
@@ -1381,7 +1385,7 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
       '  return (',
       '    <div className="relative overflow-hidden" style={{ height: 420 }} data-ground="dark">',
       '      <div className="absolute inset-0 bg-brand-navy/55 mix-blend-multiply" />',
-      `      <p className="text-sm ${BRAND_GOLD_TEXT}">Louisiana's chess community since 1915</p>`,
+      `      <p className="text-sm ${BRAND_GOLD_TEXT}">Louisiana's chess community since 1909</p>`,
       '    </div>',
       '  )',
       '}',

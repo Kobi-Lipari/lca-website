@@ -20,7 +20,7 @@
 //
 // Inside HeritageLayout (src/contexts/heritage-layout.ts) the title takes the
 // heritage look's display hook (data-heritage="display"), and under the new
-// look the hero carries a small "Since 1915" mark over the title, a short
+// look the hero carries a small "Since 1909" mark over the title, a short
 // gold line and the words, the one touch of history the softened look keeps
 // in the hero (decision 119). Everywhere else the hero draws exactly what it
 // drew before.
@@ -166,9 +166,9 @@ export function PageHero({
           <div className={cn('min-w-0', seal && 'sm:col-start-2')}>
             {seal && trail && trail.length > 1 && <HeroTrail trail={trail} className="-mt-2 mb-1" />}
             {since && (
-              <p data-slot="since-1915" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
+              <p data-slot="since-1909" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
                 <span aria-hidden="true" className="h-px w-6 bg-lca-gold" />
-                Since 1915
+                Since 1909
               </p>
             )}
             {badges ? (

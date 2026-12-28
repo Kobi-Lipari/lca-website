@@ -30,7 +30,7 @@ export function plusFigure(n: number | null | undefined): string | null {
 export const MEMBERS_FIGURE = '300+'
 
 /** The year the LCA was founded, as the site says it everywhere. */
-export const FOUNDED_YEAR = '1915'
+export const FOUNDED_YEAR = '1909'
 
 /** The live figures the line reads; a figure that is null is not shown. */
 export interface TrustFigures {
@@ -38,6 +38,37 @@ export interface TrustFigures {
   champions: number | null
   /** Clubs in the club list. */
   clubs: number | null
+  /** The newest state champion title on file; the lighter homepage's wide strip reads it. */
+  latest?: LatestChampion | null
+}
+
+export interface LatestChampion { year: number; name: string }
+
+/** The newest year's state champion (co-champions are both named), or null with none on file. */
+export function latestStateChampion(rows: ReadonlyArray<{ kind: string; year: number; champion: string }> | null | undefined): LatestChampion | null {
+  const state = (rows ?? []).filter((r) => r.kind === 'state')
+  if (state.length === 0) return null
+  const year = Math.max(...state.map((r) => r.year))
+  return { year, name: state.filter((r) => r.year === year).map((r) => r.champion).join(' and ') }
+}
+
+/** One item of the lighter homepage's strips. */
+export interface StripFigure {
+  key: 'members' | 'clubs' | 'since' | 'champions'
+  figure: string | null
+  /** The page the item links to; none for the founding year, which links to the notice. */
+  link?: NavId
+}
+
+/** The four items of the lighter homepage's strips, on a phone and wider, in order. */
+export function stripFigures({ clubs, champions }: TrustFigures): StripFigure[] {
+  return [
+    // First, at the far left: its word sits before its figure, and at an end that reads least like a break in the row.
+    { key: 'since', figure: FOUNDED_YEAR },
+    { key: 'members', figure: MEMBERS_FIGURE, link: 'membership' },
+    { key: 'clubs', figure: plusFigure(clubs), link: 'clubMap' },
+    { key: 'champions', figure: champions ? String(champions) : null, link: 'stateChampions' },
+  ]
 }
 
 export type TrustKey = 'affiliate' | 'members' | 'clubs' | 'founded' | 'champions' | 'regions'
@@ -81,15 +112,12 @@ export function trustItems(figures: TrustFigures): TrustItem[] {
   return items
 }
 
-/** The items the lighter homepage's line leaves out (it keeps the affiliate, the members, the clubs and, from a tablet's width, the founding year): the champions (the honour roll says them), the regions and the volunteers. */
-export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['champions', 'regions']
-
 /**
  * The items shown at a width: those that show from it, in priority order,
  * less `dropped` from the end. The fallback raises `dropped` while the line
  * does not fit; the first item (the affiliate) is never dropped.
  */
-export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0, lighter = false): TrustItem[] {
-  const fit = trustItems(figures).filter((i) => width >= i.from && !(lighter && LIGHTER_LEAVES_OUT.includes(i.key)))
+export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0): TrustItem[] {
+  const fit = trustItems(figures).filter((i) => width >= i.from)
   return fit.slice(0, Math.max(1, fit.length - Math.max(0, dropped)))
 }

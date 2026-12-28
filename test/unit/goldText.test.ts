@@ -1033,7 +1033,7 @@ describe('the gold guard on a planted tree', () => {
       `        <div className="absolute inset-0 flex flex-col items-center justify-end text-white">${inner}</div>`,
       '      </div>',
     ].join('\n')
-    const words = "Louisiana's chess community since 1915"
+    const words = "Louisiana's chess community since 1909"
 
     it.each([
       ['brand gold words on the hero', hero(`<p className="text-sm ${GOLD_TEXT}">${words}</p>`), 'data-ground="dark" on <div> (line 6) with no navy of its own'],

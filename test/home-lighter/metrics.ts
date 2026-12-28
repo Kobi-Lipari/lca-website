@@ -10,7 +10,7 @@
 //                  outside the masthead (the masthead is the same on every page)
 //   textSizes      the distinct font sizes (computed, in pixels) of the visible text: on the first screen, in the page's own
 //                  content (inside <main>), and in the whole page with the masthead and footer, which every page shares
-//   founded        how many times "1915" is written in the page's content, and in the whole page
+//   founded        how many times "1909" is written in the page's content, and in the whole page
 //   nextEvent      how many times the name of the event in the "Next up" panel is written on the first screen
 //   links          the page's links and how many of them go to its four most linked addresses
 //   bands          the page's content bands: the sections that are direct children of the page's root
@@ -41,7 +41,7 @@ export async function openHome(page: Page, width: number, height: number, scheme
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
   await page.setViewportSize({ width, height })
   await page.goto('/')
-  await page.getByRole('heading', { level: 1, name: 'Find your next game in Louisiana.' }).waitFor({ state: 'visible', timeout: 30_000 })
+  await page.getByRole('heading', { level: 1, name: /Find your next game in Louisiana\.|Your next game is closer than you think\./ }).waitFor({ state: 'visible', timeout: 30_000 })
   // The lists load after the first draw: wait for the band that comes last, then for the fonts.
   await page.getByRole('heading', { level: 2, name: 'Join the Louisiana Chess Association' }).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => undefined)
   await page.getByRole('heading', { level: 2, name: 'State champions' }).waitFor({ state: 'attached', timeout: 15_000 }).catch(() => undefined)
@@ -112,7 +112,7 @@ export async function measure(page: Page, variant: string): Promise<Metrics> {
     const name = document.querySelector('[data-slot="glass-panel"] h2')?.textContent?.trim() ?? ''
     const firstText = first.map((p) => p.text).join(' \n ')
     const mentions = name ? firstText.split(name).length - 1 : 0
-    const count1915 = (list: Piece[]) => list.reduce((sum, p) => sum + (p.text.match(/1915/g)?.length ?? 0), 0)
+    const count1909 = (list: Piece[]) => list.reduce((sum, p) => sum + (p.text.match(/1909/g)?.length ?? 0), 0)
     const root = main.firstElementChild
     const bands = root ? Array.from(root.children).filter((c) => c.tagName === 'SECTION').length : 0
 
@@ -123,7 +123,7 @@ export async function measure(page: Page, variant: string): Promise<Metrics> {
       first: sizes(first).length,
       content: sizes(content),
       page: sizes(pieces).length,
-      founded: { content: count1915(content), page: count1915(pieces) },
+      founded: { content: count1909(content), page: count1909(pieces) },
       nextEvent: { name, mentions },
       links: { total: links.length, topFour: top.reduce((s, [, c]) => s + c, 0), topFourTargets: top.map(([k, c]) => `${k} ×${c}`) },
       bands,

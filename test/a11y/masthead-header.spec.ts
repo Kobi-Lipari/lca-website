@@ -7,7 +7,7 @@
 // At 390, 820, 1200 and 1440 pixels, in light and in dark:
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing, and the page does not scroll sideways
 // - the masthead is drawn in the layout of its width (phone, tablet, desktop) at the height the spec measures (82,
-//   127 and 132 pixels: the spec's 125 and 130, and the 2 pixels under the ruled line that give its links room to press), with no strip above it: no date, no since-1915 note and no affiliate line in it
+//   127 and 132 pixels: the spec's 125 and 130, and the 2 pixels under the ruled line that give its links room to press), with no strip above it: no date, no since-1909 note and no affiliate line in it
 // - the links are the spec's, in order, each going where src/lib/nav.ts sends it; Donate is on the desktop only; Log in
 //   is on the logo line from the tablet up; the phone has Join and Search and nothing else in its row
 // - each control in it is reached by the keyboard, in the page's order, and shows a focus ring
@@ -15,7 +15,7 @@
 //   page, the masthead is inert while folded, and scrolling back brings the masthead back
 // - an inner page keeps the condensed bar and draws no masthead
 // - on a phone, the Menu sheet carries Donate in gold and Contact outlined under its sections, and the small line "US
-//   Chess state affiliate · since 1915" under them; the sheet is clean for axe too
+//   Chess state affiliate · since 1909" under them; the sheet is clean for axe too
 //
 // Reads only.
 import AxeBuilder from '@axe-core/playwright'
@@ -83,9 +83,9 @@ for (const scheme of SCHEMES) {
           expect(box, 'the masthead has a box').not.toBeNull()
           expect(box!.y).toBeLessThanOrEqual(1)
           expect(Math.abs(box!.height - HEIGHT[layout]), `height ${box!.height}`).toBeLessThanOrEqual(SLACK)
-          // Nothing of the old strip: no date, no since-1915 note, no affiliate line.
+          // Nothing of the old strip: no date, no since-1909 note, no affiliate line.
           const words = (await masthead.innerText()).replace(/\s+/g, ' ')
-          expect(words).not.toMatch(/December|1915|affiliate|Friday|Saturday/)
+          expect(words).not.toMatch(/December|1909|affiliate|Friday|Saturday/)
           // The one h1 stays the top section's, never the masthead's name.
           await expect(masthead.getByRole('heading')).toHaveCount(0)
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
@@ -187,7 +187,7 @@ for (const scheme of SCHEMES) {
       const contact = actions.getByRole('link', { name: 'Contact' })
       await expect(donate).toBeVisible()
       await expect(contact).toHaveAttribute('href', '/contact')
-      await expect(actions.getByText('US Chess state affiliate · since 1915')).toBeVisible()
+      await expect(actions.getByText('US Chess state affiliate · since 1909')).toBeVisible()
       // The buttons sit side by side, 44 pixels high at least; Donate is filled gold and Contact is not filled.
       const [d, c] = await Promise.all([donate.boundingBox(), contact.boundingBox()])
       expect(d!.height).toBeGreaterThanOrEqual(44)

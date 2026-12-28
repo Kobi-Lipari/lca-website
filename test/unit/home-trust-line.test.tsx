@@ -62,7 +62,7 @@ describe('TrustLine', () => {
     expect(link(/state champions on record/).getAttribute('href')).toBe(navEntry('stateChampions').href)
     expect(link(/regions/).getAttribute('href')).toBe(navEntry('boardRegions').href)
     expect(screen.getAllByRole('link')).toHaveLength(4)
-    expect(screen.getByText('1915').closest('a')).toBeNull()
+    expect(screen.getByText('1909').closest('a')).toBeNull()
   })
 
   it('shows the live figures, the clubs rounded down with a plus', () => {

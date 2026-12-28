@@ -7,6 +7,10 @@ import type { NavigateFunction } from 'react-router-dom'
 import { FEATURES, lighterHomeOn } from '@/lib/features'
 import type { TournamentQuery } from '@/areas/events/tournamentFilters'
 import { navEntry } from '@/lib/nav'
+import type { HeroCandidate } from '@domain/events/homeHero'
+import { isCancelled } from '@domain/events/cancelled'
+import { runByLca } from '@domain/events/lcaListing'
+import { centralDay } from '@domain/events/weekendCard'
 
 /** True when the page is drawn as the lighter homepage. */
 export const lighterOn = (): boolean => lighterHomeOn(FEATURES)
@@ -90,4 +94,16 @@ export function goNearMe(navigate: NavigateFunction): void {
     () => without('not_found'),
     { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 },
   )
+}
+
+/**
+ * The next event LCA itself runs, for the wide strip under the hero: the earliest one in Louisiana that is not over,
+ * leaving out those the Next up card already shows. Null with none.
+ */
+export function nextLcaEvent<T extends HeroCandidate>(events: readonly T[] | null | undefined, shown: readonly string[], now: number): T | null {
+  const today = centralDay(new Date(now))
+  const open = (events ?? []).filter((e) =>
+    runByLca(e) && (e.state === 'LA' || e.state == null) && e.status !== 'completed' && !isCancelled(e.cancelled_at) &&
+    !shown.includes(e.id) && (e.end_date ?? e.start_date).slice(0, 10) >= today)
+  return open.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id.localeCompare(b.id))[0] ?? null
 }

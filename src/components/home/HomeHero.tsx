@@ -23,7 +23,7 @@ import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { ONCE_WORDS, onceOn, sameWeekendRows, tournamentSideOn } from '@/components/home/homeOnceData'
-import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import { useLiveFigures } from '@/components/home/useLiveFigures'; import { PhoneStrip } from '@/components/home/PhoneStrip'; import { WideStrip, type StripNext } from '@/components/home/WideStrip'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_BADGE_STYLE, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
@@ -336,7 +336,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   )
   const line = (
           <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]', look && 'min-[601px]:max-w-[56ch] max-[600px]:hidden')} style={{ color: SOFT_ON_PHOTO }}>
-            {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
+            {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana.</>}
           </p>
   )
   const once = lighter && onceOn()
@@ -413,12 +413,12 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{headline}{line}</div> : <>{headline}{line}</>}
+          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{lighter && AFFILIATE_LINE}{headline}{line}</div> : <>{lighter && AFFILIATE_LINE}{headline}{line}</>}
           {search}{chips}
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} cover={cover} />
       </div>
-      {isValidElement(trust) && (look || cover !== undefined) ? cloneElement(trust as ReactElement<{ side?: TrustSideData; cover?: number }>, { ...(look ? { side: { events, featured: event, now, force: trustRule } } : {}), ...(cover !== undefined ? { cover } : {}) }) : trust}
+      {isValidElement(trust) && (lighter || look || cover !== undefined) ? cloneElement(trust as ReactElement<{ side?: TrustSideData; next?: StripNext; cover?: number }>, { ...(lighter ? { next: { events, featured: event, now, calendar, sponsored: Boolean(sponsors && sponsors.items.length > 0) } } : look ? { side: { events, featured: event, now, force: trustRule } } : {}), ...(cover !== undefined ? { cover } : {}) }) : trust}
     </section>
   )
 }
@@ -428,6 +428,23 @@ function trustRuleOption(): 1 | 2 | 3 | 4 | undefined {
   if (!FEATURES.heroLook || typeof window === 'undefined') return undefined
   const v = new URLSearchParams(window.location.search).get('trustRule')
   return v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : undefined
+}
+
+/** Who the association is, above the lighter homepage's headline. The founding year is in the strip below. */
+const AFFILIATE_LINE = (
+  <p data-slot="affiliate-line" className="m-0 mb-2 text-[12.5px] font-bold uppercase leading-snug tracking-[0.08em] min-[601px]:text-sm" style={{ color: GOLD_ON_PHOTO }}>
+    US Chess state affiliate
+  </p>
+)
+
+/** The lighter homepage's strip: the phone's under 601 pixels, the wide one from there, one set of figures for both. */
+function LighterStrip({ figures, next, cover }: { figures: TrustFigures; next?: StripNext; cover?: number }) {
+  return <><PhoneStrip figures={figures} cover={cover} /><WideStrip figures={figures} next={next} cover={cover} /></>
+}
+
+/** The lighter homepage's strip with the figures read here, for a page that does not hand them over. */
+function LiveLighterStrip({ next, cover }: { next?: StripNext; cover?: number }) {
+  return <LighterStrip figures={useLiveFigures()} next={next} cover={cover} />
 }
 
 /** The headline's words for heroLook. On a phone it breaks into three short lines, "Your next game" / "is closer than" / "you think."; from 601 pixels it is one block of words, as the words read. */
@@ -442,7 +459,7 @@ function HeroTitleWords() {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustRule={trustRuleOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustRule={trustRuleOption()} trust={!FEATURES.homeTrustLine ? undefined : lighter ? (figures ? <LighterStrip figures={figures} /> : <LiveLighterStrip />) : figures ? <TrustLine figures={figures} /> : <LiveTrustLine />} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (

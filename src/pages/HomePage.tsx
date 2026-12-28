@@ -67,14 +67,14 @@ function shuffleArray<T>(arr: T[]): T[] {
 /** The three facts under the hero's buttons. */
 const HERO_FACTS = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '110+', l: 'years of history' }]
 
-/** Under the new look the footer says since 1915, so the third fact is the regions (decision 119). */
+/** Under the new look the footer says since 1909, so the third fact is the regions (decision 119). */
 const HERO_FACTS_NEW = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '5', l: 'regions' }]
 
 /**
  * The homepage hero: slide 1 as one still picture, darkened, with the words
  * and buttons over it. Nothing on it moves or advances (WCAG 2.2.2). With
  * newLook on it carries the new look's words; with it off, today's: the
- * since-1915 badge, Join LCA, and the three figures.
+ * since-1909 badge, Join LCA, and the three figures.
  */
 function HomeHero() {
   const today = !FEATURES.newLook
@@ -90,10 +90,10 @@ function HomeHero() {
         {HERO_LABEL}
       </div>
       <div className="absolute inset-0 flex flex-col items-center justify-end pb-14 px-6 text-center text-white">
-        {/* Under the new look the footer alone says since 1915 (decision 119). */}
+        {/* Under the new look the footer alone says since 1909 (decision 119). */}
         {today && (
           <div className="mb-2 inline-block rounded-full border border-lca-gold/50 bg-lca-gold/20 px-3 py-1 text-xs text-gold-on-dark-badge backdrop-blur-sm">
-            Louisiana's chess community since 1915
+            Louisiana's chess community since 1909
           </div>
         )}
         <h1 className="mt-2 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Play. Compete. Connect.</h1>

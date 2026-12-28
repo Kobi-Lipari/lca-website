@@ -130,7 +130,7 @@ describe('the plain parts', () => {
   })
 
   it('words the sheet\'s small line as the spec writes it', () => {
-    expect(SHEET_AFFILIATE_LINE).toBe('US Chess state affiliate · since 1915')
+    expect(SHEET_AFFILIATE_LINE).toBe('US Chess state affiliate · since 1909')
   })
 })
 
@@ -151,10 +151,10 @@ describe('the masthead', () => {
     expect(within(nav).getByRole('link', { name: 'Join' }).className).toContain('text-(--hh-acct)')
   })
 
-  it('has no strip: no date, no since-1915 note and no affiliate line, and no heading', () => {
+  it('has no strip: no date, no since-1909 note and no affiliate line, and no heading', () => {
     draw(<Masthead form="desktop" />)
     const header = screen.getByRole('banner')
-    expect(header.textContent).not.toMatch(/1915|affiliate|December|Friday/)
+    expect(header.textContent).not.toMatch(/1909|affiliate|December|Friday/)
     expect(within(header).queryAllByRole('heading')).toHaveLength(0)
   })
 
@@ -303,7 +303,7 @@ describe('the Menu sheet', () => {
     expect(contact.getAttribute('href')).toBe('/contact')
     expect(donate.className).toContain('bg-lca-gold')
     expect(contact.className).toContain('border-ink')
-    expect(within(actions).getByText('US Chess state affiliate · since 1915')).toBeTruthy()
+    expect(within(actions).getByText('US Chess state affiliate · since 1909')).toBeTruthy()
     const explore = document.querySelector('[data-slot="menu-sheet-sections"]') as HTMLElement
     expect(explore.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -327,7 +327,7 @@ describe('the Menu sheet', () => {
     flags.mastheadTucked = false
     openSheet()
     expect(document.querySelector('[data-slot="menu-sheet-actions"]')).toBeNull()
-    expect(screen.queryByText('US Chess state affiliate · since 1915')).toBeNull()
+    expect(screen.queryByText('US Chess state affiliate · since 1909')).toBeNull()
     const more = document.querySelector('[data-slot="menu-sheet-more"]') as HTMLElement
     expect(within(more).getByText('Donate')).toBeTruthy()
     expect(within(more).getByText('Contact')).toBeTruthy()
@@ -341,7 +341,7 @@ describe('the colophon footer', () => {
     expect(footer.getAttribute('data-variant')).toBe('colophon')
     expect(footer.hasAttribute('data-home-heritage')).toBe(true)
     expect(within(footer).getByText('The Louisiana Chess Association')).toBeTruthy()
-    expect(within(footer).getByText("Louisiana's chess community since 1915 · US Chess state affiliate")).toBeTruthy()
+    expect(within(footer).getByText("Louisiana's chess community since 1909 · US Chess state affiliate")).toBeTruthy()
     const nav = within(footer).getByRole('navigation', { name: 'Footer' })
     expect(Array.from(nav.querySelectorAll('a, button')).map((a) => a.textContent)).toEqual([
       'Tournaments',

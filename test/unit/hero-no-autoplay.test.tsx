@@ -12,7 +12,7 @@
 //   darkening, tint, gradient and label; the words, the two buttons and the
 //   three figures are over it, in the one element marked data-ground="dark",
 //   with no slide control.
-// - With newLook on the words are the new look's (no since-1915 pill, Find a
+// - With newLook on the words are the new look's (no since-1909 pill, Find a
 //   club for the second button, the regions for the third figure); with it
 //   off they are today's (the pill, Join LCA, years of history).
 //
@@ -152,11 +152,11 @@ describe('the homepage hero with newLook on: one still picture, nothing on a tim
     expect(still[2].className).toBe('absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10')
     expect(still[3].className).toBe('absolute right-4 top-4 rounded-full bg-black/30 px-3 py-1 text-xs text-white/70 backdrop-blur-sm')
     expect(still[3].textContent).toBe('Louisiana Chess Community')
-    // Decision 119 leaves out the since 1915 pill, which the footer says, takes the hero's second button to the clubs,
+    // Decision 119 leaves out the since 1909 pill, which the footer says, takes the hero's second button to the clubs,
     // since the header and the footer carry Join LCA, makes the third figure the regions, and gives both buttons the one action height.
     expect(screen.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeTruthy()
     expect(still[4].querySelector('p')!.textContent).toBe('Tournaments, scholastic programs, and clubs across the Pelican State.')
-    expect(still[4].textContent).not.toContain('since 1915')
+    expect(still[4].textContent).not.toContain('since 1909')
     expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
     expect(screen.getByRole('link', { name: 'Find a club' }).getAttribute('href')).toBe('/clubs')
     expect(within(still[4] as HTMLElement).queryByRole('link', { name: 'Join LCA' })).toBeNull()
@@ -183,9 +183,9 @@ describe('the homepage hero with newLook off: the same still picture, today\'s w
     expect(hero().outerHTML).toBe(before)
   })
 
-  it('says today\'s words: the since 1915 pill, Join LCA for the second button and years of history for the third figure', async () => {
+  it('says today\'s words: the since 1909 pill, Join LCA for the second button and years of history for the third figure', async () => {
     const { hero } = await drawHome(false)
-    expect(hero().textContent).toContain('Louisiana\'s chess community since 1915')
+    expect(hero().textContent).toContain('Louisiana\'s chess community since 1909')
     expect(screen.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
     expect(screen.getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/membership')

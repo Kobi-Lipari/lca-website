@@ -64,7 +64,7 @@ describe('the items by width', () => {
     const by = Object.fromEntries(items.map((i) => [i.key, i]))
     expect(by.members).toMatchObject({ figure: '300+', link: 'membership' })
     expect(by.clubs).toMatchObject({ figure: '25+', link: 'clubMap' })
-    expect(by.founded).toMatchObject({ figure: '1915' })
+    expect(by.founded).toMatchObject({ figure: '1909' })
     expect(by.founded.link).toBeUndefined()
     expect(by.champions).toMatchObject({ figure: '88', words: 'state champions on record', link: 'stateChampions' })
     expect(by.regions).toMatchObject({ figure: '5', link: 'boardRegions' })

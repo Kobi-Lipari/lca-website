@@ -30,7 +30,10 @@ import {
   LIGHTER_CHIPS, LIGHTER_DOOR_DROPS, LIGHTER_EVENT_COUNT, LIGHTER_SCALE, clubsNear, goNearMe, goToClubs,
 } from '@/components/home/lighterData'
 import { doorsV2 } from '@/components/home/doorsData'
-import { LIGHTER_LEAVES_OUT, itemsAtWidth, trustItems } from '@/components/home/trustFigures'
+import { PhoneStrip } from '@/components/home/PhoneStrip'
+import { WideStrip, type StripNext } from '@/components/home/WideStrip'
+import { nextLcaEvent } from '@/components/home/lighterData'
+import { latestStateChampion } from '@/components/home/trustFigures'
 import { DECLARED_SWITCHES, homeV2Parts, type Features } from '@/lib/features'
 
 // heroLook and heroPhoto ship on; these cases are the page's top as it was before them, so both are held off here (the new top is in test/unit/home-hero-look.test.tsx).
@@ -105,17 +108,95 @@ describe('the lighter homepage as plain data', () => {
     expect(new Set(LIGHTER_SCALE).size).toBe(LIGHTER_SCALE.length)
   })
 
-  it('leaves the champions and regions out of the trust line, and keeps the affiliate, members, clubs and, from a tablet\'s width, Founded 1915', () => {
-    const figures = { champions: 91, clubs: 27 }
-    expect(trustItems(figures).map((i) => i.key)).toContain('founded')
-    for (const width of [360, 601, 901, 1200, 1440]) {
-      const keys = itemsAtWidth(figures, width, 0, true).map((i) => i.key)
-      for (const gone of LIGHTER_LEAVES_OUT) expect(keys, `${gone} at ${width}`).not.toContain(gone)
-      expect(keys.slice(0, 3)).toEqual(['affiliate', 'members', 'clubs'])
-      expect(keys.includes('founded'), `founded at ${width}`).toBe(width >= 601)
+  it('gives a phone Since 1909, members, clubs and champions, each a figure and a word and one link, and no affiliate, regions or Join', () => {
+    const { container } = draw(<PhoneStrip figures={{ champions: 91, clubs: 27 }} />)
+    const strip = container.querySelector('[data-slot="home-phone-strip"]')!
+    expect(strip.className).toContain('min-[601px]:hidden')
+    const links = within(strip as HTMLElement).getAllByRole('link')
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Since1909', 'https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up'],
+      ['300+members', '/membership'], ['25+clubs', '/clubs#map'], ['91champions', '/champions'],
+    ])
+    for (const a of links) for (const c of ['min-h-11', 'min-w-11']) expect(a.className).toContain(c)
+    expect(links[0].getAttribute('aria-label')).toBe('Since 1909, the 1909 newspaper notice (opens in a new tab)')
+    expect(links[0].getAttribute('target')).toBe('_blank')
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
+    expect(strip.textContent).not.toMatch(/affiliate|regions|founded|Join|1915/i)
+  })
+
+  it('keeps the place of a figure it does not know, unseen, unread and not a link', () => {
+    const { container } = draw(<PhoneStrip figures={{ champions: null, clubs: null }} />)
+    const cells = Array.from(container.querySelectorAll('[data-slot="home-phone-strip"] li'))
+    expect(cells.map((li) => li.getAttribute('data-figure'))).toEqual(['since', 'members', 'clubs', 'champions'])
+    for (const li of [cells[2], cells[3]]) {
+      expect(li.className).toContain('invisible')
+      expect(li.getAttribute('aria-hidden')).toBe('true')
+      expect(li.querySelector('a')).toBeNull()
     }
-    expect(itemsAtWidth(figures, 1440, 0, true).map((i) => i.key)).toEqual(['affiliate', 'members', 'clubs', 'founded'])
-    expect(itemsAtWidth(figures, 1440).map((i) => i.key)).toContain('founded')
+    expect(screen.getAllByRole('link')).toHaveLength(2) // members and since
+  })
+
+  describe('the wide strip', () => {
+    const NOW = Date.parse('2026-03-02T18:00:00Z')
+    const event = (id: string, start: string, more: Record<string, unknown> = {}) => ({
+      id, name: `Event ${id}`, start_date: start, end_date: null, organizer: null, city: 'Testville', state: 'LA', venue: null,
+      rating_system: null, eligibility: null, contact: null, link: null, is_lca: 1, source: 'lca' as const, ...more,
+    })
+    const next = (events: ReturnType<typeof event>[], featured: ReturnType<typeof event> | null, more: Partial<StripNext> = {}): StripNext =>
+      ({ events, featured, now: NOW, calendar: 'ready', sponsored: false, ...more })
+    const figures = { champions: 91, clubs: 27, latest: { year: 2025, name: 'Sample Champion' } }
+
+    it('takes the earliest LCA event that is coming and not already shown, and no other group\'s', () => {
+      const events = [
+        event('over', '2026-02-01'), event('other', '2026-03-05', { source: 'clearinghouse', is_lca: 0, organizer: 'Some Club' }),
+        event('cancelled', '2026-03-06', { cancelled_at: '2026-01-01 10:00' }), event('second', '2026-05-01'), event('first', '2026-04-01'),
+        event('listed', '2026-04-15', { source: 'clearinghouse', is_lca: 0, organizer: 'Louisiana Chess Association' }),
+      ]
+      expect(nextLcaEvent(events, [], NOW)?.id).toBe('first')
+      expect(nextLcaEvent(events, ['first'], NOW)?.id).toBe('listed')
+      expect(nextLcaEvent(events, ['first', 'listed', 'second'], NOW)).toBeNull()
+      expect(nextLcaEvent(undefined, [], NOW)).toBeNull()
+    })
+
+    it('shows the LCA event after the Next up card\'s, as one link with its name, date and city, and See all', () => {
+      const first = event('first', '2026-04-04')
+      const { container } = draw(<WideStrip figures={figures} next={next([first, event('second', '2026-05-09')], first)} />)
+      const block = container.querySelector('[data-slot="strip-next"]')!
+      expect(block.getAttribute('href')).toBe('/tournaments/second')
+      expect(block.textContent).toBe('Next LCA event Event second · May 9 · Testville')
+      expect(screen.getByRole('link', { name: 'See all events' }).getAttribute('href')).toBe('/tournaments')
+      expect(container.querySelector('[data-slot="strip-champion"]')).toBeNull()
+      expect([...container.querySelectorAll('ul a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+        ['Since 1909', expect.stringContaining('archive.org')], ['300+ members', '/membership'], ['25+ clubs', '/clubs#map'], ['91 state champions', '/champions'],
+      ])
+      expect(container.textContent).not.toMatch(/meet today/i)
+    })
+
+    it('shows the latest state champion when there is no other LCA event, and nothing on the right with neither', () => {
+      const only = event('only', '2026-04-04')
+      const { container, unmount } = draw(<WideStrip figures={figures} next={next([only], only)} />)
+      const block = container.querySelector('[data-slot="strip-champion"]')!
+      expect(block.getAttribute('href')).toBe('/champions')
+      expect(block.textContent).toBe('State champion 2025 Sample Champion')
+      unmount()
+      const bare = draw(<WideStrip figures={{ champions: null, clubs: null }} next={next([only], only)} />)
+      expect(bare.container.querySelectorAll('[data-slot="home-wide-strip"] > div > div')).toHaveLength(1)
+      expect(bare.container.querySelector('[data-slot="home-wide-strip"] > div')!.className).not.toContain('grid-cols')
+    })
+
+    it('keeps the right part\'s place, empty, while the calendar loads', () => {
+      const { container } = draw(<WideStrip figures={figures} next={next([], null, { calendar: 'loading' })} />)
+      expect(container.querySelectorAll('[data-slot="home-wide-strip"] > div > div')).toHaveLength(2)
+      expect(container.querySelector('[data-slot="strip-champion"]')).toBeNull()
+    })
+
+    it('names the newest year\'s state champion, both of co-champions, and no scholastic one', () => {
+      expect(latestStateChampion([
+        { kind: 'state', year: 2024, champion: 'A' }, { kind: 'state', year: 2025, champion: 'B' },
+        { kind: 'state', year: 2025, champion: 'C' }, { kind: 'scholastic', year: 2026, champion: 'D' },
+      ])).toEqual({ year: 2025, name: 'B and C' })
+      expect(latestStateChampion(null)).toBeNull()
+    })
   })
 
   it('drops three Start here links that the page reaches another way, and no door is left with fewer than two', () => {
@@ -238,8 +319,8 @@ describe('the page with homeLighter on', () => {
     expect(container.querySelector('[data-slot="status-place"]')).toBeNull()
     expect(container.querySelectorAll('[data-slot="glass-panel"]')).toHaveLength(1)
     expect(container.querySelector('#home-side-events')).toBeNull()
-    expect(container.querySelector('[data-slot="home-trust-line"] a')).toBeNull()
-    expect(container.querySelector('[data-trust="founded"]')?.textContent).toBe('1915founded')
+    expect(container.querySelector('[data-slot="home-trust-line"]')).toBeNull()
+    await waitFor(() => expect(container.querySelectorAll('[data-slot="home-phone-strip"] a')).toHaveLength(4))
   })
 
   it('shows only the This weekend side card', async () => {
@@ -269,7 +350,7 @@ describe('the page with homeLighter on', () => {
     expect(band.querySelectorAll('li')).toHaveLength(2)
   })
 
-  it('keeps the membership band to prices, Renew and one link, See membership (homeOnce on: the strip under the hero holds the page\'s one Join button), with the benefits on the Membership page', async () => {
+  it('keeps the membership band to prices, Renew and one link, See membership (homeOnce on: the header offers Join), with the benefits on the Membership page', async () => {
     const { container } = await lighter()
     const band = container.querySelector('section[aria-labelledby="membership-heading"]') as HTMLElement
     expect(within(band).getAllByRole('listitem')).toHaveLength(4)
@@ -279,13 +360,27 @@ describe('the page with homeLighter on', () => {
     expect(band.textContent).not.toContain('A vote in LCA board elections')
   })
 
-  it('writes the founding year once in the page: in the trust strip from a tablet\'s width, and in the headline\'s line only under it', async () => {
+  it('says only the affiliation above the headline, and Since 1909 in the strip at every width, linked to the notice', async () => {
     const { container } = await lighter()
-    // The jsdom window is 1024 wide, so the strip shows it, and the headline's line holds its own only for a phone (hidden from 601).
-    const line = container.querySelector('[data-slot="home-top"] p span.min-\\[601px\\]\\:hidden')
-    expect(line?.textContent).toBe(' since 1915')
-    expect(container.querySelectorAll('[data-trust="founded"]')).toHaveLength(1)
-    expect((container.textContent ?? '').replace(' since 1915', '').match(/1915/g)?.length).toBe(1)
+    const line = container.querySelector('[data-slot="affiliate-line"]')!
+    expect(line.textContent).toBe('US Chess state affiliate')
+    expect(line.querySelector('a')).toBeNull()
+    expect(line.nextElementSibling?.tagName).toBe('H1')
+    const phone = container.querySelector('[data-slot="home-phone-strip"]')!
+    const wide = container.querySelector('[data-slot="home-wide-strip"]')!
+    expect(phone.className).toContain('min-[601px]:hidden')
+    expect(wide.className).toContain('hidden min-[601px]:block')
+    for (const strip of [phone, wide]) {
+      const link = within(strip as HTMLElement).getByRole('link', { name: 'Since 1909, the 1909 newspaper notice (opens in a new tab)' })
+      expect(link.textContent?.replace(/\s/g, '')).toBe('Since1909')
+      expect(link.getAttribute('href')).toBe('https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up')
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+    }
+    // One in each strip, and only one strip is drawn at any width.
+    expect(container.textContent?.match(/1909/g)).toHaveLength(2)
+    expect(container.textContent).not.toMatch(/1915|founded/)
+    await waitFor(() => expect(wide.querySelectorAll('ul a')).toHaveLength(4))
   })
 
   it('says the calendar could not be loaded in the list and the weekend card, never "nothing on the calendar"', async () => {

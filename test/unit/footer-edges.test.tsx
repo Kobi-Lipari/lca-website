@@ -536,7 +536,7 @@ describe('with the chrome off', () => {
     flags.newNav = false
     rerender(tree())
     expect(container.querySelector('[data-slot="site-footer"]')).toBeNull()
-    expect(container.textContent).toContain('Serving Louisiana players since 1915')
+    expect(container.textContent).toContain('Serving Louisiana players since 1909')
     flags.newNav = true
     rerender(tree())
     expect(container.querySelector('[data-slot="site-footer"]')).not.toBeNull()

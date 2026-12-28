@@ -87,7 +87,7 @@ function LighterMembership() {
           <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Membership</p>
           <h2 id="membership-heading" style={HEADING_FONT} className={`mb-3 mt-1.5 text-ink ${LIGHTER_H2}`}>Join the Louisiana Chess Association</h2>
           {once ? (
-            // homeOnce: the strip under the hero holds the page's one gold Join button, so here the way in is a link.
+            // homeOnce: the header offers Join, so here the way in is a link.
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{more}{renew}</div>
           ) : (
             <>

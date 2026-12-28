@@ -39,7 +39,7 @@ import { upcomingRows } from '@/components/home/homeRows'
 import { ChampionsBand } from '@/components/home/ChampionsBand'
 import { ClubsMapBand } from '@/components/home/ClubsMapBand'
 import { MembershipBand, MembershipBandGate } from '@/components/home/MembershipBand'
-import { stateChampionCount, type TrustFigures } from '@/components/home/trustFigures'
+import { latestStateChampion, stateChampionCount, type TrustFigures } from '@/components/home/trustFigures'
 import { LighterEvents } from '@/components/home/LighterEvents'
 import { lighterOn } from '@/components/home/lighterData'
 import { heroEventOf, onceOn } from '@/components/home/homeOnceData'
@@ -97,7 +97,7 @@ export function NewHome() {
   const [clock] = useState(() => Date.now())
   const heroEvent = useMemo(() => (onceOn() ? heroEventOf(pick, events, clock) : null), [pick, events, clock])
   const rows = useMemo(() => upcomingRows(events ?? [], pick?.event ? [pick.event.id] : []), [events, pick])
-  const figures = useMemo<TrustFigures>(() => ({ champions: stateChampionCount(champions), clubs: clubs ? clubs.length : null }), [champions, clubs])
+  const figures = useMemo<TrustFigures>(() => ({ champions: stateChampionCount(champions), clubs: clubs ? clubs.length : null, latest: latestStateChampion(champions) }), [champions, clubs])
 
   // Join and renew words follow the record: nothing for an active member or while it loads (decision 119).
   const slot = joinSlotOf(auth)

@@ -14,7 +14,7 @@
 //   row, the compact size): no hook, no mark.
 // - Inside the layout its title takes the display hook wherever it is drawn
 //   (beside badges too), and under the new look only the hero carries one
-//   small "Since 1915" mark just above its title, with or without an aside;
+//   small "Since 1909" mark just above its title, with or without an aside;
 //   the seal the look once drew is gone. Take the hook and the mark back out
 //   and every hero is the one drawn outside.
 // - The rule the governance pages draw is one thin line of brand gold, on a
@@ -141,7 +141,7 @@ function hero(props: Parameters<typeof PageHero>[0], inside: boolean): HTMLEleme
 function withoutHeritage(drawn: HTMLElement): string {
   const copy = drawn.cloneNode(true) as HTMLElement
   for (const el of copy.querySelectorAll('[data-heritage]')) el.removeAttribute('data-heritage')
-  for (const el of copy.querySelectorAll('[data-slot="since-1915"]')) el.remove()
+  for (const el of copy.querySelectorAll('[data-slot="since-1909"]')) el.remove()
   return copy.innerHTML
 }
 
@@ -152,12 +152,12 @@ describe('PageHero outside the layout', () => {
     flags.newLook = true
     const on = hero(props, false)
     expect(on.innerHTML).toBe(off.innerHTML)
-    expect(on.querySelectorAll('[data-heritage], [data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
+    expect(on.querySelectorAll('[data-heritage], [data-slot="seal"], [data-slot="since-1909"]')).toHaveLength(0)
   })
 })
 
 describe('PageHero inside the layout', () => {
-  it.each(HEROES)('with %s: the title takes the display hook, one "Since 1915" mark sits just above it, no seal shows, and the rest is the hero outside', (_name, props) => {
+  it.each(HEROES)('with %s: the title takes the display hook, one "Since 1909" mark sits just above it, no seal shows, and the rest is the hero outside', (_name, props) => {
     flags.newLook = true
     const outside = hero(props, false)
     const inside = hero(props, true)
@@ -165,10 +165,10 @@ describe('PageHero inside the layout', () => {
     expect(h1s).toHaveLength(1)
     expect(h1s[0].getAttribute('data-heritage')).toBe('display')
     expect(inside.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
-    const marks = inside.querySelectorAll('[data-slot="since-1915"]')
+    const marks = inside.querySelectorAll('[data-slot="since-1909"]')
     expect(marks).toHaveLength(1)
     const mark = marks[0]
-    expect(mark.textContent).toBe('Since 1915')
+    expect(mark.textContent).toBe('Since 1909')
     // In the title's own column, first, so it reads just above the title (or the title's row with its badges).
     expect(mark.parentElement).toBe(h1s[0].closest('.min-w-0'))
     expect(mark.parentElement!.firstElementChild).toBe(mark)
@@ -185,7 +185,7 @@ describe('PageHero inside the layout', () => {
     flags.newLook = false
     const outside = hero(props, false)
     const inside = hero(props, true)
-    expect(inside.querySelectorAll('[data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
+    expect(inside.querySelectorAll('[data-slot="seal"], [data-slot="since-1909"]')).toHaveLength(0)
     expect(inside.querySelector('h1')!.getAttribute('data-heritage')).toBe('display')
     const copy = inside.cloneNode(true) as HTMLElement
     copy.querySelector('h1')!.removeAttribute('data-heritage')

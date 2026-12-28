@@ -15,7 +15,7 @@
 //   (bg-ground) and ink: the page's h1 takes the display hook, its cards and
 //   the champions' table frame their hooks, and under the new look a thin
 //   gold rule opens the page under its heading band and parts its main
-//   sections, and one small Since 1915 mark sits in its heading band over
+//   sections, and one small Since 1909 mark sits in its heading band over
 //   the title; since decision 119 softened the look there is no seal.
 //   GovLayout's column is a plain div there, so a page has one main, the
 //   site's own. Taken back out, the hooks, the rules, the mark and the
@@ -190,7 +190,7 @@ const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }>
 function withoutHeritage(scope: HTMLElement): string {
   const copy = scope.cloneNode(true) as HTMLElement
   for (const el of copy.querySelectorAll('[data-heritage]')) el.removeAttribute('data-heritage')
-  for (const el of copy.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="since-1915"]')) el.remove()
+  for (const el of copy.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="since-1909"]')) el.remove()
   // GovLayout's column, a div inside the layout, back to the main it is on its own.
   for (const column of copy.querySelectorAll('div.min-w-0.flex-1')) {
     if (!column.firstElementChild?.matches('nav[aria-label="Governance"]')) continue
@@ -225,7 +225,7 @@ describe('inside HeritageLayout', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it.each(HERITAGE_PAGES.map((p) => p.name))('%s puts on its hooks, its thin gold rules and one Since 1915 mark in its heading band, and no seal', async (name) => {
+  it.each(HERITAGE_PAGES.map((p) => p.name))('%s puts on its hooks, its thin gold rules and one Since 1909 mark in its heading band, and no seal', async (name) => {
     flags.newLook = true
     const { container } = await inLayout(name)
     const scope = scopeOf(container)
@@ -237,8 +237,8 @@ describe('inside HeritageLayout', () => {
     expect(h1.getAttribute('data-heritage')).toBe('display')
     const band = h1.closest('section')!
     expect(band.classList.contains('bg-brand-navy')).toBe(true)
-    // The band holds the Since 1915 mark and never the gold pill beside it: one gold mark, on every page (decision 125).
-    expect(band.querySelectorAll('[data-slot="since-1915"]')).toHaveLength(1)
+    // The band holds the Since 1909 mark and never the gold pill beside it: one gold mark, on every page (decision 125).
+    expect(band.querySelectorAll('[data-slot="since-1909"]')).toHaveLength(1)
     expect(band.querySelectorAll('div.rounded-full.border-lca-gold\\/50')).toHaveLength(0)
     // The rules: decoration, thin lines of brand gold on the light ground (decision 119); on the pages that open with one, the first right under the heading band.
     const rules = [...scope.querySelectorAll('[data-slot="thick-thin-rule"]')]
@@ -257,12 +257,12 @@ describe('inside HeritageLayout', () => {
       if (INSIDE[name].opens) expect(between).toEqual([])
       else expect(between.length, 'the page opens with its content, no rule (decision 119)').toBeGreaterThan(0)
     }
-    // Since decision 119 no seal: one Since 1915 mark in the heading band, over the title, its gold line hidden from screen readers.
+    // Since decision 119 no seal: one Since 1909 mark in the heading band, over the title, its gold line hidden from screen readers.
     expect(scope.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
-    const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')]
+    const marks = [...scope.querySelectorAll('[data-slot="since-1909"]')]
     expect(marks).toHaveLength(1)
     expect(band.contains(marks[0])).toBe(true)
-    expect(marks[0].textContent).toBe('Since 1915')
+    expect(marks[0].textContent).toBe('Since 1909')
     expect(at(marks[0])).toBeLessThan(at(h1))
     expect(marks[0].querySelector('span')!.getAttribute('aria-hidden')).toBe('true')
     // The About page draws no logo, so no frame either.
@@ -270,7 +270,7 @@ describe('inside HeritageLayout', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it.each(HERITAGE_PAGES.map((p) => p.name))('%s inside the layout is its markup on its own once the hooks, rules, Since 1915 mark and column are taken back out, with newLook on and off', async (name) => {
+  it.each(HERITAGE_PAGES.map((p) => p.name))('%s inside the layout is its markup on its own once the hooks, rules, Since 1909 mark and column are taken back out, with newLook on and off', async (name) => {
     for (const look of [true, false]) {
       for (const role of ROLES) {
         flags.newLook = look
@@ -278,7 +278,7 @@ describe('inside HeritageLayout', () => {
         cleanup()
         const alone = (await onItsOwn(name, role)).container.innerHTML
         cleanup()
-        // Under the new look the layout's one Since 1915 mark is the hero's only gold mark, so a page's own pill is left out (decision 125).
+        // Under the new look the layout's one Since 1909 mark is the hero's only gold mark, so a page's own pill is left out (decision 125).
         const own = look ? withoutPill(alone) : alone
         expect(inside, `${name} for ${role}, newLook ${look ? 'on' : 'off'}`).toBe(own)
       }
@@ -290,8 +290,8 @@ describe('inside HeritageLayout', () => {
     const { container } = await inLayout(name)
     const scope = scopeOf(container)
     expect(scope.getAttribute('data-theme')).toBe('heritage')
-    expect(scope.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
-    // With the look off the Since 1915 mark is not drawn, so the page's own pill stays where it has one.
+    expect(scope.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"], [data-slot="since-1909"]')).toHaveLength(0)
+    // With the look off the Since 1909 mark is not drawn, so the page's own pill stays where it has one.
     expect(scope.querySelectorAll('section.bg-brand-navy div.rounded-full.border-lca-gold\\/50')).toHaveLength(name === 'meeting' ? 1 : 0)
     const hooks = [...scope.querySelectorAll('[data-heritage]')].map((el) => `${el.tagName.toLowerCase()} ${el.getAttribute('data-heritage')}`)
     expect(hooks).toEqual(INSIDE[name].hooks)

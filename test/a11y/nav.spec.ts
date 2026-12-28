@@ -3014,7 +3014,7 @@ const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
  */
 const FOOTER_TRUST: readonly (readonly [string, string])[] = []
 /** The trust line's facts, before its links. */
-const TRUST_FACTS = ['US Chess state affiliate', 'Louisiana\'s chess community since 1915'] as const
+const TRUST_FACTS = ['US Chess state affiliate', 'Louisiana\'s chess community since 1909'] as const
 /** The Appearance control's three buttons. */
 const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
 /**

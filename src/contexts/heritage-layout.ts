@@ -5,7 +5,7 @@
 // the heritage look when the themeHeritage switch is on. The layout provides
 // it; PageHero, GovLayout, GovernanceDocuments and the six pages read it to
 // put on the hooks src/styles/themes/heritage.css styles (data-heritage), the
-// thin gold rules and the Since 1915 mark. Outside the layout every reader gets false
+// thin gold rules and the Since 1909 mark. Outside the layout every reader gets false
 // and draws exactly what it drew before, so with the switch off the pages'
 // markup is unchanged, and PageHero's other pages never take a hook.
 //
@@ -31,7 +31,7 @@ export function useInHeritageLayout(): boolean {
 }
 
 /**
- * Whether the look's ornaments, the thin gold rules and the Since 1915 mark, are drawn
+ * Whether the look's ornaments, the thin gold rules and the Since 1909 mark, are drawn
  * here: inside HeritageLayout and under the new look, like every other part
  * of the look a visitor can see.
  */
