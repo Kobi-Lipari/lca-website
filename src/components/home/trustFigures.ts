@@ -4,13 +4,14 @@
 // 5.3): the figures, the items in priority order with the width each shows
 // from, and the rule that drops the lowest priority item instead of wrapping.
 // No React here, so every rule is tested on its own.
+import { personSlug } from '@/areas/events/champions'
 import { REGIONS } from '@domain/clubs/regions'
 import type { NavId } from '@/lib/nav'
 
-/** The state champions figure counts the rows of kind "state"; one row is one title. */
-export function stateChampionCount(rows: ReadonlyArray<{ kind: string }> | null | undefined): number | null {
+/** The state champions figure counts people, as the Champions page does: one row is one title, and many won again. */
+export function stateChampionCount(rows: ReadonlyArray<{ kind: string; champion: string }> | null | undefined): number | null {
   if (!rows) return null
-  const n = rows.filter((r) => r.kind === 'state').length
+  const n = new Set(rows.filter((r) => r.kind === 'state').map((r) => personSlug(r.champion))).size
   return n > 0 ? n : null
 }
 

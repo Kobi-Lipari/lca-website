@@ -8,8 +8,10 @@ const keys = (width: number, dropped = 0, figures = FIG) => itemsAtWidth(figures
 
 describe('the figures', () => {
   it('counts the rows of kind state, one row a title', () => {
-    expect(stateChampionCount([{ kind: 'state' }, { kind: 'scholastic' }, { kind: 'state' }])).toBe(2)
-    expect(stateChampionCount([{ kind: 'scholastic' }])).toBeNull()
+    expect(stateChampionCount([{ kind: 'state', champion: 'Ann Example' }, { kind: 'scholastic', champion: 'Bo Example' }, { kind: 'state', champion: 'Cy Example' }])).toBe(2)
+    // One person with several titles is one champion.
+    expect(stateChampionCount([{ kind: 'state', champion: 'Ann Example' }, { kind: 'state', champion: 'Ann  Example' }, { kind: 'state', champion: 'ann example' }])).toBe(1)
+    expect(stateChampionCount([{ kind: 'scholastic', champion: 'Bo Example' }])).toBeNull()
     expect(stateChampionCount([])).toBeNull()
     expect(stateChampionCount(null)).toBeNull()
   })

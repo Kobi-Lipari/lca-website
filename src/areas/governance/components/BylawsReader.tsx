@@ -18,7 +18,7 @@ import { getGovernanceDocuments } from '@/lib/api'
 
 const items = (): readonly ContentsItem[] => [
   { id: 'bylaws', label: 'Bylaws' },
-  { id: 'amendments', label: FEATURES.governanceTidy ? 'Amendments' : 'Proposed amendments' },
+  { id: 'amendments', label: FEATURES.governanceTidy ? 'Resolutions' : 'Proposed amendments' },
   { id: 'rules', label: 'Rules and policies' },
   { id: 'tournament-rules', label: 'Tournament rules' },
   { id: 'change-log', label: 'Change log' },

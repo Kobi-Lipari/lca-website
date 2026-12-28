@@ -34,7 +34,7 @@ const RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
 const BLOCK = `flex min-h-11 min-w-0 flex-col justify-center leading-snug ${RING}`
 
 function Label({ children }: { children: string }) {
-  return <span className="text-[11px] font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>{children}</span>
+  return <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em]" style={{ color: GOLD_ON_PHOTO }}>{children}</span>
 }
 
 /** The right part's content, or null when neither an event nor a champion is known. */
@@ -98,7 +98,7 @@ export function WideStrip({ figures, next, cover }: { figures: TrustFigures; nex
               const number = <b className="text-xl font-bold tabular-nums text-white">{figure ?? '0'}</b>
               // "state" is left out where the column is too narrow for it, from 901 to 1099 pixels.
               const words = key === 'since' ? 'Since' : key === 'champions' ? <><span className="min-[901px]:max-[1099.5px]:hidden">state </span>champions</> : key
-              const word = <span className="text-[13px]" style={{ color: LINE_ON_PHOTO }}>{words}</span>
+              const word = <span className="text-[0.8125rem]" style={{ color: LINE_ON_PHOTO }}>{words}</span>
               // The space keeps the words apart for a screen reader; the flex row's gap draws it.
               const body = key === 'since' ? <>{word}{' '}{number}</> : <>{number}{' '}{word}</>
               return (

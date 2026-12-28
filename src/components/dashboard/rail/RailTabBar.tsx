@@ -17,7 +17,7 @@
 // of the site's: the last tab is More, which opens a sheet of the other
 // groups alone.
 import { useLayoutEffect, useRef, useState } from 'react'
-import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, Menu as MenuIcon, ReceiptText, User, Users, X } from 'lucide-react'
+import { Building2, CalendarDays, CreditCard, Ellipsis, FileText, Flag, Home, Inbox, KeyRound, LifeBuoy, Mail, Megaphone, Menu as MenuIcon, ReceiptText, Send, Shield, Trophy, User, UserRound, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { DockBar } from '@/components/layout/BottomDock'
@@ -29,7 +29,7 @@ import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
 
-const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, payments: ReceiptText, support: LifeBuoy }
+const ICONS: Partial<Record<RailItemId, typeof Home>> = { admin: Shield, email: Send, inbox: Inbox, entry: UserRound, review: FileText, clubs: Building2, events: Trophy, club: Flag, announce: Megaphone, mail: Mail, home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, payments: ReceiptText, support: LifeBuoy }
 
 const TAB = 'relative flex min-h-[56px] min-w-11 flex-auto flex-col items-center justify-center gap-[3px] border-t-4 px-2 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
 

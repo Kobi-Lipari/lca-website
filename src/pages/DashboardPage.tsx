@@ -81,7 +81,7 @@ import { PlaceLinks, RailPage } from '@/components/dashboard/rail/RailPage'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { railItemFromAddress, searchForItem, type RailItemId } from '@/components/dashboard/rail/railAddress'
 import { RAIL_ITEM_LABELS, railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
-import { centralToday, membershipState, NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { announceEventOf, centralToday, membershipState, NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
@@ -1060,7 +1060,7 @@ export function DashboardPage() {
       announceRequests: counts.announceRequests,
       announceHref: FEATURES.mailOnePage ? EMAIL_REQUESTS_HREF : '/admin/newsletter',
       announceOn: announceItem,
-      announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk && !directedTournaments.some((t) => t.id === e.eventId && t.status === 'completed'), hasRequest: e.state !== 'none' })) : null,
+      announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => announceEventOf({ ...e, finished: e.finished || directedTournaments.some((t) => t.id === e.eventId && t.status === 'completed') })) : null,
       notDelivered: counts.notDelivered,
       needsAttention: counts.needsAttention,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
