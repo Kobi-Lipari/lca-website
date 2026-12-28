@@ -68,8 +68,8 @@ export function CurrentBylaws() {
 
       {history.length > 0 && (
         <section id="amendments" aria-labelledby="bylaws-history">
-          <h2 id="bylaws-history" className="text-lg font-bold text-ink">Amendments, newest first</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Changes made to the bylaws after they were adopted. The current bylaws above are the version to follow.</p>
+          <h2 id="bylaws-history" className="text-lg font-bold text-ink">Rules passed at membership meetings, by year</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Newest first, including items from before the current bylaws. The current bylaws above are the version to follow.</p>
           <ul className="mt-3 space-y-2">
             {history.map((doc) => (
               <li key={doc.id} data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm">
