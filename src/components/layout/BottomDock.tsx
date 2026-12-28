@@ -10,7 +10,9 @@
 // - the event bar's place (WS02 step 16), which outranks the action bar: one
 //   contextual bar at a time, so while an event bar is drawn the action
 //   bar's place is not;
-// - the tab bar, src/components/layout/BottomTabs.tsx.
+// - the tab bar, src/components/layout/BottomTabs.tsx, or, on a page that
+//   has a section bar of its own (DockBar kind "tabs", as My LCA's), that bar
+//   in its place, so there is one bar at the foot and never two.
 //
 // The places are empty until a page puts a bar in one (DockBar), so the tab
 // bar alone is the dock's height today: 56 pixels and the safe area under
@@ -115,6 +117,7 @@ function DrawnDock({ bars }: { bars: DockBars }) {
   const ref = useRef<HTMLDivElement>(null)
   useBottomChromeHeight(ref)
   const events = useSyncExternalStore(bars.subscribe, () => bars.count('event'), () => 0)
+  const ownTabs = useSyncExternalStore(bars.subscribe, () => bars.count('tabs'), () => 0)
   return (
     <div
       ref={ref}
@@ -123,7 +126,7 @@ function DrawnDock({ bars }: { bars: DockBars }) {
     >
       {events === 0 && <div data-slot="dock-action" ref={bars.placeRef('action')} />}
       <div data-slot="dock-event" ref={bars.placeRef('event')} />
-      <BottomTabs />
+      {ownTabs === 0 ? <BottomTabs /> : <div data-slot="dock-tabs" ref={bars.placeRef('tabs')} />}
     </div>
   )
 }
@@ -132,8 +135,8 @@ function DrawnDock({ bars }: { bars: DockBars }) {
 const NOTHING = () => () => {}
 
 /**
- * A page's bar in the dock: the page action bar (kind "action") or the event
- * bar ("event"), drawn into its place while the dock draws it, and nothing
+ * A page's bar in the dock: the page action bar (kind "action"), the event
+ * bar ("event") or its own section bar in place of the tab bar ("tabs"), drawn into its place while the dock draws it, and nothing
  * otherwise, so the page decides what it shows where there is no dock. An
  * event bar drawn takes the action bar's place away.
  */

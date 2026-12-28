@@ -1,23 +1,23 @@
 // src/components/dashboard/rail/RailTabBar.tsx
 //
-// The rail on a phone (decision 126, step 6; dashboardRail, off): under 768
-// pixels the rail's groups are not drawn down the side. Instead a bar of tabs,
-// one for each item of the Me group (Home, Registrations, Membership, Family),
-// and a More tab that opens a sheet holding every other group (the roles'
-// groups, then Account). It is one navigation named "My LCA sections", each
-// tab a link to its address, 44 pixels or more each way, the open one marked
+// The rail on a phone (decision 126, step 6): under 768 pixels the rail's
+// groups are not drawn down the side. Instead one bar of tabs, one for each
+// item of the Me group (Home, Registrations, Membership, Family), and a Menu
+// tab. It is one navigation named "My LCA sections", each tab a link to its
+// address, 44 pixels or more each way, the open one marked
 // aria-current="page" and bold with a gold bar, never by colour alone.
 //
-// It cooperates with the site's own phone dock (BottomDock.tsx), which holds
-// the site's tab bar (Tournaments, Clubs, My LCA, Menu) at the window's foot:
-// the rail's bar takes the dock's page action place (DockBar kind "action"),
-// so it stands directly above the site's bar, inside the one dock, and the
-// dock's height (--bottom-chrome-h) already counts it, so nothing is covered
-// and the page keeps its room. Where the dock draws no tab bar (the keyboard
-// is open, the window is very short, the chrome is off) the bar is drawn at the
-// page's foot in the flow, with the safe area under it.
-import { useRef, useState } from 'react'
-import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, ReceiptText, User, Users, X } from 'lucide-react'
+// It takes the place of the site's own tab bar (DockBar kind "tabs" in
+// BottomDock.tsx), so there is one bar at the window's foot. Menu opens the
+// site's Menu sheet (MobileMenu.tsx), which shows every other group (the
+// roles' groups, then Account) first and then all the site's Menu holds.
+// Where the dock draws no bar (the keyboard is open, the window is very
+// short) this bar is drawn at the page's foot in the flow, with the safe area
+// under it. With the site's chrome off there is no such sheet and no tab bar
+// of the site's: the last tab is More, which opens a sheet of the other
+// groups alone.
+import { useLayoutEffect, useRef, useState } from 'react'
+import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, Menu as MenuIcon, ReceiptText, User, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { DockBar } from '@/components/layout/BottomDock'
@@ -52,10 +52,27 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
   const more = groups.filter((g) => g.id !== TAB_GROUP)
   const moreItems = more.flatMap((g) => g.items.map((i) => i.id))
   const inMore = moreItems.includes(current)
+  // The Menu sheet is the site's own where the chrome is on; this page's other groups go first in it.
+  const bars = dock?.bars ?? null
+  const menuOpen = dock?.sheet.open ?? false
+  useLayoutEffect(() => bars?.setMenu({
+    onChoose,
+    focusChosen: focusHeading,
+    groups: more.map((group) => ({
+      id: group.id,
+      label: group.label,
+      items: group.items.map((item) => {
+        const count = counts[item.id] ?? null
+        return { id: item.id, label: item.label, name: count !== null ? itemLabel(item.label, item.id, count) : undefined, count, current: item.id === current, to: { pathname: '/dashboard', search: searchForItem('', item.id) }, icon: ICONS[item.id] }
+      }),
+    })),
+  }))
+  /** The last tab is drawn as current while the sheet is open, and alone: the open item's tab keeps its aria-current. */
+  const lastShown = dock ? menuOpen || inMore : inMore
 
   const bar = (
-    <nav aria-label="My LCA sections" data-slot="rail-tabs" className="border-t border-hairline bg-card pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-      {/* The tabs wrap to a second row where a larger text size leaves one row no room, so More is never past the window. */}
+    <nav aria-label="My LCA sections" data-slot="rail-tabs" className={cn('border-t border-hairline bg-card', dock?.tabBar ? 'pb-[env(safe-area-inset-bottom)]' : 'pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]')}>
+      {/* The tabs wrap to a second row where a larger text size leaves one row no room, so Menu is never past the window. */}
       <ul className="flex flex-wrap">
         {tabs.map((item) => {
           const on = item.id === current
@@ -68,7 +85,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
                 aria-current={on ? 'page' : undefined}
                 aria-label={count !== null ? itemLabel(item.label, item.id, count) : undefined}
                 onClick={() => onChoose?.()}
-                className={cn(TAB, on ? 'border-t-lca-gold font-bold' : 'border-t-transparent')}
+                className={cn(TAB, on && !menuOpen ? 'border-t-lca-gold font-bold' : 'border-t-transparent')}
               >
                 <span className="relative">
                   {Icon && <Icon className="size-5" aria-hidden="true" />}
@@ -83,18 +100,25 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
             </li>
           )
         })}
-        {more.length > 0 && (
+        {(dock || more.length > 0) && (
           <li className="flex flex-auto">
             <button
               type="button"
+              data-slot={dock ? 'menu-tab' : undefined}
               aria-haspopup="dialog"
-              aria-expanded={open}
+              aria-expanded={dock ? menuOpen : open}
+              aria-controls={dock && menuOpen ? dock.sheetId : undefined}
               aria-current={inMore ? 'page' : undefined}
-              onClick={() => setOpen(true)}
-              className={cn(TAB, 'bg-transparent', inMore ? 'border-t-lca-gold font-bold' : 'border-t-transparent')}
+              onClick={(event) => {
+                if (!dock) setOpen(true)
+                // A press on Menu while the sheet is open is a press outside it, which closes it and opens nothing.
+                else if (menuOpen) dock.sheet.setOpen(false)
+                else dock.openSheet(event.currentTarget)
+              }}
+              className={cn(TAB, 'bg-transparent', lastShown ? 'border-t-lca-gold font-bold' : 'border-t-transparent')}
             >
-              <Ellipsis className="size-5" aria-hidden="true" />
-              <span>More</span>
+              {dock ? <MenuIcon className="size-5" aria-hidden="true" /> : <Ellipsis className="size-5" aria-hidden="true" />}
+              <span>{dock ? 'Menu' : 'More'}</span>
             </button>
           </li>
         )}
@@ -104,8 +128,8 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
 
   return (
     <>
-      {dock?.tabBar ? <DockBar kind="action">{bar}</DockBar> : <div className="mt-6 pb-[env(safe-area-inset-bottom)]">{bar}</div>}
-      <Dialog open={open} onOpenChange={setOpen}>
+      {dock?.tabBar ? <DockBar kind="tabs">{bar}</DockBar> : <div className="mt-6 pb-[env(safe-area-inset-bottom)]">{bar}</div>}
+      {!dock && <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           hideClose
           onCloseAutoFocus={(event) => {
@@ -161,7 +185,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
             ))}
           </div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </>
   )
 }

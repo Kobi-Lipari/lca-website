@@ -10,6 +10,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
+import { BottomDock, DockProvider } from '@/components/layout/BottomDock'
+import { MobileAppBar } from '@/components/layout/MobileAppBar'
 
 const flags = vi.hoisted(() => ({ dashboardTabs: true, dashboardRail: false, mailOnePage: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -39,6 +41,8 @@ const ENTRY = {
 }
 
 let wide = true
+/** The window under 480 pixels tall, where the dock draws nothing. */
+let short = false
 let meFails = 0
 let tickets: unknown[] = []
 
@@ -46,11 +50,12 @@ beforeEach(() => {
   flags.dashboardTabs = true
   flags.dashboardRail = true
   wide = true
+  short = false
   meFails = 0
   tickets = []
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width: 768px') ? wide : false,
+    matches: query.includes('min-width: 768px') ? wide : query.includes('max-height: 479.98px') ? short : false,
     media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null,
   }))
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -71,15 +76,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function draw(entry = '/dashboard', as: Record<string, unknown> = {}) {
+/** The phone's frame with the site's chrome on: its dock's provider, the app bar, the page and the dock. */
+function inChrome(page: React.ReactNode) {
+  return (
+    <DockProvider>
+      <MobileAppBar />
+      {page}
+      <BottomDock />
+    </DockProvider>
+  )
+}
+
+function draw(entry = '/dashboard', as: Record<string, unknown> = {}, chrome = false) {
   const auth = {
     user: { id: ME.id, email: ME.email }, member: ME, session: null, role: 'member', loading: false, memberLoading: false, seats: [], managedClubs: [],
     isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [], ...as,
   } as unknown as AuthContextValue
+  const routes = <Routes><Route path="/dashboard" element={<DashboardPage />} /><Route path="*" element={<h1>Another page</h1>} /></Routes>
   render(
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[entry]}>
-        <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
+        {chrome ? inChrome(routes) : routes}
       </MemoryRouter>
     </AuthContext.Provider>,
   )
@@ -333,5 +350,91 @@ describe('dashboardRail', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Waiting for an admin' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Waiting for an admin' })).toBeTruthy()
     expect(nav.textContent).not.toMatch(/Waiting for an admin\s*0/)
+  })
+})
+
+// With the site's chrome on there is one bar at a phone's foot: the section bar, in place of the site's tab bar.
+describe('dashboardRail on a phone inside the chrome', () => {
+  const director = { role: 'tournament_director', directedTournaments: [{ id: 't-9', name: 'Sample Open', date: '2099-02-01' }] }
+  const menu = () => screen.findByRole('dialog', { name: 'Menu' }, { timeout: 5000 })
+  const menuTab = () => within(screen.getByRole('navigation', { name: 'My LCA sections' })).getByRole('button', { name: 'Menu' })
+
+  it('draws the section bar in the dock with Menu as its last tab and no tab bar of the site', async () => {
+    wide = false
+    draw('/dashboard', {}, true)
+    const nav = await rail()
+    const names = Array.from(nav.querySelectorAll('a, button')).map((el) => el.textContent?.replace(/^\d+/, '').trim())
+    expect(names).toEqual(['Home', 'Registrations', 'Membership', 'Family', 'Menu'])
+    expect(nav.closest('[data-slot="bottom-dock"]')).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+  })
+
+  it('Menu lists the role groups and Account first, then the site Menu with Home, Search, Tournaments and Clubs, and Escape gives the focus back', async () => {
+    wide = false
+    draw('/dashboard', director, true)
+    await rail()
+    const tab = menuTab()
+    tab.focus()
+    fireEvent.click(tab)
+    const sheet = await menu()
+    const headings = Array.from(sheet.querySelectorAll('h3')).map((el) => el.textContent)
+    expect(headings.slice(0, 2)).toEqual(['Tournaments', 'Account'])
+    expect(headings).toContain('Explore')
+    const page = sheet.querySelector('[data-slot="menu-sheet-page"]') as HTMLElement
+    const band = sheet.querySelector('[data-slot="menu-sheet-band"]') as HTMLElement
+    expect(page.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(page).getByRole('link', { name: 'Events you direct, 1 waiting' })).toBeTruthy()
+    const sections = sheet.querySelector('[data-slot="menu-sheet-sections"]') as HTMLElement
+    expect(within(sections).getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/')
+    expect(within(sections).getByRole('link', { name: 'Search' }).getAttribute('href')).toBe('/search')
+    for (const name of ['Tournaments', 'Clubs']) expect(within(sections).getByRole('button', { name })).toBeTruthy()
+    expect(tab.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(tab))
+  })
+
+  it('choosing one of the page links opens it, moves the focus to its heading and marks Menu and the link', async () => {
+    wide = false
+    draw('/dashboard', {}, true)
+    await rail()
+    fireEvent.click(menuTab())
+    fireEvent.click(within(await menu()).getByRole('link', { name: 'Profile' }))
+    const h2 = await screen.findByRole('heading', { level: 2, name: 'Profile' })
+    await waitFor(() => expect(document.activeElement).toBe(h2))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(menuTab().getAttribute('aria-current')).toBe('page')
+    fireEvent.click(menuTab())
+    expect(within(await menu()).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('in a short window, where there is no dock, the bar is at the page\'s foot and its Menu and the app bar\'s open the same sheet', async () => {
+    wide = false
+    short = true
+    draw('/dashboard', {}, true)
+    const nav = await rail()
+    expect(nav.closest('[data-slot="bottom-dock"]')).toBeNull()
+    fireEvent.click(menuTab())
+    expect((await menu()).querySelector('[data-slot="menu-sheet-page"]')).toBeTruthy()
+    cleanup()
+    draw('/dashboard', {}, true)
+    await rail()
+    fireEvent.click(document.querySelector('[data-slot="app-bar"] [data-slot="menu-button"]') as HTMLElement)
+    expect((await menu()).querySelector('[data-slot="menu-sheet-page"]')).toBeTruthy()
+  })
+
+  it('leaving My LCA brings the site tab bar back, and its Menu holds no page links', async () => {
+    wide = false
+    draw('/dashboard', {}, true)
+    await rail()
+    fireEvent.click(menuTab())
+    fireEvent.click(within(await menu()).getByRole('link', { name: 'Home' }))
+    await screen.findByRole('heading', { name: 'Another page' })
+    const main = screen.getByRole('navigation', { name: 'Main' })
+    fireEvent.click(within(main).getByRole('button', { name: 'Menu' }))
+    const sheet = await menu()
+    expect(sheet.querySelector('[data-slot="menu-sheet-page"]')).toBeNull()
+    expect(within(sheet).queryByRole('link', { name: 'Search' })).toBeNull()
   })
 })
