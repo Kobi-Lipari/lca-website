@@ -1,9 +1,9 @@
 // src/components/home/PhoneStrip.tsx
 //
 // The lighter homepage's strip on a phone: four items, each a large figure and a
-// small word, each one link, on the bottom edge of the photo: the members,
-// the clubs, "Since 1909" (to the newspaper notice, since the line above
-// the headline leaves it out on a phone) and the state champions. From 601
+// small word, each one link, on the bottom edge of the photo: "Since 1909"
+// (to the newspaper notice, since the line above the headline leaves it out
+// on a phone), the members, the clubs and the state champions. From 601
 // pixels it is not drawn. A figure that is not known keeps its place, unseen
 // and unread, so the others do not move when it arrives.
 import { Link } from 'react-router-dom'
@@ -21,9 +21,10 @@ interface PhoneFigure {
 
 function phoneFigures({ clubs, champions }: TrustFigures): PhoneFigure[] {
   return [
+    // First, at the far left: its word sits above its figure, and at an end that reads least like a break in the row.
+    { key: 'since', figure: FOUNDED_YEAR },
     { key: 'members', figure: MEMBERS_FIGURE, link: 'membership' },
     { key: 'clubs', figure: plusFigure(clubs), link: 'clubMap' },
-    { key: 'since', figure: FOUNDED_YEAR },
     { key: 'champions', figure: champions ? String(champions) : null, link: 'stateChampions' },
   ]
 }

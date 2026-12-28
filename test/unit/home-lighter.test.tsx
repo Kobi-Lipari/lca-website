@@ -105,27 +105,27 @@ describe('the lighter homepage as plain data', () => {
     expect(new Set(LIGHTER_SCALE).size).toBe(LIGHTER_SCALE.length)
   })
 
-  it('gives a phone members, clubs, Since 1909 and champions, each a figure and a word and one link, and no affiliate, regions or Join', () => {
+  it('gives a phone Since 1909, members, clubs and champions, each a figure and a word and one link, and no affiliate, regions or Join', () => {
     const { container } = draw(<PhoneStrip figures={{ champions: 91, clubs: 27 }} />)
     const strip = container.querySelector('[data-slot="home-phone-strip"]')!
     expect(strip.className).toContain('min-[601px]:hidden')
     const links = within(strip as HTMLElement).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['300+members', '/membership'], ['25+clubs', '/clubs#map'],
-      ['Since1909', 'https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up'], ['91champions', '/champions'],
+      ['Since1909', 'https://archive.org/details/per_chicago-daily-tribune_1910-01-02_69_1/page/n25/mode/1up'],
+      ['300+members', '/membership'], ['25+clubs', '/clubs#map'], ['91champions', '/champions'],
     ])
     for (const a of links) for (const c of ['min-h-11', 'min-w-11']) expect(a.className).toContain(c)
-    expect(links[2].getAttribute('aria-label')).toBe('Since 1909, the 1909 newspaper notice (opens in a new tab)')
-    expect(links[2].getAttribute('target')).toBe('_blank')
-    expect(links[2].getAttribute('rel')).toBe('noopener noreferrer')
+    expect(links[0].getAttribute('aria-label')).toBe('Since 1909, the 1909 newspaper notice (opens in a new tab)')
+    expect(links[0].getAttribute('target')).toBe('_blank')
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
     expect(strip.textContent).not.toMatch(/affiliate|regions|founded|Join|1915/i)
   })
 
   it('keeps the place of a figure it does not know, unseen, unread and not a link', () => {
     const { container } = draw(<PhoneStrip figures={{ champions: null, clubs: null }} />)
     const cells = Array.from(container.querySelectorAll('[data-slot="home-phone-strip"] li'))
-    expect(cells.map((li) => li.getAttribute('data-figure'))).toEqual(['members', 'clubs', 'since', 'champions'])
-    for (const li of [cells[1], cells[3]]) {
+    expect(cells.map((li) => li.getAttribute('data-figure'))).toEqual(['since', 'members', 'clubs', 'champions'])
+    for (const li of [cells[2], cells[3]]) {
       expect(li.className).toContain('invisible')
       expect(li.getAttribute('aria-hidden')).toBe('true')
       expect(li.querySelector('a')).toBeNull()
