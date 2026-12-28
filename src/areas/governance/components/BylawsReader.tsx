@@ -4,7 +4,7 @@
 // the middle (the reader's column), the change log on the right, and on a
 // phone a pinned bar that opens a sheet holding the contents, the change log
 // and the PDF. The tournament rules read in the same column.
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GlossaryLink } from '@/areas/glossary'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
@@ -48,6 +48,12 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
   const hook = useHeritageHook()
   const ornaments = useHeritageOrnaments()
   const amendments = useAmendments()
+  // With nothing to show, the change log and the rules documents are left out, their contents links with them. A list
+  // that could not be read still says so, and an admin still sees the empty rules list, to add to it.
+  const [rulesCount, setRulesCount] = useState<number | undefined>(undefined)
+  const onCounts = useCallback((counts: Partial<Record<string, number>>) => setRulesCount(counts.rules), [])
+  const hasLog = !(Array.isArray(amendments) && amendments.length === 0)
+  const shownItems = items().filter((item) => (item.id !== 'change-log' || hasLog) && (item.id !== 'rules' || isAdmin || rulesCount !== 0))
   const [pdf, setPdf] = useState<{ href: string; label: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -59,8 +65,8 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
   }, [])
   return (
     <div className="lg:flex lg:gap-8">
-      <ContentsRail items={items()} pdf={pdf}>
-        <ChangeLog docs={amendments} headingId="sheet-change-log" />
+      <ContentsRail items={shownItems} pdf={pdf}>
+        {hasLog && <ChangeLog docs={amendments} headingId="sheet-change-log" />}
       </ContentsRail>
       <div data-heritage={hook('reader')} className="min-w-0 flex-1 space-y-10 pt-4 lg:pt-0">
         {/* The three lists load together under one line, so the page holds its height while they do. */}
@@ -68,7 +74,7 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
           {FEATURES.governanceTidy ? (
             <>
               <CurrentBylaws />
-              <GovernanceSections sections={TIDY_SECTIONS} isAdmin={isAdmin} layout="preview" idOf={(category) => category} between={ornaments ? <ThickThinRule /> : null} />
+              <GovernanceSections sections={TIDY_SECTIONS} isAdmin={isAdmin} layout="preview" idOf={(category) => category} between={ornaments ? <ThickThinRule /> : null} hideEmpty onCounts={onCounts} />
               {isAdmin && (
                 <section aria-labelledby="manage-bylaws" className="space-y-3 rounded-xl border border-dashed p-4">
                   <h2 id="manage-bylaws" className="text-base font-bold text-ink">Manage bylaws documents</h2>
@@ -84,6 +90,8 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
             layout="preview"
             idOf={(category) => category}
             between={ornaments ? <ThickThinRule /> : null}
+            hideEmpty
+            onCounts={onCounts}
           />
           )}
         </div>
@@ -97,9 +105,11 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </section>
       </div>
-      <aside className="mt-10 hidden w-56 flex-shrink-0 lg:mt-0 lg:block" aria-label="Change log">
-        <div id="change-log" className="sticky top-24"><ChangeLog docs={amendments} /></div>
-      </aside>
+      {hasLog && (
+        <aside className="mt-10 hidden w-56 flex-shrink-0 lg:mt-0 lg:block" aria-label="Change log">
+          <div id="change-log" className="sticky top-24"><ChangeLog docs={amendments} /></div>
+        </aside>
+      )}
     </div>
   )
 }
