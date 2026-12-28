@@ -26,7 +26,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   }
 })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
-vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [{ kind: 'state' }, { kind: 'state' }, { kind: 'scholastic' }], upcoming: [] }) }))
+vi.mock('@/areas/events/api', () => ({ getChampions: () => Promise.resolve({ champions: [{ kind: 'state', year: 2025, champion: 'Ann Example' }, { kind: 'state', year: 2026, champion: 'Bo Example' }, { kind: 'scholastic', year: 2026, champion: 'Cy Example' }], upcoming: [] }) }))
 vi.mock('@/areas/clubs/api', () => ({ getClubs: () => Promise.resolve(new Array(27).fill({})) }))
 const { HomeHero, HomeTopV2 } = await import('@/components/home/HomeHero')
 const { TOP_CHIPS, chipAddress } = await import('@/components/home/topChips')
