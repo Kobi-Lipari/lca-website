@@ -27,6 +27,7 @@ import type { ApiMember } from '@/areas/membership/api'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { longDate, todayCentral } from '@/areas/households/childPageWords'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
+import type { AskableEvent } from '@/components/dashboard/yourTools'
 import { isCancelled } from '@domain/events/cancelled'
 
 /** The days before an event that a payment still owing comes first. */
@@ -66,6 +67,11 @@ export interface AnnounceEvent {
   readonly canAnnounce: boolean
   /** A request for it is already made. */
   readonly hasRequest: boolean
+}
+
+/** An event of the server's answer as the list reads it: a finished one asks nothing more, though it may still be asked for until its day is over. */
+export function announceEventOf(e: AskableEvent): AnnounceEvent {
+  return { id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk && !e.finished, hasRequest: e.state !== 'none' }
 }
 
 export type TodoMember = Pick<ApiMember, 'membership_status' | 'membership_expiry' | 'membership_type' | 'uscf_id' | 'uscf_expiration'>

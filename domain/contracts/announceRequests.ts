@@ -141,6 +141,8 @@ const mineEventSchema = z.strictObject({
   sentCount: z.number().int().nonnegative().nullable(),
   sentAt: storedTimestampSchema.nullable(),
   canAsk: z.boolean(),
+  /** The event is marked completed. It does not change canAsk. */
+  finished: z.boolean(),
 })
 
 /**

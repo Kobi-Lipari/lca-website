@@ -186,6 +186,8 @@ export interface AskableEvent {
   readonly sentCount: number | null
   readonly sentAt: string | null
   readonly canAsk: boolean
+  /** The event is marked completed, which can be on its last day, before it counts as past. */
+  readonly finished?: boolean
 }
 
 /**

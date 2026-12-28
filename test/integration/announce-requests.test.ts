@@ -1913,8 +1913,8 @@ describe('GET ?mine=1: the events the caller runs, for Your tools on My LCA', ()
     expect(body).toEqual({
       mode: 'mine',
       events: [
-        { eventId, eventName: 'Sample Winter Open', startDate: DAY_ONE, state: 'none', askedAt: null, sentCount: null, sentAt: null, canAsk: true },
-        { eventId: later, eventName: 'Sample Spring Open', startDate: `${YEAR}-04-10`, state: 'asked', askedAt: row.created_at, sentCount: null, sentAt: null, canAsk: false },
+        { eventId, eventName: 'Sample Winter Open', startDate: DAY_ONE, state: 'none', askedAt: null, sentCount: null, sentAt: null, canAsk: true, finished: false },
+        { eventId: later, eventName: 'Sample Spring Open', startDate: `${YEAR}-04-10`, state: 'asked', askedAt: row.created_at, sentCount: null, sentAt: null, canAsk: false, finished: false },
       ],
     })
   })
@@ -1927,6 +1927,13 @@ describe('GET ?mine=1: the events the caller runs, for Your tools on My LCA', ()
     const otherRep = await seedMember({ fullName: 'Player Six', role: 'club_rep', clubId: otherClub, email: address('other') })
     expect((await (await getMine(director)).json<AnnounceRequestMine>()).events.map((e) => e.eventId)).toEqual([eventId])
     expect((await (await getMine(otherRep)).json<AnnounceRequestMine>()).events).toEqual([])
+  })
+
+  it('marks a completed event as finished, without changing whether it may be asked for', async () => {
+    const { rep, eventId } = await scene()
+    await env.DB.prepare("UPDATE tournaments SET status = 'completed' WHERE id = ?").bind(eventId).run()
+    const [event] = (await (await getMine(rep)).json<AnnounceRequestMine>()).events
+    expect(event).toMatchObject({ eventId, canAsk: true, finished: true })
   })
 
   it('an LCA admin, who sends rather than asks, gets none; no one signed in is refused', async () => {

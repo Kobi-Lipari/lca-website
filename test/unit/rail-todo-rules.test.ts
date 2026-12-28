@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MORE_SHOWN,
   announceAllowed,
+  announceEventOf,
   NO_FACTS,
   centralToday,
   daysBetween,
@@ -223,6 +224,13 @@ describe('rank 5: announce requests waiting', () => {
 })
 
 describe('rank 6: an own event within 30 days that can be announced and has no request', () => {
+  it('drops an event marked finished, even on its own day while it may still be asked for', () => {
+    const answer = { eventId: 'a', eventName: 'Event a', startDate: '2026-12-09', state: 'none' as const, askedAt: null, sentCount: null, sentAt: null, canAsk: true }
+    const rows = (finished: boolean) => todoRows(facts({ announceOn: true, announceEvents: [announceEventOf({ ...answer, finished })] }), NOW)
+    expect(rows(false).map((r) => r.id)).toEqual(['announce:a'])
+    expect(rows(true)).toEqual([])
+  })
+
   const event = (id: string, date: string, over: Record<string, unknown> = {}) => ({ id, name: `Event ${id}`, date, canAnnounce: true, hasRequest: false, ...over })
 
   it('asks for the soonest first, from today through the 30th day', () => {

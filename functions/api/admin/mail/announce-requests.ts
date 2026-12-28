@@ -298,13 +298,13 @@ async function mineRead(db: D1Database, member: MemberRow, nowMs: number = Date.
   const clubId = member.role === 'club_rep' ? member.club_id : null
   const { results } = await db
     .prepare(
-      `SELECT t.id, t.name, t.date FROM tournaments t
+      `SELECT t.id, t.name, t.date, t.status FROM tournaments t
         WHERE ((?1 IS NOT NULL AND t.club_id = ?1) OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?2))
           AND COALESCE(t.end_date, t.date) >= ?3
         ORDER BY t.date ASC, t.id ASC LIMIT ?4`,
     )
     .bind(clubId, member.id, today, MINE_MAX * 3)
-    .all<{ id: string; name: string; date: string }>()
+    .all<{ id: string; name: string; date: string; status: string }>()
   const events: AnnounceRequestMine['events'] = []
   for (const row of results ?? []) {
     if (events.length >= MINE_MAX) break
@@ -320,6 +320,7 @@ async function mineRead(db: D1Database, member: MemberRow, nowMs: number = Date.
       sentCount: read.sentCount,
       sentAt: read.sentAt,
       canAsk: read.canAsk,
+      finished: row.status === 'completed',
     })
   }
   return { mode: 'mine', events }
