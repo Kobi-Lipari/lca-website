@@ -272,7 +272,7 @@ function BandButton({ id, from, onFollow }: { id: NavId; from: string | undefine
     >
       {/* Below 360 pixels the two account buttons give their icons' room to their words. */}
       <Icon aria-hidden="true" className={cn('size-[18px] flex-none', id !== 'logIn' && 'max-[359px]:hidden')} />
-      <span className="truncate">{entry.label}</span>
+      <span className="min-w-0 text-center leading-tight">{entry.label}</span>
     </Link>
   )
 }
