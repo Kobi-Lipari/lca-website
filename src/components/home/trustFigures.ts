@@ -30,7 +30,7 @@ export function plusFigure(n: number | null | undefined): string | null {
 export const MEMBERS_FIGURE = '300+'
 
 /** The year the LCA was founded, as the site says it everywhere. */
-export const FOUNDED_YEAR = '1915'
+export const FOUNDED_YEAR = '1909'
 
 /** The live figures the line reads; a figure that is null is not shown. */
 export interface TrustFigures {
@@ -81,15 +81,12 @@ export function trustItems(figures: TrustFigures): TrustItem[] {
   return items
 }
 
-/** The items the lighter homepage's line leaves out (it keeps the affiliate, the members, the clubs and, from a tablet's width, the founding year): the champions (the honour roll says them), the regions and the volunteers. */
-export const LIGHTER_LEAVES_OUT: readonly TrustKey[] = ['champions', 'regions']
-
 /**
  * The items shown at a width: those that show from it, in priority order,
  * less `dropped` from the end. The fallback raises `dropped` while the line
  * does not fit; the first item (the affiliate) is never dropped.
  */
-export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0, lighter = false): TrustItem[] {
-  const fit = trustItems(figures).filter((i) => width >= i.from && !(lighter && LIGHTER_LEAVES_OUT.includes(i.key)))
+export function itemsAtWidth(figures: TrustFigures, width: number, dropped = 0): TrustItem[] {
+  const fit = trustItems(figures).filter((i) => width >= i.from)
   return fit.slice(0, Math.max(1, fit.length - Math.max(0, dropped)))
 }

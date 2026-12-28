@@ -112,10 +112,10 @@ test.describe('the new top of the homepage', () => {
     expect((await trust(page)).text).toContain('✓ US Chess state affiliate')
   })
 
-  test('shows the figures: 300+ members, 25+ clubs, 1915 founded, 88 state champions, 5 regions, and no upcoming events count', async ({ page }) => {
+  test('shows the figures: 300+ members, 25+ clubs, 1909 founded, 88 state champions, 5 regions, and no upcoming events count', async ({ page }) => {
     await open(page, 1440, 'light')
     const t = (await trust(page)).text.replace(/\s+/g, ' ')
-    for (const part of ['300+ members', '25+ clubs', '1915 founded', '88 state champions on record', '5 regions']) expect(t).toContain(part)
+    for (const part of ['300+ members', '25+ clubs', '1909 founded', '88 state champions on record', '5 regions']) expect(t).toContain(part)
     expect(t).not.toMatch(/upcoming|coming up|events/i)
   })
 

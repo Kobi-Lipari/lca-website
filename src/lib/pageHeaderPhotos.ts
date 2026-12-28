@@ -39,7 +39,7 @@ export interface HeaderPhotoSetting {
  * The photo, crop and shade of each page. Slide 3 is the Home hero's photo, on About LCA, the page that says who the association is.
  * Each strength is the least that held 4.5 to 1 on every line of words at every width measured (360 to 1920 pixels, in a browser and
  * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin. About LCA's even shade was raised two points, from 0.69 to 0.71: at 320 pixels wide, a width the file
- * measure does not take, the "Since 1915" mark sits over a brighter part of the photo and the browser measure in
+ * measure does not take, the "Since 1909" mark sits over a brighter part of the photo and the browser measure in
  * test/a11y/page-header-photos.spec.ts read 4.47 to 1 at 0.69.
  */
 export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {

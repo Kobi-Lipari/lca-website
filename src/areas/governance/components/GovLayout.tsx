@@ -154,7 +154,7 @@ export function GovLayout({
   page?: PageKey
   title: string
   subtitle: string
-  /** The hero's gold pill, for a page that shows one; left out where the hero carries the "Since 1915" mark. */
+  /** The hero's gold pill, for a page that shows one; left out where the hero carries the "Since 1909" mark. */
   eyebrow?: string | null
   /** The hero's row of icon facts under the title, for a page that has one. */
   meta?: React.ReactNode
@@ -179,7 +179,7 @@ export function GovLayout({
   // (decision 119).
   // With newAbout on the page draws no main of its own, whatever the look.
   const Column = useInHeritageLayout() || FEATURES.newAbout ? 'div' : 'main'
-  // Under the new look the hero carries the "Since 1915" mark, so a page's own
+  // Under the new look the hero carries the "Since 1909" mark, so a page's own
   // gold pill would stack a second mark over it: it is left out then, and
   // drawn as before everywhere else (decision 125).
   const since = useHeritageOrnaments()

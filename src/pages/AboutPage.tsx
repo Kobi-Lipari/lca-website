@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { HistoryStrip } from '@/areas/governance/components/HistoryStrip'
+import { PressNotices } from '@/areas/governance/components/PressNotices'
 import { RecordsList } from '@/areas/governance/components/RecordsList'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { ThickThinRule } from '@/components/ThickThinRule'
@@ -22,6 +23,7 @@ export function AboutPage() {
           <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
           <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
           <HistoryStrip />
+          <PressNotices />
         </div>
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Our mission</h2>

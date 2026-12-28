@@ -413,7 +413,7 @@ describe('the brand block', () => {
     expect(brand.textContent).toContain(SENTENCE)
     expect(brand.querySelector('a[href="/"]')).toBeNull()
     // None of today's words or buttons.
-    for (const words of ['Serving Louisiana players since 1915', 'Follow us on Facebook', 'Find a tournament', 'All rights reserved']) expect(footer().textContent, words).not.toContain(words)
+    for (const words of ['Serving Louisiana players since 1909', 'Follow us on Facebook', 'Find a tournament', 'All rights reserved']) expect(footer().textContent, words).not.toContain(words)
   })
 
   it.each([
@@ -449,7 +449,7 @@ describe('the trust line', () => {
       stubWidth(width)
       draw()
       expect(trust().tagName).toBe('UL')
-      expect(items(), `${width}`).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915"])
+      expect(items(), `${width}`).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1909"])
       expect(trust().querySelector('time'), `${width}`).toBeNull()
       expect(footer().textContent, `${width}`).not.toContain('Site last updated')
       expect(trust().querySelectorAll('a, button'), `${width}`).toHaveLength(0)

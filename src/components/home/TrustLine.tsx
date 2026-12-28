@@ -13,15 +13,14 @@
 // failed to, is left out, never replaced by a made-up one.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getChampions } from '@/areas/events/api'
-import { getClubs } from '@/areas/clubs/api'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { TrustRight } from '@/components/home/TrustRight'
+import { useLiveFigures } from '@/components/home/useLiveFigures'
 import { useTrustChoice, type TrustSideData } from '@/components/home/useTrustChoice'
 import { LINE_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import {
-  TABLET_FROM, itemsAtWidth, separatorPx, stateChampionCount, type TrustFigures, type TrustItem,
+  TABLET_FROM, itemsAtWidth, separatorPx, type TrustFigures, type TrustItem,
 } from '@/components/home/trustFigures'
 
 /** The window's width, kept up to date; the breakpoints are the window's, as the page's media queries are. */
@@ -39,7 +38,7 @@ function useWindowWidth(): number {
 /** A linked word is not underlined at rest; the line appears under the pointer and on keyboard focus (the link is the `group`). */
 const LINKED_WORDS = 'decoration-[1.5px] underline-offset-4 decoration-white/80 group-hover:underline group-focus-visible:underline'
 
-function ItemBody({ item, phone, lighter }: { item: TrustItem; phone: boolean; lighter: boolean }) {
+function ItemBody({ item, phone }: { item: TrustItem; phone: boolean }) {
   const words = phone && item.phoneWords ? item.phoneWords : item.words
   if (item.key === 'affiliate') {
     // The same treatment as the figures: the leading words in white, the rest in the line's light grey.
@@ -56,7 +55,7 @@ function ItemBody({ item, phone, lighter }: { item: TrustItem; phone: boolean; l
   if (!item.figure) return <span>{words}</span>
   return (
     <span className="inline-flex items-baseline gap-1 min-[601px]:gap-1.5">
-      <b className={cn('text-sm font-bold tabular-nums text-white', !lighter && 'min-[601px]:text-lg')}>{item.figure}</b>
+      <b className="text-sm font-bold tabular-nums text-white min-[601px]:text-lg">{item.figure}</b>
       <span className={cn(item.link && LINKED_WORDS)}>{words}</span>
     </span>
   )
@@ -68,7 +67,7 @@ const LINK_RING = 'rounded-sm focus-visible:outline-offset-[-2px]'
 /** The widths the wide layouts apply to: from here up. Under it, and on a phone, the line is as it always was. */
 export const TRUST_VARIANT_FROM = 1024
 
-export function TrustLine({ figures, width, lighter = false, side, cover }: { figures: TrustFigures; width?: number; lighter?: boolean; side?: TrustSideData; cover?: number }) {
+export function TrustLine({ figures, width, side, cover }: { figures: TrustFigures; width?: number; side?: TrustSideData; cover?: number }) {
   const windowWidth = useWindowWidth()
   const w = width ?? windowWidth
   const phone = w < TABLET_FROM
@@ -80,7 +79,7 @@ export function TrustLine({ figures, width, lighter = false, side, cover }: { fi
   const key = `${w}|${figures.clubs}|${figures.champions}|${tick}`
   const [drop, setDrop] = useState({ key, count: 0 })
   const dropped = drop.key === key ? drop.count : 0
-  const items = itemsAtWidth(figures, w, dropped, lighter)
+  const items = itemsAtWidth(figures, w, dropped)
   // heroLook, from 1024 pixels: the figures on the left, and on the right what the rule chooses (trustRule.ts). With nothing to say the line is as it always was.
   const half = useTrustChoice(w >= TRUST_VARIANT_FROM ? side : undefined)
   const wide = half !== null
@@ -106,15 +105,14 @@ export function TrustLine({ figures, width, lighter = false, side, cover }: { fi
         <ul
           ref={rowRef}
           aria-label="The LCA at a glance"
-          className={cn('m-0 flex list-none flex-nowrap items-center overflow-hidden whitespace-nowrap p-0', lighter ? 'text-sm' : 'text-[13px] min-[601px]:text-sm')}
+          className="m-0 flex list-none flex-nowrap items-center overflow-hidden whitespace-nowrap p-0 text-[13px] min-[601px]:text-sm"
           style={{ color: LINE_ON_PHOTO }}
         >
           {items.map((item, i) => {
-            // The lighter line is plain words: the header and the bands below already link to each of its pages.
-            const entry = item.link && !lighter ? navEntry(item.link) : null
+            const entry = item.link ? navEntry(item.link) : null
             const href = entry?.href ?? null
             const asRight = item.right
-            const body = <ItemBody item={item} phone={phone} lighter={lighter} />
+            const body = <ItemBody item={item} phone={phone} />
             return (
               <li
                 key={item.key}
@@ -159,14 +157,7 @@ export function TrustLine({ figures, width, lighter = false, side, cover }: { fi
   )
 }
 
-/** The trust line with its figures read live: the champions list and the club list. */
-export function LiveTrustLine({ lighter = false, side, cover }: { lighter?: boolean; side?: TrustSideData; cover?: number }) {
-  const [figures, setFigures] = useState<TrustFigures>({ champions: null, clubs: null })
-  useEffect(() => {
-    let live = true
-    getChampions().then((d) => live && setFigures((f) => ({ ...f, champions: stateChampionCount(d.champions) }))).catch(() => undefined)
-    getClubs().then((c) => live && setFigures((f) => ({ ...f, clubs: c.length }))).catch(() => undefined)
-    return () => { live = false }
-  }, [])
-  return <TrustLine figures={figures} lighter={lighter} side={side} cover={cover} />
+/** The trust line with its figures read live. */
+export function LiveTrustLine({ side, cover }: { side?: TrustSideData; cover?: number }) {
+  return <TrustLine figures={useLiveFigures()} side={side} cover={cover} />
 }

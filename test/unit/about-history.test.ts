@@ -22,11 +22,14 @@ describe('historyItems', () => {
   ]
   it('gives the four dated items, in order, with the figures computed', () => {
     expect(historyItems(rows)).toEqual([
-      { year: 1915, text: 'Our story starts in 1915, the year of the first state champion on file.' },
+      { year: 1915, text: 'The first state champion on file is from 1915.' },
       { year: 1946, text: 'From here on every year has a champion on file, 81 years in a row.' },
       { year: 2009, text: 'Young players join the honor roll: scholastic champions are kept from this year.' },
       { year: 2026, text: 'And the honor roll is still growing: the 2026 state champion is the newest.' },
     ])
+  })
+  it('says the story starts in the founding year only when a champion on file is from that year', () => {
+    expect(historyItems(state([1909, 2026]))[0]).toEqual({ year: 1909, text: 'Our story starts in 1909, the year of the first state champion on file.' })
   })
   it('follows the rows: a newer year moves the last item and the count', () => {
     const items = historyItems([...rows, ...state([2027])])

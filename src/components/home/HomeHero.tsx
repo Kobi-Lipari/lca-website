@@ -23,7 +23,7 @@ import { HomeHeroSearch } from '@/components/search/HomeSearchBand'
 import { chipAddress, visibleChips } from '@/components/home/topChips'
 import { LIGHTER_CHIPS, goNearMe, lighterOn } from '@/components/home/lighterData'
 import { ONCE_WORDS, onceOn, sameWeekendRows, tournamentSideOn } from '@/components/home/homeOnceData'
-import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
+import { LiveTrustLine, TrustLine } from '@/components/home/TrustLine'; import { useLiveFigures } from '@/components/home/useLiveFigures'; import { PhoneStrip } from '@/components/home/PhoneStrip'; import { FOUNDING_NOTICE_HREF, FOUNDING_NOTICE_NAME } from '@/lib/foundingNotice'; import type { TrustSideData } from '@/components/home/useTrustChoice'; import type { TrustFigures } from '@/components/home/trustFigures'
 import { GOLD_ON_PHOTO, HEADING_FONT, LINE_ON_PHOTO, SOFT_ON_PHOTO, hairline } from '@/components/home/topStyle'
 import { ResponsiveImage } from '@/components/ResponsiveImage'; import { SitePhotoImage } from '@/components/SitePhotoImage'; import { HERO_PICTURE_SIZES } from '@domain/events/heroPicture'; import { useSitePhoto } from '@/lib/sitePhotos'; import { coverGradient, safeScrim } from '@domain/settings/sitePhotos'; import { HERO_FADE_CLEAR_ABOVE, HERO_FADE_RGB_DARK, HERO_FADE_RGB_LIGHT, HERO_LOOK_FADE_STOPS, HERO_LOOK_PHOTO_SHADE_STOPS, HERO_LOOK_SHADE_STOPS, HERO_PHOTO_SHADE_STOPS, HERO_SHADE_STOPS, tabletShadeFor, HERO_LOOK_ALONE_PHOTO, HERO_LOOK_TABLET_SHADE,  chipSpan, HERO_BADGE_STYLE, HERO_LOOK_FADE_DARK, HERO_LOOK_FADE_LIGHT, HERO_LOOK_PHOTO_SHADE, HERO_LOOK_PANEL_PHONE, HERO_LOOK_HEADLINE_BLOCK, HERO_LOOK_BAND, HERO_LOOK_HEADING, HERO_LOOK_SHADE, HERO_LOOK_WORDS, HERO_PHOTO_BAND, HERO_PHOTO_POSITION, HERO_PHOTO_SHADE } from '@/components/home/heroLook'
 import heroAvif640 from '@/assets/generated/LCA_Slide_3-640.avif'
@@ -336,7 +336,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   )
   const line = (
           <p className={cn('min-h-[3em] max-w-[46ch] leading-normal', lighter ? 'text-base' : 'text-[17px]', look && 'min-[601px]:max-w-[56ch] max-[600px]:hidden')} style={{ color: SOFT_ON_PHOTO }}>
-            {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana{lighter ? <span className="min-[601px]:hidden"> since 1915</span> : null}.</>}
+            {look ? HERO_LOOK_WORDS.line : <>Tournaments, clubs and scholastic chess across Louisiana.</>}
           </p>
   )
   const once = lighter && onceOn()
@@ -413,7 +413,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
           )}
-          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{headline}{line}</div> : <>{headline}{line}</>}
+          {look ? <div className={HERO_LOOK_HEADLINE_BLOCK}>{lighter && AFFILIATE_LINE}{headline}{line}</div> : <>{lighter && AFFILIATE_LINE}{headline}{line}</>}
           {search}{chips}
         </div>
         <GlassPanel events={events} event={event} now={now} calendar={calendar} lighter={lighter} sponsors={sponsors} random={sponsorRandom} tight={look} cover={cover} />
@@ -430,6 +430,18 @@ function trustRuleOption(): 1 | 2 | 3 | 4 | undefined {
   return v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : undefined
 }
 
+/** Who the association is, above the lighter homepage's headline. On a phone the year is in the strip below instead. The link's padding gives a finger room without moving the words around it. */
+const AFFILIATE_LINE = (
+  <p data-slot="affiliate-line" data-ring-ground="navy" className="m-0 mb-2 text-[12.5px] font-bold uppercase leading-snug tracking-[0.08em] min-[601px]:text-sm" style={{ color: GOLD_ON_PHOTO }}>
+    US Chess state affiliate<span className="hidden min-[601px]:inline"> · <a href={FOUNDING_NOTICE_HREF} target="_blank" rel="noopener noreferrer" aria-label={FOUNDING_NOTICE_NAME} className="relative -mx-1 whitespace-nowrap px-1 py-4 underline underline-offset-4">Since 1909</a></span>
+  </p>
+)
+
+/** The lighter homepage's strip on a phone, with the figures the page hands over, or read here when it does not. */
+function LivePhoneStrip({ cover }: { cover?: number }) {
+  return <PhoneStrip figures={useLiveFigures()} cover={cover} />
+}
+
 /** The headline's words for heroLook. On a phone it breaks into three short lines, "Your next game" / "is closer than" / "you think."; from 601 pixels it is one block of words, as the words read. */
 function HeroTitleWords() {
   return <><span className="max-[600px]:block">Your next game</span> <span className="max-[600px]:block">is closer than</span> <span className="max-[600px]:block">you think.</span></>
@@ -442,7 +454,7 @@ function HeroTitleWords() {
 export function HomeHero({ pick, events, figures, calendar }: { pick: HeroPick<UnifiedTournament>; events?: readonly UnifiedTournament[]; figures?: TrustFigures; calendar?: CalendarState }) {
   if (FEATURES.homeTopV2) {
     const lighter = lighterOn()
-    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustRule={trustRuleOption()} trust={FEATURES.homeTrustLine ? (figures ? <TrustLine figures={figures} lighter={lighter} /> : <LiveTrustLine lighter={lighter} />) : undefined} />
+    return <HomeTopV2 pick={pick} events={events} calendar={calendar} lighter={lighter} look={FEATURES.heroLook} photo={FEATURES.heroPhoto} trustRule={trustRuleOption()} trust={!FEATURES.homeTrustLine ? undefined : lighter ? (figures ? <PhoneStrip figures={figures} /> : <LivePhoneStrip />) : figures ? <TrustLine figures={figures} /> : <LiveTrustLine />} />
   }
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (

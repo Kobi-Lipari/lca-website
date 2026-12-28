@@ -46,7 +46,7 @@ const DECLARED = {
   /**
    * The Heritage Club look on About, Board, Bylaws, Minutes, Annual meeting
    * and Champions. It puts those six pages in the heritage layout, with the
-   * look's thin gold rules and a Since 1915 mark in the hero (softened by
+   * look's thin gold rules and a Since 1909 mark in the hero (softened by
    * decision 119 to the site's own type and grounds), and keeps forms and
    * editors on them in the base look. The look itself shows only when newLook
    * is on as well.
@@ -157,7 +157,7 @@ const DECLARED = {
   /**
    * The lighter homepage: homeV2's page with less on it. Five bands (top, Start here, Coming up, honour roll, membership),
    * the next four events only, one row of three chips, one side card, a one line club finder in place of the map and a
-   * smaller type scale. Not one of homeV2's parts: homeV2 does not turn it on, and it changes nothing unless homeV2 and the
+   * smaller type scale. Its top has no trust line: a phone gets a strip of four items (PhoneStrip), a wider window none. Not one of homeV2's parts: homeV2 does not turn it on, and it changes nothing unless homeV2 and the
    * new look are on as well. On since December 14, when the association chose it; turning it off draws the fuller homepage again.
    */
   homeLighter: true,

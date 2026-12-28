@@ -7,7 +7,7 @@
 // heritage scope; with it off (a11y-off) the six are drawn as they always
 // were. Since decision 119 the scope takes the base look's tokens and the
 // site's own sans face, and the look keeps two touches of history: a small
-// Since 1915 mark over the title in the navy hero, and thin gold rules
+// Since 1909 mark over the title in the navy hero, and thin gold rules
 // between sections. The serif faces, the cream ground, the double navy
 // rules and the seal are gone.
 //
@@ -58,7 +58,7 @@
 //   is printed.
 // - The ornaments and the cards as drawn on a11y-on, light and dark: each
 //   rule is one 1px line of brand gold, on the site's own ground; the one
-//   Since 1915 mark sits in the navy band over the title, at every width,
+//   Since 1909 mark sits in the navy band over the title, at every width,
 //   its gold line hidden from screen readers; no seal is drawn; no hooked
 //   card, table frame or the About page's logo frame takes the old 2px
 //   corners; the heading's face is the site's sans, which --font-display
@@ -657,7 +657,7 @@ function readPage(site: SiteSelectors) {
     hooks: [...document.querySelectorAll('[data-heritage]')].map((el) => el.getAttribute('data-heritage')),
     rules: document.querySelectorAll('[data-slot="thick-thin-rule"]').length,
     seals: document.querySelectorAll('[data-slot="seal"]').length,
-    marks: document.querySelectorAll('[data-slot="since-1915"]').length,
+    marks: document.querySelectorAll('[data-slot="since-1909"]').length,
   }
 }
 
@@ -671,7 +671,7 @@ function expectRules(count: number, route: string, where: string) {
 
 test.describe('the six pages in the heritage scope', () => {
   for (const p of PAGES) {
-    test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, in the site's sans with no accent face or serif, one Since 1915 mark and no seal; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
+    test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, in the site's sans with no accent face or serif, one Since 1909 mark and no seal; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
       await openDrawn(page, at(p.route), content(page, p))
       await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
@@ -687,7 +687,7 @@ test.describe('the six pages in the heritage scope', () => {
         expect(r.accent, 'the base look\'s accent face').toEqual([])
         expect(r.serif, 'a serif face in the scope (decision 119)').toEqual([])
         expectRules(r.rules, p.route, p.route)
-        expect([r.seals, r.marks], 'no seal, and one Since 1915 mark (decision 119)').toEqual([0, 1])
+        expect([r.seals, r.marks], 'no seal, and one Since 1909 mark (decision 119)').toEqual([0, 1])
       }
       expect(external).toEqual([])
     })
@@ -954,7 +954,7 @@ test.describe('moving inside the site to a heritage page', () => {
 
 // ── The ornaments and the cards as drawn ─────────────────────────────────────
 
-/** The rules, the Since 1915 mark, any seal and the hooked boxes of a heritage page, as the browser draws them. */
+/** The rules, the Since 1909 mark, any seal and the hooked boxes of a heritage page, as the browser draws them. */
 function readOrnaments() {
   const scope = document.querySelector('[data-layout="heritage"]')!
   const groundOf = (el: Element | null): string => {
@@ -977,7 +977,7 @@ function readOrnaments() {
     }
   })
   const heading = scope.querySelector('h1')
-  const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')].map((el) => {
+  const marks = [...scope.querySelectorAll('[data-slot="since-1909"]')].map((el) => {
     const line = el.querySelector('span')!
     const box = el.getBoundingClientRect()
     return {
@@ -1016,7 +1016,7 @@ const GROUND_OF_LOOK = { light: 'rgb(255, 255, 255)', dark: 'rgb(19, 28, 49)' } 
 
 test.describe('the ornaments and the cards as drawn', () => {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`a11y-on, ${scheme}: on each of the six pages every rule is one 1px line of brand gold, one Since 1915 mark sits over the title in the navy band, no seal is drawn, no hooked box takes 2px corners, and the heading is in the site's sans`, async ({ page, external }, testInfo) => {
+    test(`a11y-on, ${scheme}: on each of the six pages every rule is one 1px line of brand gold, one Since 1909 mark sits over the title in the navy band, no seal is drawn, no hooked box takes 2px corners, and the heading is in the site's sans`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
       await page.emulateMedia({ colorScheme: scheme })
       for (const p of PAGES) {
@@ -1033,7 +1033,7 @@ test.describe('the ornaments and the cards as drawn', () => {
           expect(rule.moving, where).toBe('none 0s')
         }
         expect(drawn.seals, `${where}: no seal`).toBe(0)
-        expect(drawn.marks, where).toEqual([{ words: 'Since 1915', shown: true, band: NAVY, inBand: true, overTitle: true, line: { colour: GOLD, height: '1px', hidden: 'true' } }])
+        expect(drawn.marks, where).toEqual([{ words: 'Since 1909', shown: true, band: NAVY, inBand: true, overTitle: true, line: { colour: GOLD, height: '1px', hidden: 'true' } }])
         expect(drawn.corners.length, where).toBeGreaterThan(0)
         for (const corner of drawn.corners) expect(corner, where).not.toMatch(/^\w+ 2px 2px 2px 2px$/)
         // The face token is --font-display, which names the site's sans since decision 119; the title takes Fraunces only with serifTitles on.
@@ -1044,14 +1044,14 @@ test.describe('the ornaments and the cards as drawn', () => {
     })
   }
 
-  test('a11y-on, 390 by 844: on a phone the Since 1915 mark and the rules are drawn, and no seal', async ({ page, external }, testInfo) => {
+  test('a11y-on, 390 by 844: on a phone the Since 1909 mark and the rules are drawn, and no seal', async ({ page, external }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
     await page.setViewportSize({ width: 390, height: 844 })
     for (const p of PAGES) {
       await openDrawn(page, at(p.route), content(page, p))
       const drawn = await page.evaluate(readOrnaments)
       expect(drawn.seals, p.route).toBe(0)
-      expect(drawn.marks.map((m) => [m.words, m.shown, m.overTitle]), p.route).toEqual([['Since 1915', true, true]])
+      expect(drawn.marks.map((m) => [m.words, m.shown, m.overTitle]), p.route).toEqual([['Since 1909', true, true]])
       expectRules(drawn.rules.length, p.route, p.route)
       for (const rule of drawn.rules) expect([rule.height, rule.colour], p.route).toEqual(['1px', GOLD])
     }

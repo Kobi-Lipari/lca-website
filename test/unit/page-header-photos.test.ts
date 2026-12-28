@@ -1,6 +1,6 @@
 // The photo behind the page headers (switch pageHeaderPhotos): the settings in src/lib/pageHeaderPhotos.ts, and the words' contrast over each
 // page's photo and navy shade, measured from the photo files themselves at nine widths from a phone to a wide desktop. A change of photo,
-// focus point or shade strength that takes any line of words (breadcrumb, "Since 1915" mark, title, line under the title) under 4.5 to 1 fails here.
+// focus point or shade strength that takes any line of words (breadcrumb, "Since 1909" mark, title, line under the title) under 4.5 to 1 fails here.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'

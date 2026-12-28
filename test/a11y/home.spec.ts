@@ -193,7 +193,7 @@ test.describe('the hero on the page clock', () => {
         const { hero } = await openStillHome(page)
         expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion === 'reduce')
         await expect(hero.getByRole('button')).toHaveCount(0)
-        await expect(hero.getByText('Louisiana\'s chess community since 1915')).toBeVisible()
+        await expect(hero.getByText('Louisiana\'s chess community since 1909')).toBeVisible()
         await expect(hero.getByRole('link', { name: 'Join LCA' })).toBeVisible()
         const before = { picture: await pictureState(page), html: await hero.evaluate((el) => el.outerHTML) }
         await page.clock.runFor(60_000)

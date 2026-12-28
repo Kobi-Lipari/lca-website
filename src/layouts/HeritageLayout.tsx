@@ -40,7 +40,7 @@
 // The hooks. The layout tells the parts inside it that they are in the
 // layout (src/contexts/heritage-layout.ts), so PageHero, GovLayout,
 // GovernanceDocuments and the pages put on the hooks the stylesheet styles,
-// and under the new look the thin gold rules and the Since 1915 mark, and none of
+// and under the new look the thin gold rules and the Since 1909 mark, and none of
 // them does anywhere else.
 
 import { Suspense } from 'react'

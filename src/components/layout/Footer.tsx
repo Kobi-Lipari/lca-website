@@ -65,7 +65,7 @@ function TodaysFooter() {
                   Louisiana Chess Association
                 </div>
                 <div className="mt-0.5 text-sm text-white/60">
-                  Serving Louisiana players since 1915
+                  Serving Louisiana players since 1909
                 </div>
               </div>
             </div>

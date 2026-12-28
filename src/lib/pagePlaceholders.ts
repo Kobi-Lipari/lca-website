@@ -4,7 +4,7 @@
 // the page's code is on its way (switch loadingShapes): the page's name and
 // breadcrumb where src/lib/pageNames.ts knows them, whether a list or a page
 // about one thing is coming, and the parts of its header that take room (a
-// row of filters, the About pages' "Since 1915" mark), so the header has its
+// row of filters, the About pages' "Since 1909" mark), so the header has its
 // height from the start. An address it does not know gets a header with a
 // quiet bar in the title's place.
 import { SECTION_STEPS, pageTrail, PAGES, type PageKey, type PageTrailStep } from '@/lib/pageNames'

@@ -246,9 +246,9 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     expect(circles[1]).toContain('strokeWidth="1.25"')
     expect(circles[1]).toContain('stroke-lca-gold')
     expect(src).toContain('translate(32.3 32) scale(0.34)')
-    // Decision 119 softened the heritage look: the hero draws a small Since 1915 mark in place of the seal, which is kept as code.
+    // Decision 119 softened the heritage look: the hero draws a small Since 1909 mark in place of the seal, which is kept as code.
     expect(code('src/components/PageHero.tsx')).not.toContain('<Seal')
-    expect(code('src/components/PageHero.tsx')).toContain('Since 1915')
+    expect(code('src/components/PageHero.tsx')).toContain('Since 1909')
   })
 
   it('records Donate as the About menu\'s last row and in no bar, and the code has moved on since the chrome design review that followed decision 118: the menu\'s rows in their groups, Donate the Support LCA group above the Facebook row, and no Donate in the desktop header\'s row', () => {
@@ -340,7 +340,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       '`src/components/layout/Navbar.tsx`', '`src/lib/features.ts` is not touched', 'no file under `functions/`, `domain/`, `workers/` or `migrations/` changes',
       'there is no migration', 'the daily-emails worker is not deployed again',
     ]) expect(ships, piece).toContain(piece)
-    // The seal's one importer was PageHero, as the section says; since decision 119 the hero draws a Since 1915 mark instead, so none imports it.
+    // The seal's one importer was PageHero, as the section says; since decision 119 the hero draws a Since 1909 mark instead, so none imports it.
     const importers = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
       .filter((path) => /\.tsx?$/.test(path) && /(?:from |import\()['"][^'"]*\/Seal['"]/.test(code(`src/${path}`)))
       .sort()
