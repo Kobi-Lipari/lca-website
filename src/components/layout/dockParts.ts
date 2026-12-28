@@ -9,14 +9,16 @@
 //
 // - The dock's context: the one Menu sheet the bars and the tab bar share,
 //   its id, the control that opened it and where the focus goes back to,
-//   whether the dock draws its tab bar now, and the bars a page puts in the
-//   dock's two places.
+//   whether the dock draws its tab bar now, the bars a page puts in the
+//   dock's places, and a page's own part of the Menu sheet.
 // - --bottom-chrome-h, the dock's height, on the page's root.
 // - Whether the on-screen keyboard is open, by the phase 0 replan's rule:
 //   the visual viewport more than 150 pixels shorter than the layout
 //   viewport, or a field that takes typing holding the focus, held open
 //   through a pointer's press begun while it was.
 import { createContext, useContext, useLayoutEffect, useSyncExternalStore, type RefObject } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { To } from 'react-router-dom'
 import type { OnDemandPart } from '@/components/layout/headerParts'
 
 /**
@@ -27,8 +29,32 @@ import type { OnDemandPart } from '@/components/layout/headerParts'
  */
 export const KEYBOARD_ROOM = 150
 
-/** The two bars a page may put in the dock: its action bar, as WS05's Register bar will be, and the event bar. */
-export type DockBarKind = 'action' | 'event'
+/**
+ * The bars a page may put in the dock: its action bar, as WS05's Register bar will be, the event bar, and its own
+ * section bar ("tabs"), which is drawn in place of the site's tab bar, as My LCA's is.
+ */
+export type DockBarKind = 'action' | 'event' | 'tabs'
+
+/** One of a page's own links in the Menu sheet. */
+export interface PageMenuItem {
+  readonly id: string
+  readonly label: string
+  /** The name read aloud, where it says more than the label, as a count does. */
+  readonly name?: string
+  readonly count: number | null
+  readonly current: boolean
+  readonly to: To
+  readonly icon?: LucideIcon
+}
+
+/** A page's own part of the Menu sheet, drawn first in it, above everything the site's Menu holds. */
+export interface PageMenu {
+  readonly groups: ReadonlyArray<{ readonly id: string; readonly label: string; readonly items: ReadonlyArray<PageMenuItem> }>
+  /** Told when a person follows one of the page's links. */
+  readonly onChoose?: () => void
+  /** Moves the focus into the page once the sheet has closed on one of those links. */
+  readonly focusChosen: () => void
+}
 
 /**
  * The bars a page puts in the dock, and the places the dock holds for them:
@@ -45,27 +71,26 @@ export interface DockBars {
   place: (kind: DockBarKind) => HTMLElement | null
   /** The ref the dock gives a place, the same function every time, which keeps the place in the store. */
   placeRef: (kind: DockBarKind) => (el: HTMLElement | null) => void
+  /** The page's own part of the Menu sheet, while a page gives one. */
+  menu: () => PageMenu | null
+  /** Gives the Menu sheet a page's own part, until the function it gives back is called. */
+  setMenu: (menu: PageMenu) => () => void
 }
 
 export function createDockBars(): DockBars {
   const listeners = new Set<() => void>()
-  const counts: Record<DockBarKind, number> = { action: 0, event: 0 }
-  const places: Record<DockBarKind, HTMLElement | null> = { action: null, event: null }
+  const counts: Record<DockBarKind, number> = { action: 0, event: 0, tabs: 0 }
+  const places: Record<DockBarKind, HTMLElement | null> = { action: null, event: null, tabs: null }
+  let pageMenu: PageMenu | null = null
   const tell = () => {
     for (const changed of [...listeners]) changed()
   }
-  const refs: Record<DockBarKind, (el: HTMLElement | null) => void> = {
-    action: (el) => {
-      if (places.action === el) return
-      places.action = el
-      tell()
-    },
-    event: (el) => {
-      if (places.event === el) return
-      places.event = el
-      tell()
-    },
+  const keep = (kind: DockBarKind) => (el: HTMLElement | null) => {
+    if (places[kind] === el) return
+    places[kind] = el
+    tell()
   }
+  const refs: Record<DockBarKind, (el: HTMLElement | null) => void> = { action: keep('action'), event: keep('event'), tabs: keep('tabs') }
   return {
     subscribe(changed) {
       listeners.add(changed)
@@ -87,6 +112,16 @@ export function createDockBars(): DockBars {
     },
     place: (kind) => places[kind],
     placeRef: (kind) => refs[kind],
+    menu: () => pageMenu,
+    setMenu(menu) {
+      pageMenu = menu
+      tell()
+      return () => {
+        if (pageMenu !== menu) return
+        pageMenu = null
+        tell()
+      }
+    },
   }
 }
 
@@ -133,7 +168,7 @@ export function useDock(): Dock | null {
  */
 const WAY_BACK = [
   '[data-slot="app-bar"] [data-slot="menu-button"], [data-slot="site-header"] [data-slot="menu-button"]',
-  '[data-slot="tab-bar"] [data-slot="menu-tab"]',
+  '[data-slot="tab-bar"] [data-slot="menu-tab"], [data-slot="rail-tabs"] [data-slot="menu-tab"]',
   '[data-slot="app-bar-brand"], [data-slot="site-header-brand"]',
 ] as const
 

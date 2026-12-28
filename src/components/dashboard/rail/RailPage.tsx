@@ -9,7 +9,7 @@
 //
 // Steps 3 to 5 draw every item: the Me group, the role groups a person holds (their cards are the page's own, passed
 // as `roles`) and Account. ?view=classic still draws the tabs page. On a phone (step 6) the same items are a bar of
-// tabs (Me) and a More sheet (the role groups, then Account).
+// tabs (Me) with Menu, whose sheet shows the role groups and Account first.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, IdCard } from 'lucide-react'
@@ -72,7 +72,7 @@ export interface RailPageProps {
   readonly tools?: ReactNode
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
-  /** Below 768 pixels: the Me group as a bar of tabs with a More sheet, one column, no side rail. */
+  /** Below 768 pixels: the Me group as a bar of tabs with Menu, one column, no side rail. */
   readonly phone?: boolean
   readonly now?: Date
 }

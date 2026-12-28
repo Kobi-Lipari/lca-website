@@ -27,6 +27,12 @@
 // once it is drawn; until then, or when the dialog's code cannot be had,
 // nothing holds the focus, so it goes back to that button as well.
 //
+// On a page with a section bar of its own in place of the tab bar (My LCA on
+// a phone), the sheet opens with that page's own links first, in their
+// groups (PageMenu in src/components/layout/dockParts.ts), then everything
+// below, with Home and Search as the first rows of Explore, since the site's
+// tab bar is not drawn there.
+//
 // What it holds is navSheet's from src/lib/nav.ts, every label from there,
 // in its order, drawn as the tiles design of decision 118, inside
 // ScrollPanel, so the sheet scrolls inside itself while the page stays still
@@ -78,7 +84,7 @@
 // data-ring-ground="light" gives its controls the look's own focus ring
 // (src/index.css), and the band data-ring-ground="navy", the gold one; a row
 // inside a card draws its ring just inside its edge (data-ring="inset").
-import { useId, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   Briefcase,
@@ -110,6 +116,7 @@ import { ScrollPanel } from '@/components/ScrollPanel'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
 import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
+import { useDock, type PageMenu } from '@/components/layout/dockParts'
 import { focusIsHeld, joinSlotOf, logInFrom, membershipOf, personOf } from '@/components/layout/headerParts'
 import { NAV_ICONS } from '@/components/layout/navIcons'
 import { initialsOf, nextEvent, type MembershipLine } from '@/components/layout/sheetParts'
@@ -163,6 +170,9 @@ const SHAPES = {
   drawer:
     'inset-y-0 right-0 w-[400px] max-w-full border-l border-hairline shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right',
 } as const
+
+/** A store's subscription for where there is no dock: nothing ever changes. */
+const NO_STORE = () => () => {}
 
 /** What a row does when it is followed: the sheet closes, and a page of the site it opens takes the focus. */
 type Follow = (event: ReactMouseEvent<HTMLElement>) => void
@@ -262,7 +272,7 @@ function BandButton({ id, from, onFollow }: { id: NavId; from: string | undefine
     >
       {/* Below 360 pixels the two account buttons give their icons' room to their words. */}
       <Icon aria-hidden="true" className={cn('size-[18px] flex-none', id !== 'logIn' && 'max-[359px]:hidden')} />
-      <span className="truncate">{entry.label}</span>
+      <span className="min-w-0 text-center leading-tight">{entry.label}</span>
     </Link>
   )
 }
@@ -399,7 +409,12 @@ function SectionRow({ section, pathname, onOpen, onFollow, tileRef }: TileProps)
  * link to one page keeps the one label nav.ts gives it.
  */
 function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Follow }) {
-  const entry = navEntry('stateChampions')
+  return <PlainRow id="stateChampions" section="champions" pathname={pathname} onFollow={onFollow} />
+}
+
+/** A page as one row of the sections' card, with no second level. */
+function PlainRow({ id, section, pathname, onFollow }: { id: NavId; section: string; pathname: string; onFollow: Follow }) {
+  const entry = navEntry(id)
   if (entry.href === null) return null
   const current = pathIsUnder(pathname, entry.href)
   return (
@@ -407,7 +422,7 @@ function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Foll
       <Link
         to={entry.href}
         data-slot="menu-sheet-row"
-        data-section="champions"
+        data-section={section}
         data-ring="inset"
         aria-current={current ? 'page' : undefined}
         onClick={onFollow}
@@ -417,6 +432,48 @@ function ChampionsRow({ pathname, onFollow }: { pathname: string; onFollow: Foll
         <ChevronRight aria-hidden="true" className="size-4 flex-none text-ink-muted" />
       </Link>
     </li>
+  )
+}
+
+/** A page's own links, in their groups, the open one marked and each count shown at the row's end. */
+function PageGroups({ page, idBase, onPick }: { page: PageMenu; idBase: string; onPick: Follow }) {
+  return (
+    <div data-slot="menu-sheet-page" className={cn('flex flex-col gap-4 py-5', GUTTER)}>
+      {page.groups.map((group) => (
+        <section key={group.id} aria-labelledby={`${idBase}-page-${group.id}`}>
+          <h3 id={`${idBase}-page-${group.id}`} className={GROUP_HEADING}>
+            {group.label}
+          </h3>
+          <ul aria-labelledby={`${idBase}-page-${group.id}`} data-group={group.id} className={CARD}>
+            {group.items.map((item) => (
+              <li key={item.id}>
+                <Link
+                  to={item.to}
+                  data-ring="inset"
+                  aria-current={item.current ? 'page' : undefined}
+                  aria-label={item.name}
+                  onClick={onPick}
+                  className={cn(ROW, item.current && 'border-l-4 border-l-lca-gold bg-surface-2 font-bold')}
+                >
+                  <RowInside
+                    icon={item.icon && <item.icon className="size-[18px]" strokeWidth={1.75} />}
+                    end={
+                      item.count !== null && (
+                        <span aria-hidden="true" className="inline-flex min-w-6 flex-none items-center justify-center rounded-full bg-brand-navy px-2 py-0.5 text-xs font-bold text-white">
+                          {item.count.toLocaleString('en-US')}
+                        </span>
+                      )
+                    }
+                  >
+                    {item.label}
+                  </RowInside>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }
 
@@ -487,6 +544,10 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
   const toNewPage = useRef(false)
   const ids = useId()
   const appearanceLabel = useId()
+  const bars = useDock()?.bars ?? null
+  const page = useSyncExternalStore(bars?.subscribe ?? NO_STORE, () => bars?.menu() ?? null, () => null)
+  /** Set when one of the page's own links is followed: moves the focus into the page once the sheet has closed. */
+  const chosen = useRef<(() => void) | null>(null)
 
   // The second level shown, or null for the top. Each opening starts at the
   // top. Adjusted while drawing, as React recommends for state that follows
@@ -553,6 +614,11 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
     toNewPage.current = !!link && plain && !link.target && !link.hash && link.origin === window.location.origin && link.pathname !== location.pathname
     close()
   }
+  const pick: Follow = (event) => {
+    chosen.current = page?.focusChosen ?? null
+    page?.onChoose?.()
+    follow(event)
+  }
   const openLevel = (section: SectionId) => {
     focusTo.current = 'back'
     setLevel(section)
@@ -601,6 +667,13 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
             closeRef.current?.focus({ preventScroll: true })
           }}
           onCloseAutoFocus={(event) => {
+            const into = chosen.current
+            chosen.current = null
+            if (into) {
+              event.preventDefault()
+              into()
+              return
+            }
             const handed = handedOn.current
             handedOn.current = false
             // A row that opened another page leaves the focus to that page's heading.
@@ -664,7 +737,9 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
             <div ref={topRef} />
             {shown === null ? (
               <div key="top" data-slot="menu-sheet-top" className={cn('animate-in fade-in duration-200', returned && 'slide-in-from-left-6')}>
-                <div data-slot="menu-sheet-band" data-ring-ground="navy" className={cn('border-b-[3px] border-lca-gold bg-(--color-brand-navy) pt-1 pb-4 text-white', GUTTER)}>
+                {page && <PageGroups page={page} idBase={ids} onPick={pick} />}
+                {/* Under a page's own links the band is a card of its own, no longer the close bar's foot. */}
+                <div data-slot="menu-sheet-band" data-ring-ground="navy" className={cn('border-b-[3px] border-lca-gold bg-(--color-brand-navy) pt-1 pb-4 text-white', GUTTER, page && 'mx-4 rounded-[14px] px-3 pt-4')}>
                   {signedIn ? (
                     <AccountCard sheet={sheet} membership={membership} initials={initials} from={from} onFollow={follow} />
                   ) : (
@@ -722,6 +797,9 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
                       Explore
                     </h3>
                     <ul data-slot="menu-sheet-sections" className={CARD}>
+                      {/* The tab bar is not drawn on a page that gives its own links, so its Home is here, and Search. */}
+                      {page && <PlainRow id="home" section="home" pathname={location.pathname} onFollow={follow} />}
+                      {page && <PlainRow id="search" section="search" pathname={location.pathname} onFollow={follow} />}
                       {sheet.sections.flatMap((raw) => {
                         // Champions has its own row after News, so on its page that row is the one marked, never About's as well.
                         const championsHref = navEntry('stateChampions').href

@@ -3,7 +3,7 @@
 // My LCA's Payments item and its receipts (switch memberPayments) at a
 // phone's width (390), in light and in dark, in both test builds, for a
 // parent with payments of their own and for a child. The list and the receipt
-// are clean under axe at WCAG 2.2 AA, there is one h1, the More sheet holds
+// are clean under axe at WCAG 2.2 AA, there is one h1, the last tab's sheet holds
 // Payments under Account, every link and button in the content is 44 pixels
 // tall, the page never scrolls sideways, opening a receipt puts it in the
 // address and moves the focus to its heading, and "All payments" goes back.
@@ -62,6 +62,14 @@ async function open(page: Page, baseURL: string, address: string) {
   return visit
 }
 
+/** The phone bar's last tab and the part of its sheet that holds My LCA's own groups: Menu with the chrome on (a11y-on), More with it off. */
+async function openSections(page: Page) {
+  const chrome = test.info().project.name === 'a11y-on'
+  await page.getByRole('navigation', { name: 'My LCA sections' }).getByRole('button', { name: chrome ? 'Menu' : 'More' }).click()
+  const sheet = page.getByRole('dialog', { name: chrome ? 'Menu' : 'More of My LCA' })
+  return chrome ? sheet.locator('[data-slot="menu-sheet-page"]') : sheet
+}
+
 const axeFaults = async (page: Page) => {
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.map(String).join(' ')}: ${n.html.slice(0, 160)}`))
@@ -100,12 +108,11 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(visit.signInCalls).toEqual([])
     })
 
-    test('the More sheet holds Payments under Account, and choosing it opens the list', async ({ page, baseURL }) => {
+    test('the last tab opens a sheet with Payments under Account, and choosing it opens the list', async ({ page, baseURL }) => {
       await open(page, baseURL!, '/dashboard')
       const nav = page.getByRole('navigation', { name: 'My LCA sections' })
       await expect(nav).toBeVisible({ timeout: 15_000 })
-      await nav.getByRole('button', { name: 'More' }).click()
-      const sheet = page.getByRole('dialog', { name: 'More of My LCA' })
+      const sheet = await openSections(page)
       const link = sheet.getByRole('link', { name: 'Payments' })
       await expect(link).toBeVisible()
       // Measured once the sheet has finished opening.
@@ -169,8 +176,9 @@ test.describe('Payments with the switch off', () => {
     await page.goto('/dashboard?tab=payments')
     await waitForMemberAnswers(visit)
     await expect(page.getByRole('heading', { level: 2, name: 'Home' })).toBeVisible({ timeout: 15_000 })
-    await page.getByRole('navigation', { name: 'My LCA sections' }).getByRole('button', { name: 'More' }).click()
-    await expect(page.getByRole('dialog', { name: 'More of My LCA' }).getByRole('link', { name: 'Payments' })).toHaveCount(0)
+    const sheet = await openSections(page)
+    await expect(sheet.getByRole('link', { name: 'Security' })).toBeVisible()
+    await expect(sheet.getByRole('link', { name: 'Payments' })).toHaveCount(0)
     expect(asked).toEqual([])
   })
 })
