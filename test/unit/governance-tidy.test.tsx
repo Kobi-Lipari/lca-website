@@ -124,7 +124,7 @@ describe('the Bylaws page top', () => {
     expect(screen.queryByRole('link', { name: /Download/ })).toBeNull()
     expect(screen.queryByText(/web page file|PDF/)).toBeNull()
     expect(screen.getByText('Sample article.')).toBeTruthy()
-    const history = screen.getByRole('heading', { name: 'Rules passed at membership meetings, by year' })
+    const history = screen.getByRole('heading', { name: 'Resolutions passed at membership meetings, by year' })
     const items = within(history.closest('section')!).getAllByRole('listitem').map((li) => li.textContent)
     expect(items.map((t) => t?.slice(0, 14))).toEqual(['2018 Amendment', '2016 Amendment'])
     // The current bylaws come before the history on the page.

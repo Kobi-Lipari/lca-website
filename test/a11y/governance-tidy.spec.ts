@@ -134,7 +134,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(download).toHaveAttribute('href', 'https://example.org/made-up-bylaws.pdf')
         const headings = await page.locator('main h2').allTextContents()
         expect(headings.indexOf('Current bylaws, adopted 2016')).toBeGreaterThanOrEqual(0)
-        expect(headings.indexOf('Rules passed at membership meetings, by year')).toBeGreaterThan(headings.indexOf('Current bylaws, adopted 2016'))
+        expect(headings.indexOf('Resolutions passed at membership meetings, by year')).toBeGreaterThan(headings.indexOf('Current bylaws, adopted 2016'))
         await page.locator('summary', { hasText: '2018 Amendments' }).click()
         await checks(page, external, errors)
       })
