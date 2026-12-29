@@ -350,16 +350,15 @@ export async function seatSteppedMember<T extends { role: string }>(request: Req
 
 // ── LCA Observer and LCA Officer ─────────────────────────────────
 //
-// lca_observer sees everything an admin sees and can do a short list of
-// things: email a tournament's entrants, answer support tickets, and manage
-// the governance documents (bylaws, rules, minutes, treasurer's reports).
-// Everything else stays with admins. Read endpoints use the *View guards
-// below; every other write keeps requireAdmin / requireClubRep /
-// requireTournamentManager, which an observer never passes.
+// lca_observer sees what an admin sees and changes nothing: no replies, no
+// downloads, no email to entrants and no governance documents. Read endpoints
+// use the *View guards below; every write keeps requireAdmin /
+// requireClubRep / requireTournamentManager, which an observer's role never
+// passes. A board seat or an event's director row gives a person their own
+// rights whatever their role.
 //
-// lca_officer (meant for the treasurer, secretary and other officers) is
-// the same minus emailing entrants. Everywhere below, "observer" means
-// either role; canUseMailing is the one place they differ.
+// lca_officer is the same, and is no longer offered to anyone new. Everywhere
+// below, "observer" means either role.
 //
 // Group email and the newsletter are not an observer's (decision
 // 79): requireListMailer, which guards Group email's campaign methods and the
@@ -371,20 +370,14 @@ export async function seatSteppedMember<T extends { role: string }>(request: Req
 // a second factor there (decision 82); the president and the
 // media manager are asked only while PRESIDENT_NEEDS_SECOND_FACTOR or
 // MEDIA_MANAGER_NEEDS_SECOND_FACTOR (domain/mail/senders.ts) is set, and both
-// ship unset. No second factor is required of an observer for the tools
-// above: they cannot change roles, delete accounts or send to the member
-// lists.
+// ship unset. An observer is asked for a second factor only while the
+// authenticator switch is on (seatStepRefusal below).
 
 /** Roles with the admin panel in view-only mode, written once in ./admin/observerRoles. */
 export { OBSERVER_ROLES }
 
 export function isObserver(member: { role: string }): boolean {
   return OBSERVER_ROLES.includes(member.role as MemberRole)
-}
-
-/** Emailing a tournament's entrants (announce.ts): admins and lca_observer, not officers. */
-export function canUseMailing(member: { role: string }): boolean {
-  return member.role === 'lca_admin' || member.role === 'lca_observer'
 }
 
 /**

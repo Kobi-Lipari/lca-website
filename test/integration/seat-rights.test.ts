@@ -22,6 +22,10 @@ import { onRequestGet as adminSupport } from '../../functions/api/admin/support'
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
 import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
 import { seatStepRefusal } from '../../functions/utils/auth'
+import { onRequestPatch as supportPatch, onRequestPost as supportPost } from '../../functions/api/admin/support/[id]'
+import { onRequestGet as announceGet, onRequestPost as announcePost } from '../../functions/api/admin/tournaments/[id]/announce'
+import { onRequestGet as ratingReport } from '../../functions/api/admin/tournaments/[id]/rating-report'
+import { onRequestPatch as rolePatch } from '../../functions/api/admin/members/[id]/role'
 
 beforeEach(async () => {
   resetHarness()
@@ -266,5 +270,39 @@ describe('the authenticator switch', () => {
     await turn('on')
     expect((await seatStepRefusal(password, env as never))?.status).toBe(403)
     expect((await inbox(vice, 'aal1')).status).toBe(200)
+  })
+})
+
+describe.each(['lca_observer', 'lca_officer'])('a %s reads and changes nothing', (role) => {
+  it('answers and resolves no message, emails no entrants and downloads nothing', async () => {
+    await holder('vice-president')
+    const who = await seedMember({ role })
+    const id = await ticket('vice-president')
+    const event = await seedTournament()
+    expect((await openOne(who, id)).status).toBe(200)
+    for (const call of [reply, resolve, remove]) expect((await call(who, id)).status).toBe(403)
+    const params = { id }
+    expect((await invoke(supportPost as never, { method: 'POST', as: who, params, body: { body: 'No.' } })).status).toBe(403)
+    expect((await invoke(supportPatch as never, { method: 'PATCH', as: who, params, body: { status: 'resolved' } })).status).toBe(403)
+    const eventCall = { as: who, params: { id: event } }
+    expect((await invoke(announcePost as never, { method: 'POST', ...eventCall, body: { subject: 'S', body: 'B' } })).status).toBe(403)
+    expect((await invoke(announceGet as never, eventCall)).status).toBe(403)
+    expect((await invoke(ratingReport as never, eventCall)).status).toBe(403)
+  })
+
+  it('keeps the rights of an event they direct', async () => {
+    const who = await seedMember({ role })
+    const event = await seedTournament()
+    await env.DB.prepare('INSERT INTO tournament_directors (tournament_id, member_id) VALUES (?, ?)').bind(event, who).run()
+    expect((await invoke(announceGet as never, { as: who, params: { id: event } })).status).toBe(200)
+  })
+})
+
+describe('LCA Officer is retired', () => {
+  it('is given to nobody new', async () => {
+    const admin = await seedAdmin()
+    const target = await seedMember()
+    const res = await invoke(rolePatch as never, { method: 'PATCH', as: admin, params: { id: target }, body: { role: 'lca_officer' } })
+    expect(res.status).toBe(400)
   })
 })

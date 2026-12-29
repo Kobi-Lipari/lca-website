@@ -1,6 +1,7 @@
 // test/integration/observer.test.ts
-// LCA Observer: sees what an admin sees, can email entrants and answer
-// tickets, and cannot change anything else. No 2FA. Group email is for the
+// LCA Observer: sees what an admin sees and changes nothing: no email to
+// entrants and no answer to a ticket. No 2FA while the authenticator switch is
+// off (seat-rights.test.ts turns it on). Group email is for the
 // observer who holds the President seat alone, with or without a second
 // factor as the rule ships; PRESIDENT_NEEDS_SECOND_FACTOR is read through a
 // getter on the mocked domain/mail/senders, so one case holds the refusal
@@ -98,7 +99,7 @@ describe('LCA Observer cannot change things', () => {
   })
 })
 
-describe('LCA Observer can use the communication tools', () => {
+describe('LCA Observer and the communication tools', () => {
   it('is refused group email without the President seat, and nothing is logged', async () => {
     const who = await observer()
     await seedMember({ email: 'someone@example.org' })
@@ -163,7 +164,7 @@ describe('LCA Observer can use the communication tools', () => {
     expect(log?.n).toBe(0)
   })
 
-  it('emails a tournament’s entrants', async () => {
+  it('does not email a tournament’s entrants', async () => {
     const who = await observer()
     const tournamentId = await seedTournament()
     await seedRegistration({ tournamentId, memberId: await seedMember() })
@@ -171,10 +172,10 @@ describe('LCA Observer can use the communication tools', () => {
       method: 'POST', as: who, params: { id: tournamentId },
       body: { subject: 'Parking', body: 'Use the north lot.' },
     })
-    expect(res.status).toBe(200)
+    expect(res.status).toBe(403)
   })
 
-  it('reads and answers support tickets, but cannot delete them', async () => {
+  it('reads support tickets, and neither answers nor deletes them', async () => {
     const who = await observer()
     const created = await invoke(supportPost, {
       method: 'POST', body: { name: 'A', email: 'a@example.org', subject: 'Question', body: 'Hi' },
@@ -183,7 +184,7 @@ describe('LCA Observer can use the communication tools', () => {
 
     expect((await invoke(ticketsGet, { as: who, aal: 'aal1', path: '/api/admin/support' })).status).toBe(200)
     const reply = await invoke(ticketReply, { method: 'POST', as: who, params: { id: ticketId }, body: { body: 'Happy to help.' } })
-    expect(reply.status).toBe(201)
+    expect(reply.status).toBe(403)
     const del = await invoke(ticketDelete, { method: 'DELETE', as: who, params: { id: ticketId } })
     expect(del.status).toBe(403)
   })

@@ -27,13 +27,14 @@ beforeEach(resetHarness)
 const officer = () => seedMember({ role: 'lca_officer' })
 
 describe('LCA Officer', () => {
-  it('is a role an admin can grant', async () => {
+  it('is a role nobody new is given, and an account that has it keeps it', async () => {
     const admin = await seedAdmin()
     const target = await seedMember()
-    const res = await invoke(rolePatch, { method: 'PATCH', as: admin, params: { id: target }, body: { role: 'lca_officer' } })
-    expect(res.status).toBe(200)
+    const grant = (id: string) => invoke(rolePatch, { method: 'PATCH', as: admin, params: { id }, body: { role: 'lca_officer' } })
+    expect((await grant(target)).status).toBe(400)
     const row = await env.DB.prepare('SELECT role FROM members WHERE id = ?').bind(target).first<{ role: string }>()
-    expect(row?.role).toBe('lca_officer')
+    expect(row?.role).toBe('member')
+    expect((await grant(await officer())).status).toBe(200)
   })
 
   it('sees what an observer sees, without 2FA', async () => {
@@ -49,14 +50,14 @@ describe('LCA Officer', () => {
     expect((await invoke(clubGet, { as: who, aal: 'aal1', params: { id: clubId } })).status).toBe(200)
   })
 
-  it('answers support tickets', async () => {
+  it('does not answer support tickets', async () => {
     const who = await officer()
     const created = await invoke(supportPost, {
       method: 'POST', body: { name: 'A', email: 'a@example.org', subject: 'Question', body: 'Hi' },
     })
     const { ticketId } = await created.json<{ ticketId: string }>()
     const reply = await invoke(ticketReply, { method: 'POST', as: who, params: { id: ticketId }, body: { body: 'Happy to help.' } })
-    expect(reply.status).toBe(201)
+    expect(reply.status).toBe(403)
   })
 
   it('cannot use the mailing tools', async () => {

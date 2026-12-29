@@ -775,9 +775,9 @@ function MembersSection() {
                 <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
               </Button>
             )}
-            <MembersExportMenu />
+            {!viewOnly && <MembersExportMenu />}
           </div>
-        ) : <MembersExportMenu />}
+        ) : viewOnly ? undefined : <MembersExportMenu />}
       />
       {canInvite && inviteOpen && <InviteMemberForm clubs={clubs} onInvited={() => list.reload()} />}
       {canCheckNames && namesOpen && (

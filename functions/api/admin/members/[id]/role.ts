@@ -33,6 +33,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     return errorResponse('Member not found', 404)
   }
 
+  // LCA Officer is retired: nobody new is given it, and an account that has it keeps it until changed.
+  if (body.role === 'lca_officer' && before.role !== 'lca_officer') {
+    return errorResponse('LCA Officer is no longer used. Choose another role.', 400)
+  }
+
   const updated = await updateMemberRole(
     context.env.DB,
     context.env,

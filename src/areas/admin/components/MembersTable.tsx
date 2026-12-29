@@ -21,7 +21,7 @@ import type {
   ApiClubListItem,
   ApiSeatHolder,
 } from '@/lib/api'
-import { MEMBER_ROLES, ROLE_LABELS, STANDING_DIRECTOR_LINE, type MemberRole } from '@/areas/admin/roles'
+import { offeredRoles, ROLE_LABELS, STANDING_DIRECTOR_LINE, type MemberRole } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { needsProfile } from '@domain/members/pastMember'
 import { inMembersList, MEMBERS_PAGE, type MembersPage, type MembershipFilter } from '@/areas/admin/useMembersPage'
@@ -478,7 +478,7 @@ export function MembersTable({ members, admin, page, lookup = false, noEmail = f
                         aria-describedby={standingLine(m) ? `standing-director-line-${m.id}` : undefined}
                         onChange={(e) => admin!.onRoleChange(m.id, e.target.value as MemberRole)}
                       >
-                        {MEMBER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                        {offeredRoles(m.role as MemberRole).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                       </select>
                       {standingLine(m) && (
                         <p id={`standing-director-line-${m.id}`} className="mt-1 max-w-[240px] text-xs text-muted-foreground">

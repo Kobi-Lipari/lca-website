@@ -111,7 +111,7 @@ function useManageEditor() {
   // workspace would turn away) goes back to My region instead.
   const backToRegion = regionEventsOn() && !canAccessAdmin(authRole) && !WORKSPACE_ROLES.includes(authRole) && directedTournamentIds.length === 0
   // LCA Officers see events like an observer but without the mailing tools.
-  const noEmailTab = isViewOnlyAdmin(authRole) && !canUseMailing(authRole)
+  const noEmailTab = isViewOnlyAdmin(authRole) && !canUseMailing(authRole) && !directedTournamentIds.includes(id ?? '')
   const visibleTabs = noEmailTab ? TABS.filter((t) => t.id !== 'email') : TABS
 
   // ── Details tab form state ──
