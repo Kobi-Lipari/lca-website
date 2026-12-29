@@ -4,6 +4,7 @@
 // Privacy, Events, Members and News, each with its state and who changed it last, and the change log below. Pausing
 // email asks for a reason in a dialog, and turning sends back on asks again. A setting that cannot be turned on yet
 // shows why, and its control is disabled. The server checks every change; this page only asks for it.
+import { PinnedNote } from '@/components/PinnedNote'
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -320,7 +321,7 @@ export function AdminSiteSettingsPage() {
         </div>
       )}
 
-      {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p>}
+      {message && <PinnedNote><p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p></PinnedNote>}
 
       {data === null ? (!message && <p className="text-sm text-muted-foreground">Loading&hellip;</p>) : (
         <>

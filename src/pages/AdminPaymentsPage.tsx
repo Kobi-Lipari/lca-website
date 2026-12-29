@@ -6,6 +6,7 @@
 // admin's Tournaments section. Read only apart from that one button; refunds
 // are made in the Stripe dashboard, and an entry is marked refunded on the
 // event's Registration tab.
+import { PinnedNote } from '@/components/PinnedNote'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -85,7 +86,7 @@ export function AdminPaymentsPage() {
         </p>
         <p className="text-sm"><Link to="/admin/tournaments" className="font-semibold underline underline-offset-2">Back to Tournaments</Link></p>
       </div>
-      {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p>}
+      {message && <PinnedNote><p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p></PinnedNote>}
       {data === null && !message ? <p className="text-sm text-muted-foreground">Loading&hellip;</p> : (
         <>
           <section aria-labelledby="unconfirmed-heading" className="space-y-3">
