@@ -113,6 +113,15 @@ describe('registration confirmations', () => {
     expect(mails[0].html).toContain('$40.00')
   })
 
+  it('the plain text copy says the byes asked for, as the designed one does', async () => {
+    const member = await seedMember({ email: 'byes@example.org' })
+    const tournamentId = await seedTournament({ isRated: false, rounds: 4, sections: [{ name: 'Open', entryFee: 0 }] })
+    const res = await invoke(registrationPost, { method: 'POST', as: member, body: { tournamentId, section: 'Open', byeRounds: [1, 2] } })
+    expect(res.status).toBe(201)
+    const [mail] = emailOutbox.filter((m) => m.to === 'byes@example.org')
+    expect(mail.text).toContain('(Open, byes: rounds 1, 2)')
+  })
+
   it('a parent entering several children gets one email listing everyone', async () => {
     const parent = await seedMember({ email: 'parent@example.org', fullName: 'Pat Parent' })
     const addChild = async (fullName: string) => {

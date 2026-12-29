@@ -225,7 +225,9 @@ export function registrationConfirmationEmail(data: {
     ? `${escapeHtml(single.playerName === data.recipientName ? 'You are' : `${single.playerName} is`)} entered in <strong>${escapeHtml(t.name)}</strong>.`
     : `${who} entered in <strong>${escapeHtml(t.name)}</strong>.`
 
-  const names = data.entries.map((e) => `${e.playerName} (${e.section})`).join(', ')
+  const names = data.entries
+    .map((e) => `${e.playerName} (${[e.section, byesText(e) ? `byes: ${byesText(e)!.toLowerCase()}` : null].filter(Boolean).join(', ')})`)
+    .join(', ')
   return {
     to: '',
     subject: `You're registered: ${t.name}`,
