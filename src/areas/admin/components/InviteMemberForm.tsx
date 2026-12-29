@@ -11,7 +11,7 @@ import { FieldError, inviteMember, resendSignIn } from '@/areas/admin/selfServeA
 import { INVITE_ROLES, validateInvite, type InviteErrors } from '@domain/members/invite'
 
 const ROLE_LABEL: Record<(typeof INVITE_ROLES)[number], string> = {
-  member: 'Member', lca_auditor: 'Auditor (reads the directory)', lca_officer: 'LCA officer', lca_observer: 'Observer',
+  member: 'Member', lca_auditor: 'Auditor (looks up members)', lca_officer: 'LCA officer', lca_observer: 'Observer',
   club_rep: 'Club rep', tournament_director: 'Tournament director',
 }
 

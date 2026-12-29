@@ -89,7 +89,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const PAYMENT_CHECK = 'functions/api/tournaments/[id]/payment-check.ts'
     // The one hourly cap for the costly public doors (outside lookups, a ticket reply).
     const BUSY = 'functions/utils/busy.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS, TICKET_GUARD, SPONSOR_LOGO, PHOTOS_SAVE, PHOTOS_FILES, GIFT, PAYMENT_CHECK, BUSY].sort())
+    // The member lookup by name, for those who may not read the list, calls the limit alone, counted by the member.
+    const LOOKUP = 'functions/api/admin/members.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK, REPORT, FOLLOWS, INVITE, RESEND, GENERAL, STATUS, TICKET_GUARD, SPONSOR_LOGO, PHOTOS_SAVE, PHOTOS_FILES, GIFT, PAYMENT_CHECK, BUSY, LOOKUP].sort())
     // Moved by the spam check on the public ticket forms: the general contact endpoint and the support endpoint call it too, through verifyFormSpamCheck.
     const SUPPORT = 'functions/api/support.ts'
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB, GENERAL, SUPPORT].sort())

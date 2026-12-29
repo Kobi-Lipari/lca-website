@@ -17,8 +17,7 @@ import { Building2, ExternalLink, Search, Trophy, Users } from 'lucide-react'
 
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { MembersTable } from '@/areas/admin/components/MembersTable'
-import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { MemberLookup } from '@/areas/admin/components/MemberLookup'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { useAuth } from '@/contexts/auth-context'
@@ -119,7 +118,7 @@ export function WorkspacePage() {
             directedTournamentIds={directedTournamentIds}
           />
         )}
-        {tab === 'lookup' && <LookupPanel noEmail={isRep} />}
+        {tab === 'lookup' && <MemberLookup />}
       </section>
     </div>
   )
@@ -317,25 +316,5 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
         ? 'Create your club’s first tournament to get started.'
         : creates ? undefined : 'Events you’re assigned to direct will appear here.'}
     />
-  )
-}
-
-// ── Member lookup ────────────────────────────────────────────────────────────
-
-/** The member lookup, read a page at a time, with "Show more" (the paging plan's third part). */
-function LookupPanel({ noEmail }: { noEmail: boolean }) {
-  const list = useMembersPage()
-  // A first page that could not be read says so in place of the table; a search that could not be read says so above
-  // it, and the search box stays.
-  if (!list.asked) {
-    return list.error
-      ? <p className="text-sm text-destructive">{list.error}</p>
-      : <p className="text-muted-foreground" role="status">Loading…</p>
-  }
-  return (
-    <>
-      {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
-      <MembersTable members={list.rows} page={list} lookup noEmail={noEmail} />
-    </>
   )
 }

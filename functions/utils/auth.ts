@@ -698,24 +698,26 @@ export async function requireTournamentView(
 }
 
 /** Roles that may read the member directory, besides lca_admin. */
-const DIRECTORY_ROLES: MemberRole[] = ['lca_auditor', 'lca_officer', 'lca_observer', 'club_rep', 'tournament_director']
+const DIRECTORY_ROLES: MemberRole[] = ['lca_officer', 'lca_observer']
 
 /**
- * Read access to the member directory.
+ * Roles that look one person up by name (GET /api/admin/members?find=) and no longer read the list. To put a role
+ * back on the full list, move it up to DIRECTORY_ROLES.
+ */
+export const NAME_SEARCH_ROLES: MemberRole[] = ['lca_auditor', 'club_rep', 'tournament_director']
+
+/**
+ * Read access to the member directory: the whole list, a page at a time, and the lookup by email.
  *
- * lca_auditor exists for exactly this and nothing else: checking whether the
- * person at the registration desk is a current member. club_rep and
- * tournament_director are included because they sit above auditor —
- * raising someone's role must never take away something the lower role
- * could do.
+ * LCA admins and the two view-only roles alone. The auditor, a club's rep and the tournament_director role look a
+ * person up by name instead (requireNameSearch below).
  *
  * lca_admin keeps the full requireAdmin treatment, MFA included.
  *
  * MFA is deliberately NOT required of the other roles. It guards the admin
  * endpoints because those change roles, delete accounts and send mail to
- * every member; this one returns a read-only slice, and requiring every
- * volunteer to enrol in TOTP before they can look someone up would cost more
- * than it buys. Every write to a member still goes through requireAdmin.
+ * every member; this one is read only. Every write to a member still goes
+ * through requireAdmin.
  */
 export async function requireMemberDirectory(
   request: Request,
@@ -729,6 +731,20 @@ export async function requireMemberDirectory(
   if (DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return authed
 
   return errorResponse('Forbidden', 403)
+}
+
+/**
+ * Who may look one person up by name: the roles in NAME_SEARCH_ROLES, and everyone who may read the directory, who
+ * could read the same from it.
+ */
+export async function requireNameSearch(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (authed instanceof Response) return authed
+  if (NAME_SEARCH_ROLES.includes(authed.member.role as MemberRole)) return authed
+  return requireMemberDirectory(request, env)
 }
 
 export async function requireClubRep(
