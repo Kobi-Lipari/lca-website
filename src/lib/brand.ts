@@ -63,3 +63,9 @@ export const ACTION_SIZE = 'h-11 gap-2 px-5 text-sm font-semibold'
  * Pair with a sticky header (`sticky top-0`) on tables.
  */
 export const ADMIN_SCROLL = 'max-h-[70vh] overflow-auto overscroll-contain'
+
+/**
+ * Added to a list's box: on a phone the box has no fixed height, so the list scrolls with the page and there is no
+ * scrolling box inside it. Computers keep the box.
+ */
+export const PHONE_FLOWS = 'max-sm:max-h-none max-sm:overscroll-auto'

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { adminGetAuditLog, type ApiAuditEntry } from '@/lib/api'
 import { ROLE_LABELS } from '@/areas/admin/roles'
 import { cn } from '@/lib/utils'
-import { ADMIN_SCROLL } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { clockWords, dayWords } from '@/areas/admin/newsletter/laterWords'
 import { formatDate, formatTime } from '@/lib/format'; import { MAIL_ARCHIVE_FILTER, MAIL_ARCHIVE_META, mailArchiveWords } from '@/areas/admin/mailArchiveAudit'
@@ -350,7 +350,7 @@ export function AuditLogPanel() {
           </p>
         </div>
       ) : (
-        <div className={`${ADMIN_SCROLL} rounded-xl border bg-card`}>
+        <div className={`${ADMIN_SCROLL} ${PHONE_FLOWS} rounded-xl border bg-card`}>
           {entries.map((entry) => {
             const meta = actionMeta(entry.action) ?? {
               label: entry.action,

@@ -18,7 +18,7 @@ import { TournamentWizard } from '@/areas/admin/components/TournamentWizard'
 import type { ApiClubListItem, ApiTournamentListItem } from '@/lib/api'
 import { COMPLETED_PAGE, type CompletedPages } from '@/areas/admin/useCompletedPages'
 import { cn } from '@/lib/utils'
-import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
 import { hasPublicName, NEEDS_A_NAME } from '@domain/events/publicName'
 
@@ -215,7 +215,7 @@ export function TournamentList({
               Nothing upcoming right now.
             </p>
           )}
-          {current.length > 0 && <div className={`${ADMIN_SCROLL} space-y-3 pr-1`}>{current.map(row)}</div>}
+          {current.length > 0 && <div className={`${ADMIN_SCROLL} ${PHONE_FLOWS} space-y-3 pr-1`}>{current.map(row)}</div>}
 
           {completedCount > 0 && (
             <div className="pt-3">
@@ -224,7 +224,7 @@ export function TournamentList({
                 className="min-h-11 text-sm font-medium text-ink hover:underline">
                 {pages?.loading && !showCompleted ? 'Loading…' : `${showCompleted ? 'Hide' : 'Show'} ${completedCount} completed`}
               </button>
-              {showCompleted && <div className={`${ADMIN_SCROLL} mt-3 space-y-3 pr-1`}>{completed.map(row)}</div>}
+              {showCompleted && <div className={`${ADMIN_SCROLL} ${PHONE_FLOWS} mt-3 space-y-3 pr-1`}>{completed.map(row)}</div>}
               {pages && (showCompleted || pages.rows.length === 0) && (pages.error || (showCompleted && pages.left > 0)) && (
                 <div data-slot="completed-more" className="mt-3 flex flex-wrap items-center gap-3">
                   {showCompleted && pages.left > 0 && (

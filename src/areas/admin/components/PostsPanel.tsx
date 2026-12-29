@@ -36,7 +36,8 @@ import {
 import { downscaleImage } from '@/lib/resizeImage'
 import { formatPostDayDate } from '@/lib/posts'
 import { cn } from '@/lib/utils'
-import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { useOpenInView } from '@/hooks/useOpenInView'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
@@ -187,7 +188,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
       ) : posts.length === 0 ? (
         <p className="rounded-xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">No posts yet.</p>
       ) : (
-        <ul className={`${ADMIN_SCROLL} divide-y rounded-xl border bg-card shadow-sm`}>
+        <ul className={`${ADMIN_SCROLL} ${PHONE_FLOWS} divide-y rounded-xl border bg-card shadow-sm`}>
           {posts.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => openPost(p)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/30">
@@ -323,8 +324,12 @@ function PostEditor({ post, onClose, onSaved }: {
     }
   }
 
+  // The list it takes the place of may have been scrolled a long way down, so the editor is brought up to its start.
+  const top = useRef<HTMLDivElement>(null)
+  useOpenInView(post.id || 'new', 0, top, top)
+
   return (
-    <div>
+    <div ref={top} tabIndex={-1} className="scroll-mt-[var(--header-h,0px)] outline-none">
       {confirmDelete && (
         <ConfirmDialog
           message={`Delete "${post.title}"? ${published ? 'It will disappear from the site, and links to it will stop working. ' : ''}This cannot be undone.`}

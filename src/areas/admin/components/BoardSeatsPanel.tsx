@@ -20,7 +20,7 @@ import {
   type ApiSeatAssignment,
   type ApiSeatHolder,
 } from '@/lib/api'
-import { ADMIN_SCROLL } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS } from '@/lib/brand'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
@@ -430,7 +430,7 @@ export function BoardSeatsPanel() {
 
       {ended.filter((h) => h.member_role).map((h) => <RoleLeft key={h.assignment_id} holder={h} />)}
 
-      <div className={`${ADMIN_SCROLL} space-y-3 pr-1`}>
+      <div className={`${ADMIN_SCROLL} ${PHONE_FLOWS} space-y-3 pr-1`}>
         {seats.map((seat) => (
           <SeatRow
             key={seat.id}
