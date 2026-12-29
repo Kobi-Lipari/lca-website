@@ -195,9 +195,9 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
                   ? <img src={p.image_url} alt="" className="size-12 flex-shrink-0 rounded-md border object-cover" />
                   : <span className="size-12 flex-shrink-0 rounded-md border bg-muted/40" />}
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 truncate font-medium text-ink">
-                    {p.pinned === 1 && <Pin className="size-3.5 flex-shrink-0 text-gold-ink" aria-label="Pinned" />}
-                    <span className="truncate">{p.title}</span>
+                  <span className="flex items-start gap-1.5 font-medium text-ink">
+                    {p.pinned === 1 && <Pin className="mt-1 size-3.5 flex-shrink-0 text-gold-ink" aria-label="Pinned" />}
+                    <span className="line-clamp-3 min-w-0 break-words">{p.title}</span>
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {p.status === 'published' ? formatPostDayDate(p.published_at) : 'Draft'}

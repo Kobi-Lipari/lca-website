@@ -1075,8 +1075,8 @@ function ClubsSection() {
               <li key={club.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="size-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: club.color || '#c8a94a' }} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">{club.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="break-words font-medium text-ink">{club.name}</p>
+                  <p className="break-words text-xs text-muted-foreground">
                     {club.city}{club.region ? ` · ${club.region}` : ''}{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
                   </p>
                 </div>
