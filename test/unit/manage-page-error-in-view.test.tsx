@@ -123,3 +123,31 @@ describe('the manage page after a save that worked', () => {
     answer(ANSWER)
   })
 })
+
+describe('the word beside Save on the manage page', () => {
+  it('says Saved. after a save that worked, is heard by a screen reader, and goes when something is edited again', async () => {
+    api.adminUpdateTournament.mockResolvedValue({})
+    const save = await openDetails()
+    const note = () => document.querySelector('[data-slot="saved-note"]') as HTMLElement
+    expect(note().getAttribute('role')).toBe('status')
+    expect(note().textContent).toBe('')
+    api.adminGetTournamentManage.mockResolvedValue({ ...ANSWER, tournament: { ...ANSWER.tournament, name: 'Example Club Open II' } })
+    fireEvent.change(screen.getByLabelText('Tournament name'), { target: { value: 'Example Club Open II' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(note().textContent).toBe('Saved.'))
+    fireEvent.change(screen.getByLabelText('Tournament name'), { target: { value: 'Example Club Open III' } })
+    expect(note().textContent).toBe('')
+    // Edited back to what was saved, it does not come back.
+    fireEvent.change(screen.getByLabelText('Tournament name'), { target: { value: 'Example Club Open II' } })
+    expect(note().textContent).toBe('')
+  })
+
+  it('says nothing after a save that was refused', async () => {
+    api.adminUpdateTournament.mockRejectedValue(new Error('That did not save.'))
+    const save = await openDetails()
+    fireEvent.change(screen.getByLabelText('Tournament name'), { target: { value: 'Example Club Open II' } })
+    fireEvent.click(save)
+    await screen.findByRole('alert')
+    expect(document.querySelector('[data-slot="saved-note"]')!.textContent).toBe('')
+  })
+})

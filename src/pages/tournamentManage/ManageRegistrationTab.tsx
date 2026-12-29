@@ -16,6 +16,7 @@ import { gradeNote } from '@/areas/events/manageForm'
 import type { ApiManageRosterPlayer, ApiTournamentDetail } from '@/lib/api'
 import { CheckInList } from './CheckInList'
 import { CHOSEN, DATE_RING, goldButtonClass } from './classes'
+import { SavedNote } from './SavedNote'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 import { isCancelled } from '@domain/events/cancelled'
 
@@ -33,7 +34,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
     setRegistrationStatus, registrationClosesAt, setRegistrationClosesAt, earlyBox, pricing,
     setPricing, lateBox, feeNoticeShows, keepLoadedPrices, askForPayoutAccount, payoutAsked,
     showMembershipSwitch, requiresMembership, setRequiresMembership, saving,
-    handleSaveRegistrationSettings, roster, rosterSaving, handleRosterUpdate, isRated, sections,
+    handleSaveRegistrationSettings, savedPart, roster, rosterSaving, handleRosterUpdate, isRated, sections,
     waitlist, offering, handleOfferSpot, handleAddWalkIn, walkIn, setWalkIn, handleWalkInLookup,
     walkInLookingUp, walkInLookupNote, setWalkInLookupNote, walkInAdded, setWalkInMarkPaid, walkInMarkPaid, walkInSaving, authRole, walkInCheckIn, setWalkInCheckIn,
   } = m
@@ -190,14 +191,17 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
             Registration is open, but this event is hidden. Players will not find it to register until you make it visible.
           </p>
         )}
-        <Button
-          type="button"
-          className={goldButtonClass}
-          disabled={saving || !registrationDirty || feeNoticeShows}
-          onClick={handleSaveRegistrationSettings}
-        >
-          {saving ? 'Saving…' : 'Save registration settings'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            className={goldButtonClass}
+            disabled={saving || !registrationDirty || feeNoticeShows}
+            onClick={handleSaveRegistrationSettings}
+          >
+            {saving ? 'Saving…' : 'Save registration settings'}
+          </Button>
+          <SavedNote show={savedPart === 'registration'} />
+        </div>
       </div>
 
       {/* Roster: check-in, editing, withdrawal */}

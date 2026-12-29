@@ -17,6 +17,7 @@ import { ALL_SECTIONS, ROUND_GAP_OPTIONS } from '@/areas/events/manageForm'
 import { roundsOrder, type RoundsCard } from '@/areas/events/roundsOrder'
 import type { ApiTournamentDetail } from '@/lib/api'
 import { DATE_RING, goldButtonClass } from './classes'
+import { SavedNote } from './SavedNote'
 import { PublishCard } from './PublishCard'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
@@ -30,7 +31,7 @@ interface ManageRoundsTabProps {
 export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRound }: ManageRoundsTabProps) {
   const {
     viewOnly, scheduleDirty, rounds, setRounds, autoFillGap, setAutoFillGap, autoFillSchedule,
-    roundSchedule, setRoundSchedule, saving, handleSaveSchedule, generateForm, sections,
+    roundSchedule, setRoundSchedule, saving, savedPart, handleSaveSchedule, generateForm, sections,
     nextRoundFor, roster, setGenerateForm, generating, handleGeneratePairings, onlyCheckedIn,
     chooseOnlyCheckedIn, pairingNotes, handleAddPairing, pairingForm,
     setPairingForm, savingPairings, deleteSection, setDeleteSection, deletingRound,
@@ -124,14 +125,17 @@ export function ManageRoundsTab({ m, tournament, sectionsInGames, deleteLastRoun
           ))}
         </div>
 
-        <Button
-          type="button"
-          className={goldButtonClass}
-          disabled={saving || !scheduleDirty}
-          onClick={handleSaveSchedule}
-        >
-          {saving ? 'Saving…' : 'Save schedule'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            className={goldButtonClass}
+            disabled={saving || !scheduleDirty}
+            onClick={handleSaveSchedule}
+          >
+            {saving ? 'Saving…' : 'Save schedule'}
+          </Button>
+          <SavedNote show={savedPart === 'rounds'} />
+        </div>
       </div>
     ),
     // Generate pairings
