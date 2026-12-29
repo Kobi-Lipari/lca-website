@@ -71,6 +71,7 @@ describe('words', () => {
     expect(priceWords(lca())).toBe('From $30, $40 from Tue, Oct 20')
     expect(priceWords(lca({ price_next: null, next_price_change: null }))).toBe('From $30')
     expect(priceWords(lca({ price_now: 0, price_next: null, next_price_change: null }))).toBe('Free')
+    expect(priceWords(lca({ price_now: 0, price_top: 30, price_next: null, next_price_change: null }))).toBe('Free to $30')
     expect(priceWords(lca({ price_now: null }))).toBeNull()
     expect(priceWords(partner())).toBeNull()
   })

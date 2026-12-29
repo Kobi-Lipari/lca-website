@@ -999,6 +999,8 @@ const eventLcaRowSchema = z.strictObject({
   price_now: z.number().nonnegative().nullable(),
   price_next: z.number().nonnegative().nullable(),
   next_price_change: isoDateSchema.nullable(),
+  /** Only where price_now is 0 and another section costs money: the dearest price today. */
+  price_top: z.number().positive().optional(),
   /** Only on a cancelled event, whose status is 'cancelled' (0113). */
   cancelled_at: storedTimestampSchema.optional(),
 })

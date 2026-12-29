@@ -94,7 +94,8 @@ export function registeredWords(row: EventRow): string | null {
 /** The price an entry pays now, "From $25", and the step ahead when there is one; null for a partner row or an event with no price. */
 export function priceWords(row: EventRow): string | null {
   if (row.source !== 'lca' || row.price_now === null) return null
-  const now = row.price_now === 0 ? 'Free' : `From ${dollars(row.price_now)}`
+  const free = row.price_top ? `Free to ${dollars(row.price_top)}` : 'Free'
+  const now = row.price_now === 0 ? free : `From ${dollars(row.price_now)}`
   return row.price_next !== null && row.next_price_change ? `${now}, ${dollars(row.price_next)} from ${formatEventDate(row.next_price_change)}` : now
 }
 
@@ -127,7 +128,8 @@ export function toUnified(row: EventRow): UnifiedTournament {
     is_lca: lca ? 1 : 0,
     source: lca ? 'lca' : 'clearinghouse',
     registration_status: lca ? (row.status === 'open' || row.status === 'full' ? 'open' : row.status === 'closed' || row.status === 'cancelled' ? 'closed' : 'draft') : null,
-    entry_fee: lca ? row.price_now : null,
+    // These rows write one number, so an event with both free and paid sections writes none rather than "Free".
+    entry_fee: lca && !row.price_top ? row.price_now : null,
     sections: [],
     status: lca ? (row.status === 'completed' ? 'completed' : 'upcoming') : null,
     max_players: lca ? row.capacity : null,

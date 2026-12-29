@@ -111,6 +111,11 @@ describe('status and price', () => {
     expect(eventPrices({ fees: [{ regular: 25, early: null, late: null }], earlyDeadline: null, lateAfter: null }, '2026-12-09')).toEqual({ price_now: 25, price_next: null, next_price_change: null })
     expect(eventPrices({ fees: [], earlyDeadline: null, lateAfter: null }, '2026-12-09')).toEqual({ price_now: null, price_next: null, next_price_change: null })
     // An early price with no deadline set never counts as a step.
+    // Some sections free and some not: the dearest price today comes too, so no page writes "Free" alone.
+    const mixed = [{ regular: 30, early: 25, late: 40 }, { regular: 0, early: null, late: 0 }]
+    expect(eventPrices({ fees: mixed, earlyDeadline: null, lateAfter: null }, '2026-12-09')).toEqual({ price_now: 0, price_next: null, next_price_change: null, price_top: 30 })
+    expect(eventPrices({ fees: mixed, earlyDeadline: null, lateAfter: '2026-12-01' }, '2026-12-09').price_top).toBe(40)
+    expect(eventPrices({ fees: [{ regular: 0, early: null, late: null }], earlyDeadline: null, lateAfter: null }, '2026-12-09').price_top).toBeUndefined()
     expect(eventPrices({ fees: [{ regular: 25, early: 20, late: null }], earlyDeadline: null, lateAfter: null }, '2026-12-09').price_now).toBe(25)
   })
 })
