@@ -9,11 +9,17 @@ import { tournamentDirectors, tournaments } from '../../db/schema'
 import { createTournamentRequestSchema } from '../../../domain/contracts/events'
 import { buildSaveSections, isSectionsConflict, loadSections, runBatch, savedSectionFees, toTournamentResponse } from '../../utils/events/sectionsRepo'
 import { loadSchedules } from '../../utils/events/schedulesRepo'
-import { CREATION_ROLES_ON, creationPerson } from '../../utils/events/creation'
+import { CREATION_ROLES_ON, creationPerson, withScholasticSeat } from '../../utils/events/creation'
 import { SECTIONS_CHANGED_MESSAGE } from '../../../domain/events/sections'
-import { FEES_NEED_PAYOUT_ACCOUNT, LCA_RUN_ONLY, canChargeFees, canCreate, feesRaised, regionAlone } from '../../../domain/events/creation'
+import {
+  FEES_NEED_PAYOUT_ACCOUNT, LCA_RUN_ONLY, SCHOLASTIC_FREE_ONLY, canChargeFees, canCreate, feesRaised, regionAlone, scholasticSeatEvent,
+} from '../../../domain/events/creation'
+import { saysScholastic } from '../../../domain/events/scholastic'
 import { END_BEFORE_START_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, roundsOk } from '../../../domain/events/basics'
 import { LCA_RUN_NEEDS_MEMBERSHIP } from '../../../domain/membership/requirement'
+
+/** The refusal of the Scholastic Director's event whose name and sections say nothing scholastic. */
+export const SCHOLASTIC_WORDS_NEEDED = 'Say it is scholastic in the name or a section name: Scholastic, Youth, Junior, Kids, School, K-5, K-8 or K-12.'
 
 function slugify(value: string): string {
   return value
@@ -21,6 +27,12 @@ function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 64)
+}
+
+/** Whether the request names a club, read from a copy so the body is still there to check. */
+async function namesAClub(request: Request): Promise<boolean> {
+  const body = (await request.clone().json().catch(() => null)) as { clubId?: unknown } | null
+  return !!body?.clubId
 }
 
 /** A section of a create request, without the id it may carry. */
@@ -49,12 +61,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // and the clubs it keeps (WS09 step 16).
   const rolesOn = CREATION_ROLES_ON
   let person = await creationPerson(context.env.DB, member, rolesOn)
+  // The Scholastic Director seat bears on an event with no club alone, so no other create reads it.
+  if (!(await namesAClub(context.request))) person = await withScholasticSeat(context.env.DB, member, person)
   const isAdmin = person.grant === 'admin'
 
   // No grant, no create, as before for everyone but an LCA admin and a club
   // rep. A club rep is let through whatever its grant: one with no club is
   // answered after the body check, as before.
-  if (person.grant === 'none' && member.role !== 'club_rep') {
+  if (person.grant === 'none' && member.role !== 'club_rep' && !person.scholasticDirector) {
     return errorResponse('Forbidden', 403)
   }
 
@@ -111,6 +125,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ? body.sections.map((s) => (typeof s === 'string' ? s : withoutId(s)))
     : [{ name: 'Open', entryFee: body.entryFee }]
 
+  // The Scholastic Director creates LCA-run scholastic events through the seat: free, and run through a director row.
+  const asScholastic = scholasticSeatEvent(person, { clubId, createdBy: member.id })
+  if (asScholastic && !saysScholastic(body.name, sections.map((s) => (typeof s === 'string' ? { name: s } : s)))) {
+    return errorResponse(SCHOLASTIC_WORDS_NEEDED, 400)
+  }
+
   // D24: a price above $0 at any tier of any section, each read as the
   // section writer will store it (savedSectionFees, the save's comparison
   // too), needs canChargeFees's yes, the rule the save asks too. Every grant
@@ -121,7 +141,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // rule reads on a stored event is the representative's alone here, so the
   // create does not pass it.
   if (feesRaised([], savedSectionFees([], sections, { entry_fee: body.entryFee })) && !canChargeFees(person, { clubId, createdBy: member.id }, rolesOn)) {
-    return errorResponse(FEES_NEED_PAYOUT_ACCOUNT, 403)
+    return errorResponse(asScholastic ? SCHOLASTIC_FREE_ONLY : FEES_NEED_PAYOUT_ACCOUNT, 403)
   }
 
   if (clubId) {
@@ -196,7 +216,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // seat among them, manage it by their role and get no row, which would
   // outlive the role; so does a president or a standing director who creates
   // a club's event as the region's representative, who manages it by the seat.
-  const firstDirector = (person.grant === 'president' || person.grant === 'standing_director') && person.repClubId === null && !asRepresentative
+  // The Scholastic Director gets the same row for the event made through the seat.
+  const firstDirector = asScholastic || ((person.grant === 'president' || person.grant === 'standing_director') && person.repClubId === null && !asRepresentative)
     ? [db.insert(tournamentDirectors).values({ tournamentId: id, memberId: member.id }).onConflictDoNothing()]
     : []
   try {
@@ -225,6 +246,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     detail: {
       ...(rolesOn ? { tournament_id: id, grant: person.grant } : { tournament_id: id }),
       ...(asRepresentative ? { as_representative: true } : {}),
+      ...(asScholastic ? { as_scholastic_director: true } : {}),
     },
   })
 

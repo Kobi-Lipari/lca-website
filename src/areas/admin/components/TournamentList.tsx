@@ -46,6 +46,7 @@ export function TournamentList({
   savingId,
   emptyHint,
   help,
+  scholasticOnly,
 }: {
   tournaments: ApiTournamentListItem[]
   /** The completed events, read on demand; without it, `tournaments` holds them too, as before. */
@@ -60,6 +61,8 @@ export function TournamentList({
   emptyHint?: string
   /** A line under the heading row (the Admin guide's note for the page), given by Admin. */
   help?: ReactNode
+  /** New events here are the Scholastic Director's: scholastic and free. */
+  scholasticOnly?: boolean
 }) {
   const [showCreate, setShowCreate] = useState(false)
   const [directorsFor, setDirectorsFor] = useState<ApiTournamentListItem | null>(null)
@@ -106,6 +109,7 @@ export function TournamentList({
         templates={pages ? [...tournaments, ...pages.rows] : tournaments}
         moreTemplates={pages ? { lines: pages.lines, load: pages.load } : undefined}
         clubs={clubs}
+        scholasticOnly={scholasticOnly}
         onCancel={() => setShowCreate(false)}
       />
     )

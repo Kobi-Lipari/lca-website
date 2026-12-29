@@ -42,7 +42,7 @@ import {
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { useAuth } from '@/contexts/auth-context'
-import { canAccessAdmin, canUseMailing, isViewOnlyAdmin, toolsHomeFor, WORKSPACE_ROLES } from '@/areas/admin/roles'
+import { canAccessAdmin, canUseMailing, isViewOnlyAdmin, toolsHomeFor, WORKSPACE_ROLES, holdsScholasticSeat } from '@/areas/admin/roles'
 import { ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { ManageEmailTab, ManageStandingsTab, buildReportCsv } from '@/areas/workspace'
@@ -100,7 +100,7 @@ function useManageEditor() {
   // can't see; if the app has a useAuth() hook exposing member.role, swap it in.
   const [myRole, setMyRole] = useState<string | null>(null)
   // Back links go to the admin panel for admins, the workspace for reps/directors.
-  const { role: authRole, member: authMember, directedTournamentIds } = useAuth()
+  const { role: authRole, member: authMember, directedTournamentIds, seats } = useAuth()
   // Someone directing an event with an ordinary member account works from the workspace.
   const backHref = authRole === 'member' ? '/workspace?tab=events' : toolsHomeFor(authRole, 'tournaments')
   // With regionEvents on, a person no tools page lets in (a regional
@@ -164,7 +164,8 @@ function useManageEditor() {
   // standingDirectors on not on an event they direct: the president works on
   // the events they create through their director row, and stays view-only
   // on every other event.
-  const viewOnly = useViewOnly() && !(FEATURES.standingDirectors && !!id && directedTournamentIds.includes(id))
+  // So does the Scholastic Director on the events they direct.
+  const viewOnly = useViewOnly() && !((FEATURES.standingDirectors || holdsScholasticSeat(seats ?? [])) && !!id && directedTournamentIds.includes(id))
   /** The round the engine will pair next in a section: one past the last paired. */
   const nextRoundFor = (section: string) =>
     games.filter((g) => g.section === section).reduce((max, g) => Math.max(max, g.round), 0) + 1

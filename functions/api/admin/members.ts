@@ -35,7 +35,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // Observers see the full admin view (they can't change any of it).
   const isAdmin = authResult.member.role === 'lca_admin' || isObserver(authResult.member)
 
-  // Only an LCA admin and the view-only roles reach here (requireMemberDirectory), and both read the whole row.
+  // An LCA admin and the view-only roles read the whole row. Today no one else passes requireMemberDirectory; a reader
+  // who is added to it gets these six columns alone. Hiding a column in the page is not hiding it, so role, club and the
+  // rest are left out of the answer.
   const columns = isAdmin
     ? 'm.*, c.name as club_name'
     : 'm.id, m.full_name, m.email, m.uscf_id, m.membership_status, m.membership_expiry'

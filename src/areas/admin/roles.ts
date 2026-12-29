@@ -93,6 +93,14 @@ export function holdsPresidentSeat(seats: ReadonlyArray<{ slug: string }>): bool
 }
 
 /**
+ * Whether the session's seats include the Scholastic Director seat: its holder creates and runs LCA scholastic events
+ * from the Workspace, free ones for now. The server reads the seat again at each request, so this only draws the page.
+ */
+export function holdsScholasticSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'scholastic-director')
+}
+
+/**
  * Whether the session's seats include the President seat or the Treasurer seat, by their slugs, as the server's guard for
  * the mail archive reads them (functions/utils/admin/mailArchiveSeats.ts): with an LCA admin, they are the people who may read
  * it, whatever their role. The server reads the seats again at each request, so this only draws the page and its links.

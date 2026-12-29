@@ -281,22 +281,28 @@ describe('Stripe addresses its receipt to the account holder', () => {
 })
 
 describe('the member directory is readable by tournament directors', () => {
-  // TDs verify membership at the registration desk, so they need the list —
-  // read-only, and without the columns that are none of their business.
+  // TDs verify membership at the registration desk: one person at a time, by name, and never the list.
   const ADMIN_ONLY = ['role', 'club_id', 'club_name', 'uscf_rating', 'created_at']
   const VISIBLE = ['id', 'full_name', 'email', 'uscf_id', 'membership_status', 'membership_expiry']
+  const FOUND = ['full_name', 'id', 'membership_expiry', 'membership_status', 'uscf_id']
 
-  it('gives a tournament director the list, narrowed', async () => {
+  /** The list is refused, and a name finds the person with their membership and no address. */
+  async function looksUpByName(role: 'tournament_director' | 'lca_auditor' | 'club_rep') {
     await seedMember({ fullName: 'Verified Player', uscfId: '11112222' })
-    const td = await seedMember({ role: 'tournament_director' })
-
-    const res = await invoke(membersGet, { as: td })
+    const reader = await seedMember({ role })
+    for (const query of ['', '?filter=all', '?q=verified', '?emails=verified.player@example.org']) {
+      expect((await invoke(membersGet, { as: reader, path: `/api/admin/members${query}` })).status, query).toBe(403)
+    }
+    const res = await invoke(membersGet, { as: reader, path: '/api/admin/members?find=verified' })
     expect(res.status).toBe(200)
-
     const { members } = await res.json<{ members: Record<string, unknown>[] }>()
     expect(members.length).toBeGreaterThan(0)
-    for (const key of VISIBLE) expect(Object.keys(members[0])).toContain(key)
+    for (const m of members) expect(Object.keys(m).sort()).toEqual(FOUND)
     for (const key of ADMIN_ONLY) expect(Object.keys(members[0])).not.toContain(key)
+  }
+
+  it('gives a tournament director a lookup by name, not the list', async () => {
+    await looksUpByName('tournament_director')
   })
 
   it('still gives an admin the whole row', async () => {
@@ -316,16 +322,8 @@ describe('the member directory is readable by tournament directors', () => {
     expect((await invoke(membersGet, { as: id })).status).toBe(403)
   })
 
-  it('gives an LCA auditor the same narrowed list', async () => {
-    // The role exists for this and nothing else.
-    await seedMember({ fullName: 'Verified Player', uscfId: '11112222' })
-    const auditor = await seedMember({ role: 'lca_auditor' })
-
-    const res = await invoke(membersGet, { as: auditor })
-    expect(res.status).toBe(200)
-    const { members } = await res.json<{ members: Record<string, unknown>[] }>()
-    for (const key of VISIBLE) expect(Object.keys(members[0])).toContain(key)
-    for (const key of ADMIN_ONLY) expect(Object.keys(members[0])).not.toContain(key)
+  it('gives an LCA auditor the same lookup by name, not the list', async () => {
+    await looksUpByName('lca_auditor')
   })
 
   it('does not let an auditor change anything either', async () => {
@@ -360,39 +358,8 @@ describe('the member directory is readable by tournament directors', () => {
     expect(row?.role).toBe('lca_auditor')
   })
 
-  it('gives a club rep the same narrowed list', async () => {
-    // Reps run their club's tournaments, so they check membership at the
-    // registration desk too. club_rep sits above lca_auditor, and raising a
-    // role must never take away what the lower role could do.
-    await seedMember({ fullName: 'Verified Player', uscfId: '11112222' })
-    const rep = await seedMember({ role: 'club_rep' })
-
-    const res = await invoke(membersGet, { as: rep })
-    expect(res.status).toBe(200)
-    const { members } = await res.json<{ members: Record<string, unknown>[] }>()
-    for (const key of VISIBLE) expect(Object.keys(members[0])).toContain(key)
-    for (const key of ADMIN_ONLY) expect(Object.keys(members[0])).not.toContain(key)
-  })
-
-  it('sends a club rep no address, whole or a page at a time, and finds no one by address', async () => {
-    await seedMember({ fullName: 'Verified Player', email: 'verified.player@example.org' })
-    const rep = await seedMember({ role: 'club_rep', email: 'the.rep@example.org' })
-    const director = await seedMember({ role: 'tournament_director' })
-    const ask = async (as: string, query: string) => {
-      const res = await invoke(membersGet, { as, path: `/api/admin/members${query}` })
-      expect(res.status, query).toBe(200)
-      return res.response.clone().text()
-    }
-    for (const query of ['', '?filter=all', '?q=verified', '?q=verified&match=name-email']) {
-      const body = await ask(rep, query)
-      expect(body, query).toContain('Verified Player')
-      expect(body, query).not.toContain('@')
-      // A director still reads addresses, to reach a player.
-      expect(await ask(director, query), query).toContain('verified.player@example.org')
-    }
-    for (const query of ['?q=verified.player%40', '?q=example.org', '?emails=verified.player@example.org']) {
-      expect((JSON.parse(await ask(rep, query)) as { members: unknown[] }).members, query).toEqual([])
-    }
+  it('gives a club rep the same lookup by name, not the list', async () => {
+    await looksUpByName('club_rep')
   })
 
   it('does not let a tournament director change anything', async () => {
