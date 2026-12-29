@@ -220,3 +220,31 @@ describe('the check-in list on the Registration tab', () => {
     for (const b of within(list()).getAllByRole('button')) expect((b as HTMLButtonElement).matches(':disabled')).toBe(true)
   })
 })
+
+describe('the full table on a phone', () => {
+  const box = () => document.getElementById('all-players')!
+
+  it('waits behind Show all players, which opens and shuts it', async () => {
+    await openRegistration(ROSTER)
+    const button = screen.getByRole('button', { name: 'Show all players' })
+    // jsdom lays nothing out: the button is for phones alone, and the table is hidden on phones alone.
+    expect(button.className).toContain('sm:hidden')
+    expect([...box().classList]).toContain('max-sm:hidden')
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.textContent).toBe('Hide all players')
+    expect([...box().classList]).not.toContain('max-sm:hidden')
+  })
+
+  it('is not tucked away with the list off, or for someone who may only look', async () => {
+    flags.checkInList = false
+    await openRegistration(ROSTER)
+    expect(screen.queryByRole('button', { name: 'Show all players' })).toBeNull()
+    expect([...box().classList]).not.toContain('max-sm:hidden')
+    cleanup()
+    flags.checkInList = true
+    await openRegistration(ROSTER, { role: 'lca_observer', directs: false })
+    expect(screen.queryByRole('button', { name: 'Show all players' })).toBeNull()
+    expect([...box().classList]).not.toContain('max-sm:hidden')
+  })
+})

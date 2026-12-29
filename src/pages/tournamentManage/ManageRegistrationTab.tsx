@@ -44,6 +44,10 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
   const cancelled = isCancelled(tournament.cancelled_at)
   // Said at the field, in place of the browser's own bubble, which opens under the sticky header.
   const [needsId, setNeedsId] = useState(false)
+  // On a phone the check-in list above already holds everyone still in the event, so the table waits behind a button.
+  // It is not tucked away with the list off, or for someone who may only look, whose buttons are all off.
+  const [showAll, setShowAll] = useState(false)
+  const tucked = FEATURES.checkInList && !viewOnly
   const goToWalkIn = () => {
     const field = document.getElementById('wi-uscf')
     field?.scrollIntoView({ block: 'center' })
@@ -221,7 +225,13 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
         {roster.length === 0 ? (
           <p className="mt-4 text-sm text-muted-foreground">No players registered yet.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+          {tucked && (
+            <Button type="button" variant="outline" className="mt-4 min-h-11 sm:hidden" aria-expanded={showAll} aria-controls="all-players" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? 'Hide all players' : 'Show all players'}
+            </Button>
+          )}
+          <div id="all-players" className={cn('mt-4 overflow-x-auto', tucked && !showAll && 'max-sm:hidden')}>
             <table className="w-full min-w-[840px] text-left text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
@@ -375,6 +385,7 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
