@@ -742,6 +742,37 @@ export async function requireMemberDirectory(
   return errorResponse('Forbidden', 403)
 }
 
+/**
+ * The member list: requireMemberDirectory, and the Secretary-Treasurer seat's holder whatever their role, with the
+ * second sign-in step. `seat` says the seat is what let them in. Without the step, a holder whose role reads the
+ * directory anyway is answered as that role, and anyone else is told what is missing.
+ */
+export async function requireMemberList(
+  request: Request,
+  env: Env,
+): Promise<(AuthedMember & { seat: boolean }) | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (authed instanceof Response) return authed
+  if (authed.member.role !== 'lca_admin' && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) {
+    if (hasSecondFactor(request)) return { ...authed, seat: true }
+    if (!DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return seatStepMissing(request)!
+  }
+  const listed = await requireMemberDirectory(request, env)
+  return listed instanceof Response ? listed : { ...listed, seat: false }
+}
+
+/** Downloading the member list: an LCA admin and the Secretary-Treasurer seat's holder, each with a second factor. */
+export async function requireMemberExport(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (authed instanceof Response) return authed
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (!(await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  return seatStepMissing(request) ?? authed
+}
+
 export async function requireClubRep(
   request: Request,
   env: Env,

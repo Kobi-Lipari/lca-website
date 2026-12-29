@@ -97,6 +97,7 @@ export const ALWAYS_BASE_PREFIXES: readonly string[] = [
   '/dashboard',
   '/account',
   '/board/inbox',
+  '/board/members',
 ]
 
 /** The path alone, in lower case, with no query, hash or trailing slash. */

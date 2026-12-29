@@ -1,6 +1,6 @@
 // functions/api/admin/members.ts
 import type { Env } from '../../types'
-import { isObserver, isResponse, requireMemberDirectory } from '../../utils/auth'
+import { isObserver, isResponse, requireMemberList } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { MEMBERS_PAGE_DEFAULT, adminMembersQuerySchema, type MembersFilter } from '../../../domain/contracts/members'
@@ -11,7 +11,7 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 const PAGE_KEYS = ['filter', 'q', 'limit', 'offset', 'match', 'emails'] as const
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMemberDirectory(context.request, context.env)
+  const authResult = await requireMemberList(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   // Observers see the full admin view (they can't change any of it).
@@ -22,7 +22,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // hiding it — anyone can open the network tab — so role, club and the rest
   // are left out of the response rather than out of the table.
   // A club's rep is sent no address, and no search of theirs looks at one: the key stays, empty.
-  const hideEmails = authResult.member.role === 'club_rep'
+  const hideEmails = authResult.member.role === 'club_rep' && !authResult.seat
   const columns = isAdmin
     ? 'm.*, c.name as club_name'
     : `m.id, m.full_name, ${hideEmails ? "'' AS email" : 'm.email'}, m.uscf_id, m.membership_status, m.membership_expiry`

@@ -191,6 +191,7 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/tournaments/:id',
       '/admin/tournaments/:id/announce',
       '/board/inbox',
+      '/board/members',
       '/dashboard',
       // The member's card and today's events, behind eventDayCard.
       '/dashboard/card',

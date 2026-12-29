@@ -32,6 +32,8 @@ export interface ToolsHolder {
   readonly sponsorSeat?: boolean
   /** Holds the President seat or the Media manager seat (holdsSitePhotosSeat): with an LCA admin, who may manage the site's photos. */
   readonly photosSeat?: boolean
+  /** Holds the Secretary - Treasurer seat (holdsSecretaryTreasurerSeat). */
+  readonly treasurerSeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -134,6 +136,11 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   // Site photos (sitePhotos): an LCA admin, and the holders of the President and Media manager seats whatever their role.
   if (features.sitePhotos && features.siteSettings && (role === 'lca_admin' || holder.photosSeat)) {
     rows.push({ id: 'site-photos', name: 'Site photos', line: 'Choose the photos the site shows at the top of its pages.', href: SITE_PHOTOS_HREF })
+  }
+
+  // The member list and its download: the Secretary - Treasurer, whatever their role. An LCA admin has them in Admin.
+  if (role !== 'lca_admin' && holder.treasurerSeat) {
+    rows.push({ id: 'member-list', name: 'Member list', line: 'Look up members and download the list.', href: '/board/members' })
   }
 
   // Not a role check: a current seat, as the navigation bar's Board inbox link reads it.

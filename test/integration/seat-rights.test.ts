@@ -14,6 +14,8 @@ import { onRequestGet as inboxList } from '../../functions/api/board/tickets'
 import {
   onRequestDelete as ticketDelete, onRequestGet as ticketGet, onRequestPatch as ticketPatch, onRequestPost as ticketPost,
 } from '../../functions/api/board/tickets/[id]'
+import { onRequestGet as membersGet } from '../../functions/api/admin/members'
+import { onRequestGet as exportGet } from '../../functions/api/admin/members/export'
 
 beforeEach(resetHarness)
 
@@ -156,5 +158,38 @@ describe('a regional representative names a director', () => {
     const other = await seedTournament({ clubId })
     expect((await find(rep, other, 'quillon')).status).toBe(403)
     expect((await find(await seedMember(), drafted, 'quillon')).status).toBe(403)
+  })
+})
+
+describe('the member list by seat', () => {
+  const list = (as: string, aal?: 'aal1') => invoke(membersGet as never, { as, aal })
+  const download = (as: string, aal?: 'aal1') => invoke(exportGet as never, { path: '/api/admin/members/export?type=full&children=1', as, aal })
+
+  it('the Secretary - Treasurer lists and downloads, with the second step, while the term lasts', async () => {
+    const who = await holder('secretary-treasurer')
+    const listed = await list(who)
+    expect(listed.status).toBe(200)
+    const { members } = await listed.json<{ members: Array<Record<string, unknown>> }>()
+    expect(members[0]).toHaveProperty('email')
+    expect(members[0]).not.toHaveProperty('role')
+    expect((await download(who)).status).toBe(200)
+    for (const call of [list, download]) {
+      const refused = await call(who, 'aal1')
+      expect(refused.status).toBe(403)
+      expect(await refused.json()).toMatchObject({ mfaRequired: true })
+    }
+    await endTerm(who)
+    expect((await list(who)).status).toBe(403)
+    expect((await download(who)).status).toBe(403)
+  })
+
+  it.each(['president', 'vice-president', 'scholastic-director', 'webmaster', 'media-manager', 'uscf-delegate'])('the %s seat does neither', async (slug) => {
+    const who = await holder(slug)
+    expect((await list(who)).status).toBe(403)
+    expect((await download(who)).status).toBe(403)
+  })
+
+  it.each(['lca_observer', 'lca_officer'])('a %s downloads nothing', async (role) => {
+    expect((await download(await seedMember({ role }))).status).toBe(403)
   })
 })

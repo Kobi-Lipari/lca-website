@@ -34,6 +34,7 @@ const AdminSponsorsPage = lazy(() => import('@/pages/AdminSponsorsPage').then(m 
 const AdminMailArchivePage = lazy(() => import('@/pages/AdminMailArchivePage').then(m => ({ default: m.AdminMailArchivePage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
+const BoardMembersPage = lazy(() => import('@/pages/BoardMembersPage').then(m => ({ default: m.BoardMembersPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
 const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
@@ -386,6 +387,8 @@ function App() {
               inbox" state for signed-in members who hold none.
             */}
             <Route path="/board/inbox" element={<ProtectedRoute><BoardInboxPage /></ProtectedRoute>} />
+            {/* The member list and its download, for the Secretary - Treasurer seat's holder whatever their role, or an LCA admin; the server decides. */}
+            <Route path="/board/members" element={<ProtectedRoute><BoardMembersPage /></ProtectedRoute>} />
             {/* ── Club reps, directors, auditors ── */}
             <Route path="/workspace" element={<RoleProtectedRoute roles={WORKSPACE_ROLES} allowDirectors><WorkspacePage /></RoleProtectedRoute>} />
             {/* My region, for a holder of an active regional seat whatever their role, or an LCA admin (WS09 step 11); with clubKeepers off it sends everyone to the dashboard. */}

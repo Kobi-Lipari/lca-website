@@ -275,6 +275,7 @@
     "unlinkEventScannedGame": "scanner",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",
+    "adminFindDirectorByName": "events",
     "uploadLetterPicture": "admin",
     "uploadMyBoardPhoto": "governance",
     "withdrawAnnounceRequest": "admin"
