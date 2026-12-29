@@ -15,7 +15,6 @@ import { MemberLookup } from '@/areas/membership/components/MemberLookup'
 import { GiveLine } from '@/areas/membership/components/GiveLine'
 import { TakesCareOfItself } from '@/areas/membership/components/TakesCareOfItself'
 import { TierCards } from '@/areas/membership/components/TierCards'
-import { FAMILY_MATH, PRICE_FOOTNOTE } from '@/areas/membership/components/tierCopy'
 import { WhatYouGet } from '@/areas/membership/components/WhatYouGet'
 import { WhatYourDuesDo } from '@/areas/membership/components/WhatYourDuesDo'
 import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
@@ -93,13 +92,7 @@ export function NewMembershipPage() {
           ) : (
             <TierCards signedIn={false} />
           )}
-          {(user || FEATURES.membershipChooser) && (
-            <>
-              <p className="mt-4 text-sm text-muted-foreground">{FAMILY_MATH}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{PRICE_FOOTNOTE}</p>
-            </>
-          )}
-          {/* Set apart from the chooser and its notes, so the two questions open on their own, well below the last membership. */}
+          {/* Set apart from the chooser, so the two questions open on their own, well below the last membership. */}
           <div className="mt-8">
             <HouseholdOptimizer />
           </div>

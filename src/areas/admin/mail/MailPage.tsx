@@ -84,9 +84,12 @@ function WriteTab({ sender }: { sender: MailSender }) {
           const Icon = CARD_ICONS[card.id]
           return (
             <li key={card.id} className="flex flex-col rounded-xl border bg-card p-5 shadow-sm">
-              <Icon className="size-6 text-ink" aria-hidden="true" />
-              <h3 className="mt-3 text-lg font-bold text-ink">{card.title}</h3>
-              <p className="mt-1 flex-1 text-[15px] text-ink">{card.line}</p>
+              {/* On a phone the mark sits beside its title, to save height; from 640 pixels it stands above it. */}
+              <div className="flex items-center gap-3 sm:block">
+                <Icon className="size-6 shrink-0 text-ink" aria-hidden="true" />
+                <h3 className="min-w-0 text-lg font-bold text-ink sm:mt-3">{card.title}</h3>
+              </div>
+              <p className="mt-2 flex-1 text-[15px] text-ink sm:mt-1">{card.line}</p>
               <Link
                 to={card.to}
                 className="mt-4 inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-brand-navy px-5 text-[15px] font-semibold text-white outline-none hover:bg-brand-navy/90 focus-visible:ring-3 focus-visible:ring-focus"

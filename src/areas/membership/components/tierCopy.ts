@@ -28,11 +28,3 @@ export const TIER_CARDS: readonly TierCardCopy[] = [
     tag: `Best value with ${FAMILY_COVERED_CHILDREN} children`,
   },
 ]
-
-/** The honest math under the cards, worked out from the price list. */
-export const FAMILY_MATH =
-  `With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. ` +
-  `With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. ` +
-  `With ${FAMILY_COVERED_CHILDREN} Family saves $${P.adult + FAMILY_COVERED_CHILDREN * P.scholastic - P.family}.`
-
-export const PRICE_FOOTNOTE = 'Prices are per year and are what you pay. There are no fees on top.'

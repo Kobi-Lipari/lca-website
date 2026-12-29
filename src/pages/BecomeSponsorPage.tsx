@@ -159,9 +159,12 @@ export function BecomeSponsorPage({ packageUrl }: { packageUrl?: string | null }
           <ul className="mt-5 grid list-none gap-4 p-0 sm:grid-cols-2">
             {SUPPORT.map(({ icon: Icon, title, words }) => (
               <li key={title} className={CARD}>
-                <Icon aria-hidden="true" className="size-6 text-ink" />
-                <h3 className="mt-3 text-lg font-bold text-ink">{title}</h3>
-                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">{words}</p>
+                {/* On a phone the mark sits beside its title, to save height; from 640 pixels it stands above it. */}
+                <div className="flex items-center gap-3 sm:block">
+                  <Icon aria-hidden="true" className="size-6 shrink-0 text-ink" />
+                  <h3 className="min-w-0 text-lg font-bold text-ink sm:mt-3">{title}</h3>
+                </div>
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground sm:mt-1.5">{words}</p>
               </li>
             ))}
           </ul>
