@@ -178,6 +178,8 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/mail-archive',
       '/admin/mail/newsletter',
       '/admin/mail/people',
+      // All payments and donations, read only.
+      '/admin/money',
       '/admin/newsletter',
       '/admin/newsletter',
       // The admin's Card payments to check page.

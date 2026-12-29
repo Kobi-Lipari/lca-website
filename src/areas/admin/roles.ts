@@ -102,6 +102,15 @@ export function holdsMailArchiveSeat(seats: ReadonlyArray<{ slug: string }>): bo
 }
 
 /**
+ * Whether the session's seats include the Secretary-Treasurer seat, as the server's guard for the Money page reads it
+ * (functions/utils/admin/moneySeat.ts): with an LCA admin, its holder may read the payment records, whatever their role.
+ * The server reads the seat again at each request, so this only draws the page and its link.
+ */
+export function holdsMoneySeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'secretary-treasurer')
+}
+
+/**
  * Whether the session's seats include the President seat or the Media manager seat, by their slugs, as the server's guard for
  * managing the sponsors reads them (requireSponsorManager in functions/utils/auth.ts): with an LCA admin, they are the people who
  * may manage the sponsors, whatever their role. The server reads the seats again at each request, so this only draws the page

@@ -64,11 +64,8 @@ const toRow = (r: Row): PaymentsAttentionResponse['unconfirmed'][number] => ({
   stripePaymentIntent: r.stripe_payment_intent,
 })
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdminView(context.request, context.env)
-  if (isResponse(authed)) return authed
-  const db = context.env.DB
-
+/** The three lists, for this page's answer and the Money page's (./money.ts). */
+export async function loadPaymentsAttention(db: D1Database): Promise<PaymentsAttentionResponse> {
   const started = 'COALESCE(p.checkout_at, p.created_at)'
   const unconfirmed = await db.prepare(
     `${select(started, 'p.reference_id')}
@@ -96,10 +93,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       ORDER BY since DESC, p.id LIMIT ${LIST_LIMIT}`,
   ).all<Row>()
 
-  const body: PaymentsAttentionResponse = {
+  return {
     unconfirmed: (unconfirmed.results ?? []).map(toRow),
     extraCharges: (extraCharges.results ?? []).map(toRow),
     paidAfterWithdrawal: (paidAfterWithdrawal.results ?? []).map(toRow),
   }
-  return jsonResponse(body, 200, { 'Cache-Control': 'private, no-store' })
+}
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const authed = await requireAdminView(context.request, context.env)
+  if (isResponse(authed)) return authed
+  return jsonResponse(await loadPaymentsAttention(context.env.DB), 200, { 'Cache-Control': 'private, no-store' })
 }

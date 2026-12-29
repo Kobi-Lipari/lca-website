@@ -32,6 +32,8 @@ export interface ToolsHolder {
   readonly sponsorSeat?: boolean
   /** Holds the President seat or the Media manager seat (holdsSitePhotosSeat): with an LCA admin, who may manage the site's photos. */
   readonly photosSeat?: boolean
+  /** Holds the Secretary-Treasurer seat (holdsMoneySeat): with an LCA admin, who may read the payment records. */
+  readonly moneySeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -60,6 +62,8 @@ export const MAIL_ARCHIVE_HREF = '/admin/mail-archive'
 
 /** The Sponsors row's address: the sponsors page. */
 export const SPONSORS_HREF = '/admin/sponsors'
+/** The Money row's address: the page. */
+export const MONEY_HREF = '/admin/money'
 /** The Site photos row's address: the page. */
 export const SITE_PHOTOS_HREF = '/admin/site-photos'
 
@@ -139,6 +143,11 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   // Not a role check: a current seat, as the navigation bar's Board inbox link reads it.
   if (holder.isBoardMember) {
     rows.push({ id: 'board-inbox', name: 'Board inbox', line: 'Messages sent to the board, and the answers.', href: '/board/inbox' })
+  }
+
+  // Money: an LCA admin, and the Secretary-Treasurer seat's holder whatever their role.
+  if (role === 'lca_admin' || holder.moneySeat) {
+    rows.push({ id: 'money', name: 'Money', line: 'Payments and donations, with totals and a download.', href: MONEY_HREF })
   }
 
   if (role === 'club_rep' && holder.clubId) {

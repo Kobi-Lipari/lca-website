@@ -165,7 +165,7 @@ describe('Your tools, with mailOnePage on', () => {
   it('draws one row per tool, each name a link with its line, for an LCA admin', async () => {
     localStorage.setItem(TOOLS_HELP_KEY, 'seen')
     drawSection(ADMIN)
-    expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
+    expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox', 'money'])
     const links = within(section()).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])
     expect(links.slice(0, 6)).toEqual([['Admin panel', '/admin'], ['Email', '/admin/mail'], ['Mail archive', '/admin/mail-archive'], ['Sponsors', '/admin/sponsors'], ['Site photos', '/admin/site-photos'], ['Board inbox', '/board/inbox']])
     expect(within(section()).getByText('Members, events, clubs and the site’s settings.')).toBeTruthy()
@@ -227,7 +227,7 @@ describe('Your tools, with mailOnePage on', () => {
       expect(within(section()).queryByText(/waiting/)).toBeNull()
       expect(within(section()).queryByRole('alert')).toBeNull()
       expect(section().textContent).not.toMatch(/Not found|Forbidden|Failed|error/i)
-      expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
+      expect(rowNames()).toEqual(['admin', 'email', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox', 'money'])
     },
   )
 
