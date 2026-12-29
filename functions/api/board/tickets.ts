@@ -25,7 +25,6 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     seatIds: access.seatIds,
     isAdmin: access.isAdmin,
     general: access.general,
-    needsSecondStep: access.needsSecondStep,
   })
 
   const url = new URL(ctx.request.url)

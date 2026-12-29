@@ -36,8 +36,6 @@ import {
   type ApiTicketMessage,
 } from '@/lib/api'
 import { ApiError } from '@/lib/http'
-import { SecondStepNotice } from '@/components/SecondStepNotice'
-import { needsSecondStep } from '@/areas/admin/secondStep'
 import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
 
@@ -69,7 +67,6 @@ export function BoardInboxPage() {
   const [tickets, setTickets] = useState<ApiBoardTicket[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [general, setGeneral] = useState(false)
-  const [needsStep, setNeedsStep] = useState(false)
   const [selected, setSelected] = useState<ApiBoardTicket | null>(null)
   const [messages, setMessages] = useState<ApiTicketMessage[]>([])
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
@@ -103,7 +100,6 @@ export function BoardInboxPage() {
     setTickets(data.tickets)
     setIsAdmin(!!data.isAdmin)
     setGeneral(!!data.general)
-    setNeedsStep(!!data.needsSecondStep)
   }
 
   useEffect(() => {
@@ -114,7 +110,6 @@ export function BoardInboxPage() {
         setTickets(data.tickets)
         setIsAdmin(!!data.isAdmin)
         setGeneral(!!data.general)
-        setNeedsStep(!!data.needsSecondStep)
         // Links in notification emails open the message directly.
         const linked = new URLSearchParams(window.location.search).get('ticket')
         const match = linked ? data.tickets.find((t) => t.id === linked) : undefined
@@ -123,8 +118,7 @@ export function BoardInboxPage() {
       .catch((err: unknown) => {
         if (cancelled) return
         // The server's own refusal is "no inbox"; anything else (no connection, a fault) is a list that did not load.
-        if (needsSecondStep(err)) setNeedsStep(true)
-        else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
         else setLoadFailed(true)
       })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -283,8 +277,6 @@ export function BoardInboxPage() {
             </div>
           </PinnedNote>
         )}
-
-        {needsStep && <SecondStepNotice what="see everything your seat opens" />}
 
         {isAdmin && vacantCount > 0 && (
           <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-lca-gold/50 bg-lca-gold/10 px-4 py-3">

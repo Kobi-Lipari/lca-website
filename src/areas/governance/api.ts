@@ -300,7 +300,6 @@ export async function getBoardTickets(status?: string): Promise<{
   seatIds: string[]
   isAdmin?: boolean
   general?: boolean
-  needsSecondStep?: boolean
 }> {
   const url = status
     ? `/api/board/tickets?status=${encodeURIComponent(status)}`

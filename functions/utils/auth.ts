@@ -325,14 +325,6 @@ export function hasSecondFactor(request: Request): boolean {
   return token !== null && readTokenAal(token) === 'aal2'
 }
 
-/** The 403, with mfaRequired, for a board seat's holder whose session lacks the second step a seat's right asks for. */
-export const SEAT_SECOND_FACTOR = 'Your board seat opens private information, so it needs a second sign-in step. Open Account security to set it up with your phone.'
-
-/** SEAT_SECOND_FACTOR's 403, or null when the session carries a second factor. Read only after the session has been verified. */
-export function seatStepMissing(request: Request): Response | null {
-  return hasSecondFactor(request) ? null : jsonResponse({ error: SEAT_SECOND_FACTOR, mfaRequired: true }, 403)
-}
-
 // ── LCA Observer and LCA Officer ─────────────────────────────────
 //
 // lca_observer sees everything an admin sees and can do a short list of
@@ -659,8 +651,9 @@ function mediaManagerAdmitted(request: Request, authed: AuthedMember): AuthedMem
 /**
  * Adding, editing and removing governance documents (bylaws, rules,
  * amendments, minutes, treasurer's reports): an LCA admin, and the holders of
- * the President and Secretary-Treasurer seats whatever their role, each with a
- * second factor. An LCA Observer or officer reads them like anyone else.
+ * the President and Secretary-Treasurer seats whatever their role. Only the
+ * admin is asked for a second factor. An LCA Observer or officer reads them
+ * like anyone else.
  */
 export async function requireGovernanceEditor(
   request: Request,
@@ -670,7 +663,7 @@ export async function requireGovernanceEditor(
   if (authed instanceof Response) return authed
   if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
   if (!(await holdsDocumentsSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  return seatStepMissing(request) ?? authed
+  return authed
 }
 
 /** Admin read access: admins (with 2FA) or observers. */
@@ -743,9 +736,8 @@ export async function requireMemberDirectory(
 }
 
 /**
- * The member list: requireMemberDirectory, and the Secretary-Treasurer seat's holder whatever their role, with the
- * second sign-in step. `seat` says the seat is what let them in. Without the step, a holder whose role reads the
- * directory anyway is answered as that role, and anyone else is told what is missing.
+ * The member list: requireMemberDirectory, and the Secretary-Treasurer seat's holder whatever their role. `seat` says
+ * the seat is what let them in. Only an LCA admin is asked for a second factor, by requireMemberDirectory.
  */
 export async function requireMemberList(
   request: Request,
@@ -754,14 +746,13 @@ export async function requireMemberList(
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
   if (authed.member.role !== 'lca_admin' && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) {
-    if (hasSecondFactor(request)) return { ...authed, seat: true }
-    if (!DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return seatStepMissing(request)!
+    return { ...authed, seat: true }
   }
   const listed = await requireMemberDirectory(request, env)
   return listed instanceof Response ? listed : { ...listed, seat: false }
 }
 
-/** Downloading the member list: an LCA admin and the Secretary-Treasurer seat's holder, each with a second factor. */
+/** Downloading the member list: an LCA admin, with a second factor, and the Secretary-Treasurer seat's holder. */
 export async function requireMemberExport(
   request: Request,
   env: Env,
@@ -770,7 +761,7 @@ export async function requireMemberExport(
   if (authed instanceof Response) return authed
   if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
   if (!(await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  return seatStepMissing(request) ?? authed
+  return authed
 }
 
 export async function requireClubRep(
@@ -847,8 +838,6 @@ export interface SeatAccess extends AuthedMember {
   general: boolean
   /** Whether they may answer it: everyone who reads it but a role that only reads. */
   replyGeneral: boolean
-  /** They hold a right that opens more than this session shows, for want of the second sign-in step. */
-  needsSecondStep: boolean
 }
 
 /**
@@ -880,23 +869,18 @@ export async function requireSeatAccess(
 
   if (authed.member.role === 'lca_admin') {
     const all = await everySeat()
-    return { ...authed, isAdmin: true, isObserver: false, seatIds: all, replySeatIds: all, replyGeneral: true, deleteSeatIds: all, general: true, needsSecondStep: false }
+    return { ...authed, isAdmin: true, isObserver: false, seatIds: all, replySeatIds: all, replyGeneral: true, deleteSeatIds: all, general: true }
   }
 
   const own = await getActiveSeatIds(env.DB, authed.member.id)
   const president = own.length > 0 && (await holdsPresidentSeat(env.DB, authed.member.id))
   const treasurer = own.length > 0 && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))
   const observer = isObserver(authed.member)
-  const stepped = hasSecondFactor(request)
-  const needsSecondStep = !stepped && (president || treasurer || observer)
 
-  const readsAll = stepped && (president || observer)
-  const seatIds = readsAll ? await everySeat() : own
-  const general = stepped && (president || treasurer || observer)
+  const seatIds = president || observer ? await everySeat() : own
+  const general = president || treasurer || observer
 
-  if (seatIds.length === 0 && !general) {
-    return needsSecondStep ? seatStepMissing(request)! : errorResponse('Forbidden', 403)
-  }
+  if (seatIds.length === 0 && !general) return errorResponse('Forbidden', 403)
 
   if (seatRef) {
     const seat = await env.DB.prepare(
@@ -916,11 +900,10 @@ export async function requireSeatAccess(
     isAdmin: false,
     isObserver: observer,
     seatIds,
-    replySeatIds: stepped && president ? seatIds : own,
-    replyGeneral: stepped && (president || treasurer),
+    replySeatIds: president ? seatIds : own,
+    replyGeneral: president || treasurer,
     deleteSeatIds: own,
     general,
-    needsSecondStep,
   }
 }
 

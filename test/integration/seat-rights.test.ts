@@ -1,7 +1,7 @@
 // test/integration/seat-rights.test.ts
 //
-// What a board seat opens for a plain member account: the right starts and ends with the term, and every right over
-// private information asks for the second sign-in step.
+// What a board seat opens for a plain member account: the right starts and ends with the term, and none of these
+// rights asks for the second sign-in step, which is asked of LCA admins.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke, resetHarness } from './harness'
@@ -45,11 +45,9 @@ describe('board documents', () => {
     expect((await invoke(docDelete as never, { method: 'DELETE', as: who, params: { id: document.id } })).status).toBe(200)
   })
 
-  it('asks a seat holder for the second step, and ends with the term', async () => {
+  it('asks a seat holder for no second step, and ends with the term', async () => {
     const who = await holder('secretary-treasurer')
-    const refused = await addDocument(who, 'aal1')
-    expect(refused.status).toBe(403)
-    expect(await refused.json()).toMatchObject({ mfaRequired: true })
+    expect((await addDocument(who, 'aal1')).status).toBe(201)
     await endTerm(who)
     expect((await addDocument(who)).status).toBe(403)
   })
@@ -69,7 +67,7 @@ async function ticket(slug: string | null): Promise<string> {
 
 const inbox = async (as: string, aal?: 'aal1') => {
   const res = await invoke(inboxList as never, { as, aal })
-  return { status: res.status, body: await res.json<{ tickets: Array<{ id: string; can_reply: boolean; can_delete: boolean }>; needsSecondStep: boolean }>() }
+  return { status: res.status, body: await res.json<{ tickets: Array<{ id: string; can_reply: boolean; can_delete: boolean }> }>() }
 }
 const openOne = (as: string, id: string, aal?: 'aal1') => invoke(ticketGet as never, { as, aal, params: { id } })
 const reply = (as: string, id: string) => invoke(ticketPost as never, { method: 'POST', as, params: { id }, body: { body: 'Thank you.' } })
@@ -109,26 +107,20 @@ describe('the board inbox by seat', () => {
     expect((await openOne(officer, theirs)).status).toBe(403)
   })
 
-  it('without the second step keeps only the own inbox, and says what is missing', async () => {
+  it('asks the President for no second step', async () => {
     await holder('vice-president')
     const president = await holder('president')
-    const own = await ticket('president')
     const theirs = await ticket('vice-president')
     const general = await ticket(null)
-    const listed = await inbox(president, 'aal1')
-    expect(listed.status).toBe(200)
-    expect(listed.body.needsSecondStep).toBe(true)
-    expect(listed.body.tickets.map((t) => t.id)).toEqual([own])
-    expect((await openOne(president, theirs, 'aal1')).status).toBe(403)
-    expect((await openOne(president, general, 'aal1')).status).toBe(403)
+    expect((await inbox(president, 'aal1')).body.tickets.map((t) => t.id).sort()).toEqual([theirs, general].sort())
+    expect((await openOne(president, theirs, 'aal1')).status).toBe(200)
   })
 
-  it.each(['vice-president', 'scholastic-director', 'webmaster', 'uscf-delegate'])('the %s seat has its own inbox alone, on a password', async (slug) => {
+  it.each(['vice-president', 'scholastic-director', 'webmaster', 'uscf-delegate'])('the %s seat has its own inbox alone', async (slug) => {
     const who = await holder(slug)
     const own = await ticket(slug)
     const general = await ticket(null)
     const listed = await inbox(who, 'aal1')
-    expect(listed.body.needsSecondStep).toBe(false)
     expect(listed.body.tickets.map((t) => t.id)).toEqual([own])
     expect((await openOne(who, general)).status).toBe(403)
   })
@@ -165,19 +157,14 @@ describe('the member list by seat', () => {
   const list = (as: string, aal?: 'aal1') => invoke(membersGet as never, { as, aal })
   const download = (as: string, aal?: 'aal1') => invoke(exportGet as never, { path: '/api/admin/members/export?type=full&children=1', as, aal })
 
-  it('the Secretary - Treasurer lists and downloads, with the second step, while the term lasts', async () => {
+  it('the Secretary - Treasurer lists and downloads, on a password, while the term lasts', async () => {
     const who = await holder('secretary-treasurer')
-    const listed = await list(who)
+    const listed = await list(who, 'aal1')
     expect(listed.status).toBe(200)
     const { members } = await listed.json<{ members: Array<Record<string, unknown>> }>()
     expect(members[0]).toHaveProperty('email')
     expect(members[0]).not.toHaveProperty('role')
-    expect((await download(who)).status).toBe(200)
-    for (const call of [list, download]) {
-      const refused = await call(who, 'aal1')
-      expect(refused.status).toBe(403)
-      expect(await refused.json()).toMatchObject({ mfaRequired: true })
-    }
+    expect((await download(who, 'aal1')).status).toBe(200)
     await endTerm(who)
     expect((await list(who)).status).toBe(403)
     expect((await download(who)).status).toBe(403)

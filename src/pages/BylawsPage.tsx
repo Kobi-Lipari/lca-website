@@ -4,7 +4,6 @@ import { GovernanceSections, type GovernanceSection } from '@/areas/governance/c
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
 import { BylawsReader } from '@/areas/governance/components/BylawsReader'
 import { ThickThinRule } from '@/components/ThickThinRule'
-import { SecondStepNotice } from '@/components/SecondStepNotice'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -44,7 +43,6 @@ export function BylawsPage() {
       subtitle="The LCA constitution, amendments, and tournament rules"
       updated={updatedLine(FEATURES.newAbout, stamp)}
     >
-      {isAdmin && <SecondStepNotice what="change these documents" />}
       {FEATURES.newAbout ? (
         <BylawsReader isAdmin={isAdmin} />
       ) : (
