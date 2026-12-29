@@ -145,6 +145,7 @@
     "TournamentGameChoice": "scanner",
     "addClubPhoto": "clubs",
     "addFollow": "live",
+    "addRegionClub": "clubs",
     "adminCheckPaymentsWithStripe": "registration",
     "adminClearNotDelivered": "admin",
     "adminConfirmResult": "live",

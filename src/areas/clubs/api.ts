@@ -12,6 +12,7 @@
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiAdminMember } from '@/areas/membership/api'
 import type { AdminClubResponse, ClubConfirmResponse, ClubPlace, UpdateClubRequest, WorkspaceRegionResponse } from '@domain/contracts'
+import type { RegionAddClubRequest, RegionAddClubResponse } from '@domain/contracts'
 import type {
   ClubContactRequest, ClubContactResponse, ClubLinkConfirmResponse, ClubLinkResponse, ClubPageResponse, ClubReplyRequest, ClubReplyResponse, ClubReplySentResponse, MonthlyCheckResponse, ReportClockResponse,
   ClubReportActionRequest, ClubReportActionResponse, ClubSuggestionRequest, ClubSuggestionResponse, OpenSuggestion,
@@ -368,6 +369,20 @@ export async function getWorkspaceRegion(): Promise<WorkspaceRegionResponse> {
     headers: await authHeaders(),
   })
   return handleResponse<WorkspaceRegionResponse>(response)
+}
+
+/**
+ * A regional representative adds a club in one of their seat's regions, POST
+ * /api/workspace/region. A club that looks like one already listed is
+ * refused with an ApiError of status 409 whose body carries `similar`.
+ */
+export async function addRegionClub(body: RegionAddClubRequest): Promise<RegionAddClubResponse['club']> {
+  const response = await fetch('/api/workspace/region', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return (await handleResponse<RegionAddClubResponse>(response)).club
 }
 
 /**

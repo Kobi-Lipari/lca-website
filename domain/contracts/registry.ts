@@ -82,6 +82,8 @@ import {
   updateClubRequestSchema,
   updateClubResponseSchema,
   workspaceRegionResponseSchema,
+  regionAddClubRequestSchema,
+  regionAddClubResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
 import {
@@ -754,6 +756,7 @@ export const contracts = {
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },
+    POST: { request: regionAddClubRequestSchema, response: regionAddClubResponseSchema },
   },
   // The scanner (WS15). POST scan/jobs takes a form, not JSON: its fields beside the photos are checked by
   // scanJobFormSchema. The photo address, games/[id]/photos/[page], answers with the image and is on the coverage

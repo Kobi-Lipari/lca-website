@@ -23,6 +23,9 @@
 // regions name who else keeps them: the name and seat title of each other
 // holder of an active seat, never an address.
 //
+// POST adds a club in a region of the person's own seats
+// (functions/utils/clubs/regionAdd.ts).
+//
 // Nothing here answers a roster, an officer, a member's or a club's email.
 // A person admitted to a club by the region alone (admittedByRegionAlone in
 // functions/utils/clubs/memberView.ts) is counted only the club's visible
@@ -63,6 +66,7 @@ import { admittedByRegionAlone } from '../../utils/clubs/memberView'
 import { openSuggestionsOf } from '../../utils/clubs/suggestions'
 import { openClubRequests } from '../../utils/clubs/clubRequests'
 import { openRepRequests } from '../../utils/clubs/repRequests'
+import { addRegionClub } from '../../utils/clubs/regionAdd'
 import { checkCounts, checkWords, needsCheck, sortRegionCards } from '../../../domain/clubs/regionCards'
 import { nextCheckWords } from '../../../domain/clubs/monthlyCheck'
 import type { RegionClub, WorkspaceRegionResponse } from '../../../domain/contracts/clubs'
@@ -264,4 +268,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // People's names and addresses are in either: no cache keeps it.
   if (requests.length > 0 || repRequests.length > 0) return jsonResponse(answer, 200, { 'Cache-Control': 'no-store' })
   return jsonResponse(answer)
+}
+
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  if (!CLUB_KEEPERS_ON) return errorResponse(REGION_CLOSED, 403)
+  return addRegionClub(context, REGION_FOR_SEATS)
 }

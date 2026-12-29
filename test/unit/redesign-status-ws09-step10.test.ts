@@ -272,7 +272,7 @@ describe('REDESIGN_STATUS.md, WS09 step 10: the parts', () => {
     ]) expect(does, piece).toContain(piece)
     expect(read('.github/workflows/deploy-worker.yml')).toContain('      - \'domain/**\'')
     expect(Object.keys(contracts)).toEqual(expect.arrayContaining(['workspace/region', 'admin/clubs/[id]/confirm']))
-    expect(Object.keys(contracts['workspace/region'])).toEqual(['GET'])
+    expect(Object.keys(contracts['workspace/region'])).toEqual(['GET', 'POST']) // POST, a representative's Add a club, came after.
     expect(Object.keys(contracts['admin/clubs/[id]/confirm'])).toEqual(['POST'])
     expect(read('test/unit/contracts-pending.ts')).not.toMatch(/workspace\/region|admin\/clubs\/\[id\]\/confirm/)
     if (latestStep !== 10) return
