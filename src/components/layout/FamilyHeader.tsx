@@ -59,7 +59,8 @@ const NO_BAR: RefObject<HTMLElement | null> = { current: null }
  * at 320 the lockup, centered, ran 28 pixels under Search and under Join, and cut the name's last word. The middle column is a container, and
  * the mark and the name are sized by its width (cqw), never past their full size: with the room there is (176 pixels at 320 and 220 at 390)
  * the lockup fills about nine tenths of it, and with Menu beside Join, where no tab bar holds it, it shrinks with the room instead of running
- * under either. Below 375 the bar's padding and gaps and Join are a little smaller as well.
+ * under either. Below 375 the bar's padding and gaps and Join are a little smaller as well. The lockup's link fills the middle column and
+ * spreads the mark and the name evenly in it: its own gap is the row's, so the space before the mark, after it and after the name match.
  */
 const PHONE_BRAND_GAP = 'gap-1.5 min-[375px]:gap-2'
 const PHONE_TALL_MARK = 'size-[clamp(20px,16cqw,36px)]'
@@ -204,7 +205,7 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
       to="/"
       aria-label={HOME_NAME}
       data-slot="family-brand"
-      className={cn('flex min-h-11 min-w-0 flex-none items-center', tall && form !== 'phone' ? 'gap-3.5' : form === 'phone' ? PHONE_BRAND_GAP : 'gap-2.5')}
+      className={cn('flex min-h-11 min-w-0 items-center', form === 'phone' ? cn('flex-1 justify-evenly', PHONE_BRAND_GAP) : cn('flex-none', tall ? 'gap-3.5' : 'gap-2.5'))}
     >
       {/* The rook takes the cream of the span around it, as LcaMark is never given a colour of its own. */}
       <span className={cn('flex flex-none text-lca-cream', form === 'phone' ? (tall ? PHONE_TALL_MARK : PHONE_BAR_MARK) : tall ? (form === 'tablet' ? 'size-9' : 'size-11') : 'size-[30px]')}>
