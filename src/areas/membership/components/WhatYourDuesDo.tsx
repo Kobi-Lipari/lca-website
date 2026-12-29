@@ -21,7 +21,7 @@ export const DUES_FUND_LINE =
 export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | null }) {
   return (
     <section aria-labelledby="dues-do" className="bg-muted/30">
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mx-auto max-w-6xl px-6 pb-10 pt-6 sm:pt-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Where the money goes</p>
         <h2 id="dues-do" className="mt-1 text-2xl font-bold text-ink">What your dues do</h2>
         <p className="mt-2 max-w-3xl text-muted-foreground">
@@ -31,11 +31,14 @@ export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | nul
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STORIES.map((story) => (
             <li key={story.title} className="rounded-xl border bg-card p-5">
-              <div className="flex size-12 items-center justify-center rounded-lg bg-muted">
-                <story.icon className="size-6 text-ink" aria-hidden />
+              {/* On a phone the mark sits beside its title, to save height; from 640 pixels it stands above it. */}
+              <div className="flex items-center gap-3 sm:block">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted sm:size-12">
+                  <story.icon className="size-6 text-ink" aria-hidden />
+                </div>
+                <h3 className="min-w-0 font-semibold text-ink sm:mt-3">{story.title}</h3>
               </div>
-              <h3 className="mt-3 font-semibold text-ink">{story.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{story.body}</p>
+              <p className="mt-2 text-sm text-muted-foreground sm:mt-1">{story.body}</p>
             </li>
           ))}
         </ul>

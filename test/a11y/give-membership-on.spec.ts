@@ -74,7 +74,6 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(join).toHaveAttribute('href', `/join?tier=${tier.id}&step=about`)
         }
         expect(await goldButtons(page), `${at}: still one gold button`).toHaveLength(1)
-        await expect(page.getByText('Prices are per year and are what you pay. There are no fees on top.'), at).toBeVisible()
         expect(await sideways(page), `${at}: sideways scroll`).toBe(false)
         expect(await smallTargets(page), `${at}: targets under 44 pixels`).toEqual([])
       }

@@ -73,10 +73,8 @@ describe('new membership page', () => {
     }
     expect((screen.getByRole('radio', { name: /Adult/ }) as HTMLInputElement).checked).toBe(true)
     expect(document.querySelectorAll('input[name="membership-tier"]')).toHaveLength(4)
-    expect(
-      screen.getByText(`With 1 child, Adult + Scholastic ($${P.adult + P.scholastic}) costs less. With 2 it is a tie ($${P.adult + 2 * P.scholastic}), and Family is one membership for everyone. With 3 Family saves $${P.adult + 3 * P.scholastic - P.family}.`),
-    ).toBeTruthy()
-    expect(screen.getByText('Prices are per year and are what you pay. There are no fees on top.')).toBeTruthy()
+    // No price notes under the cards: the question further down answers the one about fees.
+    expect(document.body.textContent).not.toMatch(/it is a tie|Prices are per year/)
   })
 
   it('has one button that names the choice and its price and follows it into the first question of the join form, with a Renew link beside it', async () => {

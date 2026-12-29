@@ -11,7 +11,7 @@ import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { HouseholdLabel } from './HouseholdLabel'
 import { HOUSEHOLD_CARD } from './householdLook'
-import { FAMILY_MATH, PRICE_FOOTNOTE, TIER_CARDS } from './tierCopy'
+import { TIER_CARDS } from './tierCopy'
 
 export function TierCards({ signedIn }: { signedIn: boolean }) {
   return (
@@ -63,8 +63,6 @@ export function TierCards({ signedIn }: { signedIn: boolean }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm text-muted-foreground">{FAMILY_MATH}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{PRICE_FOOTNOTE}</p>
     </div>
   )
 }

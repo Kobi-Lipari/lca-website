@@ -34,7 +34,7 @@ export function MemberLookup() {
   }
 
   return (
-    <section id="am-i-a-member" aria-labelledby="am-i-a-member-heading" className="mx-auto max-w-3xl scroll-mt-20 px-6 py-10">
+    <section id="am-i-a-member" aria-labelledby="am-i-a-member-heading" className="mx-auto max-w-3xl scroll-mt-20 px-6 pt-10">
       <h2 id="am-i-a-member-heading" className="text-2xl font-bold text-ink">Am I a member?</h2>
       <p className="mt-2 text-muted-foreground">
         Type your email address. We will email you the answer: your first name, your membership, whether it is active
@@ -58,7 +58,7 @@ export function MemberLookup() {
           {busy ? 'Sending…' : 'Email me the answer'}
         </Button>
       </form>
-      {/* Always in the layout, so the answer moves nothing. */}
+      {/* Always in the layout, so the answer moves nothing. Its height is also the section's space below the button. */}
       <p role="status" aria-live="polite" className={cn('mt-3 min-h-11 text-sm', problem ? 'text-destructive' : 'text-ink')}>
         {problem ?? answer ?? ''}
       </p>
