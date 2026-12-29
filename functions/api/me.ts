@@ -11,6 +11,7 @@ import {
   upsertMemberFromAuth,
 } from '../utils/admin/members'
 import { signupsPausedResponse } from '../utils/pauses'
+import { tooManyIdSaves } from '../utils/busy'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
@@ -188,8 +189,12 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // An ID another account holds is refused, in plain words, before anything is written. Saving the ID already on
   // the account again is left alone.
   const uscfId = body.uscfId === '' ? null : body.uscfId?.trim() ?? body.uscfId
-  if (uscfId && uscfId !== ((before ?? made)?.uscf_id ?? null) && await uscfIdTaken(context.env.DB, uscfId, authResult.id)) {
-    return errorResponse('That US Chess ID already belongs to another LCA account. Contact us if it should be moved to yours.', 409)
+  if (uscfId && uscfId !== ((before ?? made)?.uscf_id ?? null)) {
+    const busy = await tooManyIdSaves(context.env, context.request, authResult.id)
+    if (busy) return busy
+    if (await uscfIdTaken(context.env.DB, uscfId, authResult.id)) {
+      return errorResponse('That US Chess ID already belongs to another LCA account. Contact us if it should be moved to yours.', 409)
+    }
   }
 
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {

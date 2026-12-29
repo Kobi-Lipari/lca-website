@@ -1,5 +1,5 @@
 // functions/api/support.ts
-import { MESSAGE_FIELDS_WORDS, messageFields } from '../utils/formLimits'
+import { MESSAGE_EMAIL_WORDS, MESSAGE_FIELDS_WORDS, isOneAddress, messageFields } from '../utils/formLimits'
 import type { Env } from '../types'
 import { isResponse, optionalAuthedMember, requireUser } from '../utils/auth'
 import {
@@ -43,6 +43,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   const fields = messageFields(body)
   if (!fields) return errorResponse(MESSAGE_FIELDS_WORDS, 400)
+  if (!isOneAddress(fields.email)) return errorResponse(MESSAGE_EMAIL_WORDS, 400)
   Object.assign(body, fields)
 
   // The spam check, when the site key is set: before a count is kept, a ticket opened or a mail sent.
