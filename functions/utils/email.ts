@@ -290,7 +290,10 @@ export function weekBeforeReminderEmail(data: {
 
 export function attendeeReminderEmail(data: {
   siteUrl: string
+  /** The player. */
   memberName: string
+  /** Who is written to when it is not the player: a child's parent. */
+  recipientName?: string | null
   tournament: EmailTournament
   section?: string | null
   daysUntil: number
@@ -306,13 +309,13 @@ export function attendeeReminderEmail(data: {
       siteUrl: data.siteUrl,
       heading: `See you ${data.daysUntil === 1 ? 'tomorrow' : 'soon'}`,
       preheader: `${t.name} is ${timeLabel}.`,
-      body: hi(data.memberName) +
+      body: hi(data.recipientName || data.memberName) +
         p(`A reminder that <strong>${escapeHtml(t.name)}</strong> is ${timeLabel}.`) +
         emailDetails([['Player', data.memberName], ['Section', data.section], ['Date', when], ['Where', where(t)]]) +
         p('Check the tournament page for the round schedule and any last-minute updates. Good luck!'),
       cta: { label: 'Tournament details', url: t.url },
     }),
-    text: `Hi ${firstName(data.memberName)},\n\nA reminder that ${t.name} is ${timeLabel} (${when}${where(t) ? `, ${where(t)}` : ''}).\n\nDetails: ${t.url}\n\nGood luck!\n— Louisiana Chess Association`,
+    text: `Hi ${firstName(data.recipientName || data.memberName)},\n\nA reminder that ${t.name} is ${timeLabel} (${when}${where(t) ? `, ${where(t)}` : ''}).\n\nPlayer: ${data.memberName}${data.section ? ` (${data.section})` : ''}\n\nDetails: ${t.url}\n\nGood luck!\n— Louisiana Chess Association`,
   }
 }
 

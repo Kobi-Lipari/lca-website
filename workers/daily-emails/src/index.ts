@@ -392,10 +392,11 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
     `SELECT r.member_id, r.tournament_id, r.section,
             t.name, t.date, t.end_date, t.location, t.venue,
             t.${daysCol} as days_before,
-            m.email, m.full_name
+            COALESCE(NULLIF(TRIM(g.email), ''), m.email) AS email, m.full_name, g.full_name AS guardian_name
      FROM registrations r
      JOIN tournaments t ON r.tournament_id = t.id
      JOIN members m ON r.member_id = m.id
+     LEFT JOIN members g ON g.id = m.guardian_id
      WHERE t.${enabledCol} = 1
        AND t.cancelled_at IS NULL
        AND r.withdrawn_at IS NULL
@@ -409,7 +410,7 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
            AND tar.reminder_number = ?
        )`,
   ).bind(todayStr, reminderNum).all<ReminderTournament & {
-    member_id: string; section: string; days_before: number; email: string; full_name: string
+    member_id: string; section: string; days_before: number; email: string; full_name: string; guardian_name: string | null
   }>()
 
   return attendees.results.map((row) => {
@@ -425,6 +426,7 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
       message: () => attendeeReminderEmail({
         siteUrl,
         memberName: row.full_name,
+        recipientName: row.guardian_name,
         section: row.section,
         daysUntil: row.days_before,
         tournament: eventOf(siteUrl, row),
