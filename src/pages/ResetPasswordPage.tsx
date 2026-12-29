@@ -19,6 +19,10 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE } from '@/lib/brand'
 import { FIELD_CLASS } from '@/components/forms/formErrorRules'
 import { cn } from '@/lib/utils'
+import { arrivedByRecovery, forgetRecovery, noteRecovery } from '@/lib/recovery'
+
+/** How long a signed-in visitor waits for the reset link's event before being told there was none. */
+const SIGNED_IN_WAIT_MS = 1500
 
 export function ResetPasswordPage() {
   usePageTitle('Reset password')
@@ -44,6 +48,9 @@ export function ResetPasswordPage() {
    * So: check for a session that already exists first, keep the listener for
    * the case where the event genuinely arrives later, and fail with a real
    * message rather than hanging.
+   *
+   * A session alone is not enough: the form is offered only to one that came
+   * from a reset link (src/lib/recovery.ts, noted as the event is raised).
    */
   useEffect(() => {
     let cancelled = false
@@ -60,7 +67,8 @@ export function ResetPasswordPage() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         if (cancelled) return
-        if (event === 'PASSWORD_RECOVERY' || session) {
+        if (event === 'PASSWORD_RECOVERY' && session) noteRecovery(session.user.id)
+        if (session && arrivedByRecovery(session.user.id)) {
           if (timer) clearTimeout(timer)
           setPhase('ready')
         }
@@ -80,20 +88,23 @@ export function ResetPasswordPage() {
 
       const { data: { session } } = await supabase.auth.getSession()
       if (cancelled) return
-      if (session) {
+      if (session && arrivedByRecovery(session.user.id)) {
         setPhase('ready')
         return
       }
 
-      // No session yet and no error: give the event a moment to arrive, then
-      // stop pretending something is still loading.
+      // No reset link seen yet and no error: give the event a moment to arrive,
+      // then stop pretending something is still loading.
       timer = setTimeout(() => {
         if (cancelled) return
         setLinkProblem(
-          "We couldn't verify that reset link. It may have expired or already been used.",
+          session
+            ? 'This page opens from a password reset link. You can change your password on My LCA, or ask for a reset link below.'
+            : "We couldn't verify that reset link. It may have expired or already been used.",
         )
-        setPhase('invalid')
-      }, 6000)
+        // A reset event that came in the meantime has already opened the form.
+        setPhase((now) => (now === 'ready' ? now : 'invalid'))
+      }, session ? SIGNED_IN_WAIT_MS : 6000)
     }
 
     establish()
@@ -129,6 +140,7 @@ export function ResetPasswordPage() {
       return
     }
 
+    forgetRecovery()
     navigate('/dashboard', { replace: true })
   }
 
