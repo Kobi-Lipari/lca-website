@@ -15,6 +15,7 @@ import { scanDay } from '../../../domain/scanner/scanDay'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { pauseRefusal } from '../../utils/pauses'
+import { tooBusy } from '../../utils/busy'
 
 interface CheckoutBody {
   tier?: string
@@ -110,6 +111,9 @@ async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0],
 /** The refusal for a parent who picks Scholastic for themselves. */
 export const SCHOLASTIC_NOT_FOR_PARENT = 'A Scholastic membership is for a student under 18. Choose Adult, Senior or Family for yourself; you can buy Scholastic for a child from their page.'
 
+/** Membership checkouts one account may start in an hour: room for a family and a few retries. */
+export const MEMBERSHIP_CHECKOUTS_AN_HOUR = 20
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -128,6 +132,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
   const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')
   if (paused) return paused
+
+  // Each press makes a checkout at Stripe, so one account has a cap on them.
+  const busy = await tooBusy(context.env, context.request, 'membership-checkout', MEMBERSHIP_CHECKOUTS_AN_HOUR, authed.member.id)
+  if (busy) return busy
 
   // Who the membership is for: the signed-in member, or a child of theirs.
   let child: Child | null = null
