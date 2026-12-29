@@ -411,16 +411,14 @@ function useManageEditor() {
     }
   }
 
+  /** The read after a save. The page stays drawn while it runs, so whoever saved keeps their place in a long form. */
   async function loadManage() {
     if (!id) return
-    setLoading(true)
     setError(null)
     try {
       applyManage(await adminGetTournamentManage(id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load tournament')
-    } finally {
-      setLoading(false)
     }
   }
 

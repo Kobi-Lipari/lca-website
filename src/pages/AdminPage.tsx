@@ -13,6 +13,7 @@
 // before a section is drawn, so nothing of another section is asked for.
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
+import { PinnedNote } from '@/components/PinnedNote'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -437,7 +438,7 @@ function ErrorNote({ error }: { error: string | null }) {
   if (!error) return null
   return (
     // An alert, so a change that did not save is heard, and not only seen above the table by someone looking there.
-    <p role="alert" className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+    <PinnedNote><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p></PinnedNote>
   )
 }
 
@@ -1074,8 +1075,8 @@ function ClubsSection() {
               <li key={club.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="size-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: club.color || '#c8a94a' }} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-ink">{club.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="break-words font-medium text-ink">{club.name}</p>
+                  <p className="break-words text-xs text-muted-foreground">
                     {club.city}{club.region ? ` · ${club.region}` : ''}{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
                   </p>
                 </div>

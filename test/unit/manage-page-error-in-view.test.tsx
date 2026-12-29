@@ -107,3 +107,19 @@ describe('the manage page\'s error line', () => {
     expect(scrolled).not.toHaveBeenCalled()
   })
 })
+
+describe('the manage page after a save that worked', () => {
+  it('stays drawn while it reads the event again, so whoever saved keeps their place', async () => {
+    api.adminUpdateTournament.mockResolvedValue({})
+    const save = await openDetails()
+    const name = screen.getByLabelText('Tournament name')
+    let answer: (value: unknown) => void = () => {}
+    api.adminGetTournamentManage.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    fireEvent.change(name, { target: { value: 'Example Club Open II' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(api.adminGetTournamentManage).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText('Loading tournament...')).toBeNull()
+    expect(screen.getByLabelText('Tournament name')).toBe(name)
+    answer(ANSWER)
+  })
+})

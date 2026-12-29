@@ -164,7 +164,7 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
           <div className="flex min-w-0 items-center gap-4">
             <ClubMark club={club} />
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-bold text-ink">{club.name}</h2>
+              <h2 className="break-words text-xl font-bold text-ink">{club.name}</h2>
               <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                 {club.city}, LA{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
               </p>

@@ -4,6 +4,7 @@
 // holders change; the governance board editor still owns the seat's role name
 // and sort order.
 
+import { PinnedNote } from '@/components/PinnedNote'
 import { useEffect, useRef, useState } from 'react'
 import { Building2, ChevronDown, History, RotateCcw, UserMinus, UserPlus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -418,9 +419,11 @@ export function BoardSeatsPanel() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
-        </div>
+        <PinnedNote>
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            {error}
+          </div>
+        </PinnedNote>
       )}
 
       <p role="status" className={status ? 'text-sm text-ink' : 'sr-only'}>{status}</p>

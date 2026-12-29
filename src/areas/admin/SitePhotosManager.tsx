@@ -8,6 +8,7 @@
 // Nothing changes on the site until Save. The server
 // checks every field again (functions/api/admin/site-photos.ts); the form runs the same rules first (cleanPhoto) so a mistake
 // is named beside the button.
+import { PinnedNote } from '@/components/PinnedNote'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -314,7 +315,7 @@ function SlotEditor({ slot, onSaved }: { slot: AdminSlot; onSaved: (slots: Admin
       </div>
       <p className="text-sm text-muted-foreground">{slot.where} {slot.decorative ? 'It is a picture behind words, so a screen reader skips it; the description is kept for admins.' : ''}</p>
 
-      {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p>}
+      {message && <PinnedNote><p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-ok' : 'text-sm text-destructive'}>{message.text}</p></PinnedNote>}
 
       <div>
         <p className="mb-2 text-sm font-semibold">Photos in this place</p>
