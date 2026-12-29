@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { MessageSquare, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, MessageSquare, RefreshCw, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,6 +16,7 @@ import {
 } from '@/lib/api'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
 import { PageHelp } from '@/areas/admin/components/PageHelp'
 import { isMailMessage } from '@domain/mail/helpReply'
@@ -62,6 +63,12 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
   // What came of marking a ticket answered with no email, kept with its ticket.
   const [marked, setMarked] = useState<{ ticketId: string; error: string | null } | null>(null)
   const [marking, setMarking] = useState(false)
+  // On a phone the ticket opens under the whole list, so it is brought into view.
+  const listBox = useRef<HTMLDivElement>(null)
+  const detailBox = useRef<HTMLDivElement>(null)
+  const subject = useRef<HTMLHeadingElement>(null)
+  const [opens, setOpens] = useState(0)
+  useOpenInView(selectedTicket?.ticket.id ?? null, opens, detailBox, subject)
 
   async function loadTickets() {
     setLoading(true)
@@ -108,6 +115,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
       ticket: data.ticket as AdminApiSupportTicket,
       messages: data.messages,
     })
+    setOpens((n) => n + 1)
     setReplyBody('')
     setOutcome(null)
   }
@@ -208,7 +216,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0">
+        <div ref={listBox} tabIndex={-1} className="min-w-0">
           <div className="flex gap-2 mb-4">
             <button
               type="button"
@@ -298,7 +306,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
           </div>
         </div>
 
-        <div className="min-w-0">
+        <div ref={detailBox} className="min-w-0 scroll-mt-20">
           {!selectedTicket && (
             <div className="rounded-lg border p-8 text-center text-muted-foreground h-full flex flex-col items-center justify-center">
               <MessageSquare className="size-10 mb-3 opacity-30" />
@@ -308,9 +316,17 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
 
           {selectedTicket && (
             <div className="rounded-lg border p-5">
+              <button
+                type="button"
+                onClick={() => showRow(listBox.current?.querySelector<HTMLElement>('button[aria-current="true"]') ?? listBox.current)}
+                className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-2 lg:hidden"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                Back to the list
+              </button>
               <div className="flex items-start justify-between gap-3 mb-4 pb-4 border-b">
                 <div className="min-w-0 break-words">
-                  <h3 className="font-semibold text-ink">
+                  <h3 ref={subject} tabIndex={-1} className="font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {selectedTicket.ticket.subject}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-0.5">
