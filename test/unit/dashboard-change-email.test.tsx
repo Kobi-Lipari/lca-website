@@ -13,8 +13,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
+const check = vi.hoisted(() => ({ passwordIsRight: vi.fn(async () => true) }))
+vi.mock('@/lib/checkPassword', () => check)
 const auth = vi.hoisted(() => ({
-  signInWithPassword: vi.fn(async () => ({ error: null as { message: string } | null })),
   updateUser: vi.fn(async () => ({ error: null as { message: string } | null })),
 }))
 vi.mock('@/lib/supabase', () => ({
@@ -35,7 +36,7 @@ let synced = 0
 beforeEach(() => {
   person = { ...BASE }
   synced = 0
-  auth.signInWithPassword.mockClear()
+  check.passwordIsRight.mockClear()
   auth.updateUser.mockClear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = url.split('?')[0]
@@ -83,7 +84,7 @@ describe('changing your own email on My LCA', () => {
     fireEvent.change(screen.getByLabelText('Confirm your password to change your email'), { target: { value: 'made-up-password' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText(/Check ava\.new@example\.org for a link/)
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ email: 'ava@example.org', password: 'made-up-password' })
+    expect(check.passwordIsRight).toHaveBeenCalledWith('ava@example.org', 'made-up-password')
     expect(auth.updateUser).toHaveBeenCalledWith(
       { email: 'ava.new@example.org' },
       { emailRedirectTo: `${window.location.origin}/dashboard?tab=profile` },

@@ -29,6 +29,7 @@ import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { NewsletterCard } from '@/areas/admin/newsletter/NewsletterCard'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { supabase } from '@/lib/supabase'
+import { passwordIsRight } from '@/lib/checkPassword'
 import { clearDraft, cn, readDraft, writeDraft } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -240,11 +241,7 @@ export function DashboardPage() {
     // The sign-in's own address first: the record can lag a change just confirmed.
     const accountEmail = user?.email || member?.email || ''
     if (!accountEmail) return false
-    const { error } = await supabase.auth.signInWithPassword({
-      email: accountEmail,
-      password,
-    })
-    return !error
+    return passwordIsRight(accountEmail, password)
   }
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
