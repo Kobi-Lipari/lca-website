@@ -32,6 +32,8 @@ vi.mock('@/lib/supabase', () => ({
 const { ForgotPasswordPage } = await import('@/pages/ForgotPasswordPage')
 const { ResetPasswordPage } = await import('@/pages/ResetPasswordPage')
 
+const { noteRecovery } = await import('@/lib/recovery')
+
 const ADDRESS = 'player-one@example.org'
 const tall = (el: HTMLElement) => /(^|\s)(h-11|min-h-11)(\s|$)/.test(el.className)
 
@@ -74,6 +76,25 @@ describe('Forgot password', () => {
 
 describe('Reset password', () => {
   const draw = () => render(<MemoryRouter><ResetPasswordPage /></MemoryRouter>)
+
+  // The page is reached through a reset link, unless a test says otherwise.
+  beforeEach(() => noteRecovery('fx-m-reset'))
+  afterEach(() => sessionStorage.clear())
+
+  it('offers no new password to a sign-in that did not come from a reset link', async () => {
+    sessionStorage.clear()
+    draw()
+    expect((await screen.findByRole('alert', {}, { timeout: 4000 })).textContent).toContain('opens from a password reset link')
+    expect(screen.queryByLabelText('New password')).toBeNull()
+  })
+
+  it('offers no new password on another account\'s reset link', async () => {
+    sessionStorage.clear()
+    noteRecovery('fx-m-other')
+    draw()
+    expect(await screen.findByRole('link', { name: 'Request a new link' }, { timeout: 4000 })).toBeTruthy()
+    expect(screen.queryByLabelText('New password')).toBeNull()
+  })
 
   it('names its fields and button in sentence case, each as tall as Log in\'s', async () => {
     draw()
