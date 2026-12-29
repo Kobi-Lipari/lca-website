@@ -445,7 +445,7 @@ export const MAIL_ARCHIVE_SECOND_FACTOR = 'Two-factor sign-in is required to rea
 
 /**
  * The people who may read the mail archive (the routes under /api/admin/mail-archive): an LCA admin, the holder of the
- * President seat and the holder of the Treasurer seat, whatever their roles, the seats read at each request, and each
+ * President seat and the holder of the Secretary-Treasurer seat, whatever their roles, the seats read at each request, and each
  * with a second factor for this session. The archive holds everything sent to the association's own addresses, so unlike
  * the mail guards above the seat holders are asked for the second step as an admin is. Anyone else, an observer or officer
  * without the seat included, gets 'Forbidden'; an admin reads no seat. Read only: no route behind this guard changes
@@ -506,13 +506,13 @@ export async function requireSitePhotosManager(
   return admin ? secondFactorMissing(request)! : jsonResponse({ error: SITE_PHOTOS_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
-/** The 403 the Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
+/** The 403 the Secretary-Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
 export const MAIL_ARCHIVE_EDIT_ONLY = 'Only an LCA admin or the President can change the forwarding addresses.'
 
 /**
  * The people who may change the mail archive's forwarding addresses (PUT and DELETE /api/admin/mail-archive/routes): an LCA
  * admin or the holder of the President seat, whatever their role, each with a second factor. Everything requireMailArchiveReader
- * says still holds first (the Treasurer seat's holder, who may read, gets MAIL_ARCHIVE_EDIT_ONLY; anyone else 'Forbidden').
+ * says still holds first (the Secretary-Treasurer seat's holder, who may read, gets MAIL_ARCHIVE_EDIT_ONLY; anyone else 'Forbidden').
  */
 export async function requireMailArchiveEditor(
   request: Request,
@@ -524,12 +524,12 @@ export async function requireMailArchiveEditor(
   return errorResponse(MAIL_ARCHIVE_EDIT_ONLY, 403)
 }
 
-/** The 403 the President seat's holder and the Treasurer seat's holder get from the route that removes a message, which only an LCA admin may use. */
+/** The 403 the President seat's holder and the Secretary-Treasurer seat's holder get from the route that removes a message, which only an LCA admin may use. */
 export const MAIL_ARCHIVE_REMOVE_ONLY = 'Only an LCA admin can remove a message from the mail archive.'
 
 /**
  * The only people who may remove a message from the mail archive (DELETE /api/admin/mail-archive/:id): an LCA admin, by role,
- * with the second sign-in step. Neither the President seat nor the Treasurer seat is enough. Everything
+ * with the second sign-in step. Neither the President seat nor the Secretary-Treasurer seat is enough. Everything
  * requireMailArchiveReader says still holds first (no sign-in is 401, a missing second step is its 403 with mfaRequired), so a
  * seat's holder who reads gets MAIL_ARCHIVE_REMOVE_ONLY here, and anyone else 'Forbidden'.
  */

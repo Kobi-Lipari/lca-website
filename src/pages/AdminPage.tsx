@@ -225,7 +225,7 @@ export function AdminPage() {
   // With adminHome on, Admin is the grouped sidebar with a home, Needs attention and Site; the media manager's and the
   // President seat's one-section Admin keeps today's frame.
   const homeMode = FEATURES.adminHome && !asMediaManager && !presidentOutside
-  // The mail archive is for an LCA admin and the holders of the President and Treasurer seats (the server's requireMailArchiveReader).
+  // The mail archive is for an LCA admin and the holders of the President and Secretary-Treasurer seats (the server's requireMailArchiveReader).
   const archiveRow = FEATURES.mailArchive && (role === 'lca_admin' || holdsMailArchiveSeat(seats))
   // Sponsors are for an LCA admin and the holders of the President and Media manager seats (the server's requireSponsorManager).
   const sponsorsRow = FEATURES.sponsors && (role === 'lca_admin' || holdsSponsorSeat(seats))

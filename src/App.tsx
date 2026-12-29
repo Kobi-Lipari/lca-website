@@ -420,7 +420,7 @@ function App() {
  <Route path="/admin/household-orders" element={<RoleProtectedRoute roles={['lca_admin']}><AdminHouseholdOrdersPage /></RoleProtectedRoute>} />
  <Route path="/admin/payments" element={<RoleProtectedRoute roles={['lca_admin']}><AdminPaymentsPage /></RoleProtectedRoute>} />
             {/* The mail archive (mailArchive): every message sent to an LCA address, read only. The route lets in an LCA admin and, by
-                allowMailArchive, the holders of the President and Treasurer seats; the server decides, with the second sign-in step.
+                allowMailArchive, the holders of the President and Secretary-Treasurer seats; the server decides, with the second sign-in step.
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
             {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by

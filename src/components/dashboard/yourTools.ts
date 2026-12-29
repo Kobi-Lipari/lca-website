@@ -26,7 +26,7 @@ export interface ToolsHolder {
   readonly isBoardMember: boolean
   /** Holds the President seat (holdsPresidentSeat). */
   readonly president: boolean
-  /** Holds the President seat or the Treasurer seat (holdsMailArchiveSeat): with an LCA admin, who may read the mail archive. */
+  /** Holds the President seat or the Secretary-Treasurer seat (holdsMailArchiveSeat): with an LCA admin, who may read the mail archive. */
   readonly archiveSeat: boolean
   /** Holds the President seat or the Media manager seat (holdsSponsorSeat): with an LCA admin, who may manage the sponsors. */
   readonly sponsorSeat?: boolean
@@ -121,7 +121,7 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
     rows.push({ id: 'email', name: 'Email', line: 'Write the newsletter, a letter to chosen people, or a tournament advertisement.', href: EMAIL_HREF })
   }
 
-  // The mail archive (mailArchive): an LCA admin, and the holders of the President and Treasurer seats whatever their role.
+  // The mail archive (mailArchive): an LCA admin, and the holders of the President and Secretary-Treasurer seats whatever their role.
   if (features.mailArchive && (role === 'lca_admin' || holder.archiveSeat)) {
     rows.push({ id: 'mail-archive', name: 'Mail archive', line: 'Read the mail sent to LCA addresses, kept for the years ahead.', href: MAIL_ARCHIVE_HREF })
   }

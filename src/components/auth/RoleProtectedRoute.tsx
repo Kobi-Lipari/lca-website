@@ -46,7 +46,7 @@ interface RoleProtectedRouteProps {
    */
   allowMediaManager?: boolean
   /**
-   * Also lets in the holder of the President seat or the Treasurer seat, whatever their role, as the mail archive's routes do
+   * Also lets in the holder of the President seat or the Secretary-Treasurer seat, whatever their role, as the mail archive's routes do
    * (mailArchive). The server reads the seat again at each request and decides.
    */
   allowMailArchive?: boolean

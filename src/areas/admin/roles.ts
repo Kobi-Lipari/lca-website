@@ -93,12 +93,12 @@ export function holdsPresidentSeat(seats: ReadonlyArray<{ slug: string }>): bool
 }
 
 /**
- * Whether the session's seats include the President seat or the Treasurer seat, by their slugs, as the server's guard for
+ * Whether the session's seats include the President seat or the Secretary-Treasurer seat, by their slugs, as the server's guard for
  * the mail archive reads them (functions/utils/admin/mailArchiveSeats.ts): with an LCA admin, they are the people who may read
  * it, whatever their role. The server reads the seats again at each request, so this only draws the page and its links.
  */
 export function holdsMailArchiveSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
-  return seats.some((s) => s.slug === 'president' || s.slug === 'treasurer')
+  return seats.some((s) => s.slug === 'president' || s.slug === 'secretary-treasurer' || s.slug === 'treasurer')
 }
 
 /**
