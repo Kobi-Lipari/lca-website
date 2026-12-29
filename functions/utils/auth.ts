@@ -14,7 +14,7 @@ import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsSitePhotoSeat } from './admin/sitePhotoSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
-import { holdsDocumentsSeat } from './admin/seatRights'
+import { holdsDocumentsSeat, holdsSecretaryTreasurerSeat } from './admin/seatRights'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
@@ -804,17 +804,32 @@ export async function getActiveSeatIds(
 
 export interface SeatAccess extends AuthedMember {
   isAdmin: boolean
-  /** Reads every seat like an admin, but may not delete. */
+  /** Reads every seat without holding it. */
   isObserver: boolean
-  /** Seat ids this caller may read. Admins get every active seat. */
+  /** Seat ids this caller may read. Admins get every active seat, as does the President. */
   seatIds: string[]
+  /** Seat ids this caller may reply and add notes on: their own, and every seat for an admin and the President. */
+  replySeatIds: string[]
+  /** Seat ids this caller may delete from: their own, and every seat for an admin. */
+  deleteSeatIds: string[]
+  /** Whether the general inbox (messages sent to no seat) is theirs to read and answer. */
+  general: boolean
+  /** Whether they may answer it: everyone who reads it but a role that only reads. */
+  replyGeneral: boolean
+  /** They hold a right that opens more than this session shows, for want of the second sign-in step. */
+  needsSecondStep: boolean
 }
 
 /**
- * Passes if the caller is an lca_admin (who can see every seat's tickets, so
- * they can chase board members who haven't answered), or currently holds the
- * seat. Access ends the moment the term does — `ended_at IS NULL` is the whole
- * revocation mechanism, so there is nothing separate to remember to turn off.
+ * Passes if the caller is an lca_admin (who sees every seat's messages and the
+ * general inbox), or currently holds a seat. Access ends the moment the term
+ * does: `ended_at IS NULL` is the whole revocation mechanism.
+ *
+ * A holder reads, answers and deletes their own seat's messages. The President
+ * also reads and answers every seat's, and the President and the
+ * Secretary-Treasurer the general inbox; neither deletes anything that is not
+ * their own seat's. Those rights ask for the second sign-in step, and without
+ * it the holder keeps their own inbox, so nobody is shut out of it.
  *
  * Called with a seatRef it gates one seat. Called without, it returns the
  * caller's readable seats for an inbox listing.
@@ -827,19 +842,30 @@ export async function requireSeatAccess(
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
 
-  // Admins and observers read every seat. Observers may reply and log notes
-  // but not delete; the delete handler checks isObserver.
   const step = adminStepMissing(request, authed.member)
   if (step) return step
-  if (authed.member.role === 'lca_admin' || isObserver(authed.member)) {
-    const { results } = await env.DB.prepare(
-      `SELECT id FROM board_members WHERE is_active = 1`,
-    ).all<{ id: string }>()
-    return { ...authed, isAdmin: true, isObserver: isObserver(authed.member), seatIds: (results ?? []).map((r) => r.id) }
+  const everySeat = async () =>
+    ((await env.DB.prepare(`SELECT id FROM board_members WHERE is_active = 1`).all<{ id: string }>()).results ?? []).map((r) => r.id)
+
+  if (authed.member.role === 'lca_admin') {
+    const all = await everySeat()
+    return { ...authed, isAdmin: true, isObserver: false, seatIds: all, replySeatIds: all, replyGeneral: true, deleteSeatIds: all, general: true, needsSecondStep: false }
   }
 
-  const seatIds = await getActiveSeatIds(env.DB, authed.member.id)
-  if (seatIds.length === 0) return errorResponse('Forbidden', 403)
+  const own = await getActiveSeatIds(env.DB, authed.member.id)
+  const president = own.length > 0 && (await holdsPresidentSeat(env.DB, authed.member.id))
+  const treasurer = own.length > 0 && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))
+  const observer = isObserver(authed.member)
+  const stepped = hasSecondFactor(request)
+  const needsSecondStep = !stepped && (president || treasurer || observer)
+
+  const readsAll = stepped && (president || observer)
+  const seatIds = readsAll ? await everySeat() : own
+  const general = stepped && (president || treasurer || observer)
+
+  if (seatIds.length === 0 && !general) {
+    return needsSecondStep ? seatStepMissing(request)! : errorResponse('Forbidden', 403)
+  }
 
   if (seatRef) {
     const seat = await env.DB.prepare(
@@ -854,7 +880,17 @@ export async function requireSeatAccess(
     }
   }
 
-  return { ...authed, isAdmin: false, isObserver: false, seatIds }
+  return {
+    ...authed,
+    isAdmin: false,
+    isObserver: observer,
+    seatIds,
+    replySeatIds: stepped && president ? seatIds : own,
+    replyGeneral: stepped && (president || treasurer),
+    deleteSeatIds: own,
+    general,
+    needsSecondStep,
+  }
 }
 
 export function isResponse(value: unknown): value is Response {

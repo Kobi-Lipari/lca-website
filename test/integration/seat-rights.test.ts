@@ -9,6 +9,10 @@ import { seedMember, seedSeat } from './factories'
 
 import { onRequestPost as docPost } from '../../functions/api/governance/documents'
 import { onRequestPut as docPut, onRequestDelete as docDelete } from '../../functions/api/governance/documents/[id]'
+import { onRequestGet as inboxList } from '../../functions/api/board/tickets'
+import {
+  onRequestDelete as ticketDelete, onRequestGet as ticketGet, onRequestPatch as ticketPatch, onRequestPost as ticketPost,
+} from '../../functions/api/board/tickets/[id]'
 
 beforeEach(resetHarness)
 
@@ -49,5 +53,80 @@ describe('board documents', () => {
 
   it.each(['vice-president', 'scholastic-director', 'webmaster', 'media-manager', 'uscf-delegate'])('the %s seat does not edit them', async (slug) => {
     expect((await addDocument(await holder(slug))).status).toBe(403)
+  })
+})
+
+/** A message filed with the seat, or with no seat (the general inbox). */
+async function ticket(slug: string | null): Promise<string> {
+  const id = `ticket-${crypto.randomUUID().slice(0, 8)}`
+  const seatId = slug ? (await env.DB.prepare('SELECT id FROM board_members WHERE slug = ?').bind(slug).first<{ id: string }>())!.id : null
+  await env.DB.prepare(`INSERT INTO support_tickets (id, name, email, subject, seat_id) VALUES (?, 'Writer', 'writer@sample.test.lca', 'Question', ?)`).bind(id, seatId).run()
+  return id
+}
+
+const inbox = async (as: string, aal?: 'aal1') => {
+  const res = await invoke(inboxList as never, { as, aal })
+  return { status: res.status, body: await res.json<{ tickets: Array<{ id: string; can_reply: boolean; can_delete: boolean }>; needsSecondStep: boolean }>() }
+}
+const openOne = (as: string, id: string, aal?: 'aal1') => invoke(ticketGet as never, { as, aal, params: { id } })
+const reply = (as: string, id: string) => invoke(ticketPost as never, { method: 'POST', as, params: { id }, body: { body: 'Thank you.' } })
+const resolve = (as: string, id: string) => invoke(ticketPatch as never, { method: 'PATCH', as, params: { id }, body: { status: 'resolved' } })
+const remove = (as: string, id: string) => invoke(ticketDelete as never, { method: 'DELETE', as, params: { id } })
+
+describe('the board inbox by seat', () => {
+  beforeEach(async () => { await env.DB.batch([env.DB.prepare('DELETE FROM support_messages'), env.DB.prepare('DELETE FROM support_tickets')]) })
+
+  it('the President reads and answers every seat and the general inbox, and deletes only their own', async () => {
+    const vice = await holder('vice-president')
+    const president = await holder('president')
+    const theirs = await ticket('vice-president')
+    const general = await ticket(null)
+    const own = await ticket('president')
+
+    const listed = await inbox(president)
+    expect(listed.body.tickets.map((t) => t.id).sort()).toEqual([theirs, general, own].sort())
+    expect(listed.body.tickets.find((t) => t.id === theirs)).toMatchObject({ can_reply: true, can_delete: false })
+    for (const id of [theirs, general]) {
+      expect((await reply(president, id)).status).toBe(201)
+      expect((await resolve(president, id)).status).toBe(200)
+      expect((await remove(president, id)).status).toBe(403)
+    }
+    expect((await remove(president, own)).status).toBe(200)
+    expect((await openOne(vice, theirs)).status).toBe(200)
+  })
+
+  it('the Secretary - Treasurer has their own seat and the general inbox, and no other seat', async () => {
+    await holder('vice-president')
+    const officer = await holder('secretary-treasurer')
+    const theirs = await ticket('vice-president')
+    const general = await ticket(null)
+    expect((await inbox(officer)).body.tickets.map((t) => t.id)).toEqual([general])
+    expect((await reply(officer, general)).status).toBe(201)
+    expect((await remove(officer, general)).status).toBe(403)
+    expect((await openOne(officer, theirs)).status).toBe(403)
+  })
+
+  it('without the second step keeps only the own inbox, and says what is missing', async () => {
+    await holder('vice-president')
+    const president = await holder('president')
+    const own = await ticket('president')
+    const theirs = await ticket('vice-president')
+    const general = await ticket(null)
+    const listed = await inbox(president, 'aal1')
+    expect(listed.status).toBe(200)
+    expect(listed.body.needsSecondStep).toBe(true)
+    expect(listed.body.tickets.map((t) => t.id)).toEqual([own])
+    expect((await openOne(president, theirs, 'aal1')).status).toBe(403)
+    expect((await openOne(president, general, 'aal1')).status).toBe(403)
+  })
+
+  it.each(['vice-president', 'scholastic-director', 'webmaster', 'uscf-delegate'])('the %s seat has its own inbox alone, on a password', async (slug) => {
+    const who = await holder(slug)
+    const own = await ticket(slug)
+    const general = await ticket(null)
+    const listed = await inbox(who, 'aal1')
+    expect(listed.body.needsSecondStep).toBe(false)
+    expect(listed.body.tickets.map((t) => t.id)).toEqual([own])
+    expect((await openOne(who, general)).status).toBe(403)
   })
 })
