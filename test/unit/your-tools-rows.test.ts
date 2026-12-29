@@ -129,9 +129,9 @@ describe('the Email row', () => {
       href: EMAIL_HREF,
     })
     expect(EMAIL_HREF).toBe('/admin/mail')
-    expect(names({ ...base, isBoardMember: true, president: true })).toEqual(['Email', 'Board inbox'])
-    expect(names({ ...base, role: 'lca_observer', isBoardMember: true, president: true })).toEqual(['Admin (view only)', 'Email', 'Board inbox'])
-    expect(names({ ...base, isBoardMember: true, mediaManager: true })).toEqual(['Email', 'Board inbox'])
+    expect(names({ ...base, isBoardMember: true, president: true })).toEqual(['Email', 'Annual meeting details', 'Minutes and reports', 'Board inbox'])
+    expect(names({ ...base, role: 'lca_observer', isBoardMember: true, president: true })).toEqual(['Admin (view only)', 'Email', 'Minutes and reports', 'Board inbox'])
+    expect(names({ ...base, isBoardMember: true, mediaManager: true })).toEqual(['Email', 'News posts and banners', 'Annual meeting details', 'Board inbox'])
     expect(names({ ...base, role: 'lca_officer', isBoardMember: true, mediaManager: true })).toEqual(['Admin (view only)', 'Email', 'Board inbox'])
   })
 

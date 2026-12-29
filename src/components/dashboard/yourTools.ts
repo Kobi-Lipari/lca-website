@@ -34,6 +34,8 @@ export interface ToolsHolder {
   readonly photosSeat?: boolean
   /** Holds the Secretary - Treasurer seat (holdsSecretaryTreasurerSeat). */
   readonly treasurerSeat?: boolean
+  /** Holds a regional representative's seat, whether or not their region has a club yet. */
+  readonly regionalSeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -123,6 +125,20 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
     rows.push({ id: 'email', name: 'Email', line: 'Write the newsletter, a letter to chosen people, or a tournament advertisement.', href: EMAIL_HREF })
   }
 
+  // A seat holder whose role Admin does not let in reaches these two parts of it, which the Email page's row does not
+  // name: News posts and site banners for the media manager, and the annual meeting's details for them and the President.
+  if (!canAccessAdmin(role) && features.mailTools && holder.mediaManager) {
+    rows.push({ id: 'news-posts', name: 'News posts and banners', line: 'Write the News posts and the site banners.', href: '/admin/news' })
+  }
+  if (!canAccessAdmin(role) && (holder.president || (features.mailTools && holder.mediaManager))) {
+    rows.push({ id: 'meeting', name: 'Annual meeting details', line: 'The date and the way to join, shown on the Annual meeting page.', href: '/admin/meeting' })
+  }
+
+  // Board documents are changed on their own pages: the President and the Secretary - Treasurer.
+  if (role !== 'lca_admin' && (holder.president || holder.treasurerSeat)) {
+    rows.push({ id: 'documents', name: 'Minutes and reports', line: 'Post minutes and treasurer’s reports. Bylaws are on the Bylaws page.', href: '/about/minutes' })
+  }
+
   // The mail archive (mailArchive): an LCA admin, and the holders of the President and Secretary-Treasurer seats whatever their role.
   if (features.mailArchive && (role === 'lca_admin' || holder.archiveSeat)) {
     rows.push({ id: 'mail-archive', name: 'Mail archive', line: 'Read the mail sent to LCA addresses, kept for the years ahead.', href: MAIL_ARCHIVE_HREF })
@@ -155,7 +171,7 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
   // My region opens for anyone its guard lets in, which is the dashboard's own
   // rule for "Open My region": clubKeepers on and not a guest account. Anyone
   // else is pointed at the club list further down the page.
-  if (role !== 'lca_admin' && holder.managedClubs > 0) {
+  if (role !== 'lca_admin' && (holder.managedClubs > 0 || (features.clubKeepers && holder.regionalSeat && holder.accountRole !== 'guest'))) {
     const regionOpen = features.clubKeepers && holder.accountRole !== 'guest'
     rows.push(
       regionOpen

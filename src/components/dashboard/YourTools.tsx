@@ -78,6 +78,7 @@ function useToolsHolder(): ToolsHolder {
     mediaManager: mayBeMediaManager && mediaManager.mediaManager,
     directedTournaments,
     managedClubs: managedClubs.length,
+    regionalSeat: seats.some((s) => s.category === 'regional_rep'),
   }
 }
 

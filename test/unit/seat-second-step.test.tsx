@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { secondStepOpens, switchCovers } from '@/areas/admin/secondStepNeeded'
+import { yourToolsRows, type ToolsHolder } from '@/components/dashboard/yourTools'
+import { FEATURES } from '@/lib/features'
 
 const seat = (slug: string) => [{ slug }]
 
@@ -20,5 +22,21 @@ describe('who the authenticator switch covers', () => {
     expect(secondStepOpens('member', seat('secretary-treasurer'), true)).toContain('member list')
     expect(secondStepOpens('lca_observer', [], false)).toBeNull()
     expect(secondStepOpens('member', [], true)).toBeNull()
+  })
+})
+
+describe('every page a seat opens has a row on My LCA', () => {
+  const holder: ToolsHolder = {
+    role: 'member', accountRole: 'member', clubId: null, isBoardMember: true, president: false, archiveSeat: false,
+    mediaManager: false, directedTournaments: [], managedClubs: 0,
+  }
+  const ids = (over: Partial<ToolsHolder>) => yourToolsRows({ ...holder, ...over }, FEATURES).map((r) => r.id)
+
+  it('for a plain member who holds the seat', () => {
+    expect(ids({ president: true, archiveSeat: true, sponsorSeat: true, photosSeat: true })).toEqual(['email', 'meeting', 'documents', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
+    expect(ids({ treasurerSeat: true, archiveSeat: true })).toEqual(['documents', 'mail-archive', 'member-list', 'board-inbox'])
+    expect(ids({ mediaManager: true, sponsorSeat: true, photosSeat: true })).toEqual(['email', 'news-posts', 'meeting', 'sponsors', 'site-photos', 'board-inbox'])
+    expect(ids({ regionalSeat: true })).toEqual(['board-inbox', 'my-region'])
+    expect(ids({})).toEqual(['board-inbox'])
   })
 })
