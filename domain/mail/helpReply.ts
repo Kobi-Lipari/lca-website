@@ -74,9 +74,12 @@ export function helpTicketOf(address: string): string | null {
   return TICKET_ID.test(id) ? id : null
 }
 
-/** The bare address of a From line, lowercased: "Ada Example <Ada@Example.org>" gives "ada@example.org". Null when there is none, or more than one. */
+/** The longest From line read for its address; a real one is far shorter. */
+export const FROM_LINE_MAX = 2000
+
+/** The bare address of a From line, lowercased: "Ada Example <Ada@Example.org>" gives "ada@example.org". Null when there is none, more than one, or the line is longer than FROM_LINE_MAX. */
 export function fromAddress(header: string | null | undefined): string | null {
-  if (!header) return null
+  if (!header || header.length > FROM_LINE_MAX) return null
   const found = header.match(/[^\s<>(),;:"]+@[^\s<>(),;:"]+/g) ?? []
   const unique = [...new Set(found.map((a) => a.toLowerCase()))]
   return unique.length === 1 ? unique[0] : null
