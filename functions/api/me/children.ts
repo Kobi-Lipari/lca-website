@@ -9,6 +9,7 @@ import { listChildren, syncFamilyCoverage } from '../../utils/family'
 import { readName, withNameParts } from '../../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
+import { tooManyIdSaves } from '../../utils/busy'
 
 interface AddChildBody {
   /** The child's name as one line, which the server splits; or firstName and lastName, which win when sent. */
@@ -77,6 +78,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse(`${fullName} is already on your account`, 409)
   }
   if (uscfId) {
+    const busy = await tooManyIdSaves(context.env, context.request, parent.id)
+    if (busy) return busy
     const taken = await context.env.DB.prepare('SELECT 1 FROM members WHERE uscf_id = ? AND role != \'guest\'')
       .bind(uscfId).first()
     if (taken) {

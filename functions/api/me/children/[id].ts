@@ -21,6 +21,7 @@ import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { FAMILY_VIEW_ON } from '../../../utils/familyView'
+import { tooManyIdSaves } from '../../../utils/busy'
 import { removeScansOf } from '../../../utils/scan/remove'
 
 /** The one log line for the club references of migration 0066 a child profile's delete could not clear; it names no one. */
@@ -145,6 +146,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     uscfId = body.uscfId?.trim() || null
     if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A US Chess ID is 8 digits', 400)
     if (uscfId && uscfId !== child.uscf_id) {
+      const busy = await tooManyIdSaves(context.env, context.request, authed.member.id)
+      if (busy) return busy
       const taken = await context.env.DB.prepare(
         `SELECT 1 FROM members WHERE uscf_id = ? AND id != ? AND role != 'guest'`,
       ).bind(uscfId, childId).first()

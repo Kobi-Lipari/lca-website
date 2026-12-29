@@ -14,3 +14,11 @@ export async function tooBusy(env: Env, request: Request, route: string, perHour
   const counted = await limit(env, request, route, { perHour, key })
   return !counted.ok && counted.status === 429 ? errorResponse(BUSY_WORDS, 429) : null
 }
+
+/** New US Chess IDs one account may put on profiles (its own or a child's) in an hour. */
+export const USCF_ID_SAVES_AN_HOUR = 10
+
+/** Counted before the ID is looked up. */
+export function tooManyIdSaves(env: Env, request: Request, memberId: string): Promise<Response | null> {
+  return tooBusy(env, request, 'uscf-id-save', USCF_ID_SAVES_AN_HOUR, memberId)
+}
