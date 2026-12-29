@@ -494,6 +494,8 @@ export const payments = sqliteTable('payments', {
   payerName: text('payer_name'),
   // When a checkout last began for this row (0075); Pay now reuses an older row, so created_at does not say.
   checkoutAt: text('checkout_at'),
+  // For a membership priced by age: the line the buyer ticked, saying who the price is for (0114).
+  priceConfirmed: text('price_confirmed'),
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),

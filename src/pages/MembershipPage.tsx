@@ -18,6 +18,7 @@ import { useSiteNote } from '@/lib/siteSettings'
 import { DUES_FUND_LINE } from '@/areas/membership/components/WhatYourDuesDo'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
 import { isMembershipTier, MEMBERSHIP_TIER_PRICES, type MembershipTier as TierId } from '@domain/membership/tiers'
+import { PRICE_FOR, TICK_SELF } from '@domain/membership/priceFor'
 import { pathTo, TIER_FACTS } from '@/areas/membership/joinPath'
 import { HouseholdLabel } from '@/areas/membership/components/HouseholdLabel'
 import { HOUSEHOLD_CARD, HOUSEHOLD_CHOICE } from '@/areas/membership/components/householdLook'
@@ -64,7 +65,7 @@ const tiers: MembershipTier[] = [
     description: 'For students in kindergarten through grade 12. Same benefits as adult membership at a reduced rate to support youth chess.',
     // Both things a Scholastic member is asked to confirm: under 18, below the
     // Adult card's 18 and up, and still a student, kindergarten through grade 12.
-    confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
+    confirmation: PRICE_FOR.scholastic,
   },
   {
     id: 'senior',
@@ -73,7 +74,7 @@ const tiers: MembershipTier[] = [
     price: MEMBERSHIP_TIER_PRICES.senior,
     period: 'per year',
     description: 'For members 65 and up. Full membership benefits at a reduced rate.',
-    confirmation: 'I am 65 or older.',
+    confirmation: PRICE_FOR.senior,
   },
   {
     id: 'family',
@@ -426,7 +427,8 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
     setLoading(true)
     setError(null)
     try {
-      const checkout = await createMembershipCheckout(chosen.id)
+      // A price that depends on who is buying goes with the tick (ready above holds it ticked).
+      const checkout = await (chosen.confirmation ? createMembershipCheckout(chosen.id, { confirmed: true }) : createMembershipCheckout(chosen.id))
       sessionStorage.setItem('lca_pending_payment_id', checkout.paymentId)
       forgetPlace()
       // Same tab, on purpose. This used to open Stripe in a new tab after
@@ -543,7 +545,10 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                 onChange={(event) => setTickedFor(event.target.checked ? chosen.id : null)}
                 className="size-6 shrink-0 accent-ink"
               />
-              <span>{chosen.confirmation}</span>
+              <span>
+                <span className="block text-sm font-normal">{chosen.confirmation}</span>{' '}
+                <span className="block">{TICK_SELF}</span>
+              </span>
             </label>
           )}
         </div>

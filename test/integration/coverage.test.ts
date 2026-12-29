@@ -217,7 +217,7 @@ describe('membership', () => {
     stripeBehavior.sessionPaymentStatus = 'unpaid'
     const member = await seedMember()
     const res = await invoke(membershipCheckout, {
-      method: 'POST', as: member, body: { tier: 'senior' },
+      method: 'POST', as: member, body: { tier: 'senior', confirmed: true },
     })
     const { paymentId } = await res.json()
 
@@ -234,7 +234,7 @@ describe('membership', () => {
   it('confirm reports completed once the payment is completed', async () => {
     const member = await seedMember()
     const res = await invoke(membershipCheckout, {
-      method: 'POST', as: member, body: { tier: 'senior' },
+      method: 'POST', as: member, body: { tier: 'senior', confirmed: true },
     })
     const { paymentId } = await res.json()
 

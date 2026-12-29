@@ -27,7 +27,7 @@ describe('buying a child\'s Scholastic membership', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to payment, $5' }))
     expect(screen.getByRole('alert').textContent).toBe('Tick the box to say your child is eligible.')
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'My child is under 18 and a student in kindergarten through grade 12.' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only for someone under 18 and a student in kindergarten through grade 12. That is my child.' }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue to payment, $5' }))
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The payment service is busy.'))
     expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { childId: 'c1', confirmed: true })

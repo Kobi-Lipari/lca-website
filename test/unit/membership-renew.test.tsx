@@ -73,6 +73,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMember } from '@/lib/api'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
 import { MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
+import { PRICE_FOR, TICK_SELF } from '../../domain/membership/priceFor'
 
 const api = vi.hoisted(() => ({ createMembershipCheckout: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
@@ -126,9 +127,11 @@ const CHILD_NOTE_PAST = `Scholastic is chosen to start, at $${P.scholastic} a ye
 const REASON = 'Your family membership covers the children on your account. Renewing as another tier ends their cover when your current membership runs out.'
 /** The box each tier bound to an age asks the member to tick, in its exact words. */
 const BOX: Partial<Record<Tier['id'], string>> = {
-  scholastic: 'I am under 18 and a student in kindergarten through grade 12.',
-  senior: 'I am 65 or older.',
+  scholastic: 'Only for someone under 18 and a student in kindergarten through grade 12. That is me.',
+  senior: 'Only for ages 65 and up. That is me.',
 }
+/** What the checkout is asked with: the tick goes with a tier that asks for one. */
+const checkoutArgs = (id: Tier['id']) => (BOX[id] ? [id, { confirmed: true }] : [id])
 /** The line under the button while it waits for the tick. */
 const WAIT = 'Tick the box above to continue.'
 
@@ -408,7 +411,7 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     fireEvent.click(checkoutButton())
     await waitFor(() => expect(window.location.href).toBe(to))
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { confirmed: true })
     expect(sessionStorage.getItem(KEY)).toBe('fx-pay-membership-1')
     expect(opened).not.toHaveBeenCalled()
   })
@@ -660,7 +663,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
     fireEvent.click(checkoutButton())
     await waitFor(() => expect(window.location.href).toBe(to))
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { confirmed: true })
   })
 
   it('a member who last held Scholastic and changes nothing ticks the box and is sent to the checkout for Scholastic', async () => {
@@ -673,7 +676,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
     fireEvent.click(checkoutButton())
     await waitFor(() => expect(window.location.href).toBe(to))
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { confirmed: true })
   })
 
   describe('a child that a guardian\'s family membership covers, signed in with an account of their own', () => {
@@ -730,7 +733,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
       fireEvent.click(checkoutButton())
       await waitFor(() => expect(window.location.href).toBe(to))
       expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-      expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic')
+      expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { confirmed: true })
     })
   })
 
@@ -814,7 +817,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     const words = box().labels![0].textContent!
     expect(words).toBe(BOX.scholastic)
     expect(words).toMatch(/\bunder 18 and\b/)
-    expect(words).toMatch(/\ba student in kindergarten through grade 12\.$/)
+    expect(words).toMatch(/\ba student in kindergarten through grade 12\./)
     // The Adult card starts at 18, so no member who can tick this box truthfully is one the page calls Adult.
     expect(cardOf(ADULT).textContent).toContain('For players 18 and up.')
   })
@@ -857,7 +860,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     fireEvent.click(checkoutButton())
     await waitFor(() => expect(window.location.href).toBe(to))
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith(tier.id)
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith(...checkoutArgs(tier.id))
     expect(sessionStorage.getItem(KEY)).toBe(`fx-pay-ticked-${tier.id}`)
   })
 
@@ -884,7 +887,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     fireEvent.click(box())
     pressPastTheButton()
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior', { confirmed: true })
   })
 
   it('clears the tick with any change of tier: Adult takes the box away and lets the button go, a switch back draws it unticked, and Scholastic to Senior, by a click or an arrow key, clears it too', () => {
@@ -946,7 +949,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expect(box().checked).toBe(true)
     expect(screen.queryByText(WAIT)).toBeNull()
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior', { confirmed: true })
     fail(new Error('Card service is down.'))
     expect((await screen.findByRole('alert')).textContent).toBe('Card service is down.')
     expect(box().matches(':disabled')).toBe(false)
@@ -997,10 +1000,11 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'adult') })
     fireEvent.click(radio(SCHOLASTIC))
     expectWaiting()
-    fireEvent.click(screen.getByText(BOX.scholastic!))
+    // The panel's two lines, who the price is for and the tick's words, each toggle it.
+    fireEvent.click(screen.getByText(PRICE_FOR.scholastic!))
     expect(box().checked).toBe(true)
     expect(checkoutButton().disabled).toBe(false)
-    fireEvent.click(screen.getByText(BOX.scholastic!))
+    fireEvent.click(screen.getByText(TICK_SELF))
     expect(box().checked).toBe(false)
     expectWaiting()
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
@@ -1068,7 +1072,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     fireEvent.click(checkoutButton())
     await waitFor(() => expect(window.location.href).toBe(to))
     expect(api.createMembershipCheckout).toHaveBeenCalledTimes(1)
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { confirmed: true })
   })
 })
 
@@ -1090,7 +1094,7 @@ describe('the checkout in flight and after a failure, for the tier chosen', () =
       expect(box().checked).toBe(true)
       expect(box().matches(':disabled')).toBe(true)
     }
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith(tier.id)
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith(...checkoutArgs(tier.id))
     release(new Error('Card service is down.'))
     await screen.findByRole('alert')
   })
@@ -1115,7 +1119,7 @@ describe('the checkout in flight and after a failure, for the tier chosen', () =
     tickIfAsked(other)
     fireEvent.click(checkoutButton())
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(api.createMembershipCheckout).toHaveBeenLastCalledWith(other.id)
+    expect(api.createMembershipCheckout).toHaveBeenLastCalledWith(...checkoutArgs(other.id))
   })
 })
 

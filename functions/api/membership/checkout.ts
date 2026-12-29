@@ -7,7 +7,9 @@ import { activateMembershipPayment } from '../../utils/membership/membershipActi
 import { sendMembershipConfirmation } from '../../utils/membership/confirmationEmail'
 import { resolveSiteUrl } from '../../utils/site'
 import { FAMILY_VIEW_ON } from '../../utils/familyView'
-import { CHILD_ALREADY_COVERED, CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic } from '../../../domain/membership/childScholastic'
+import { CHILD_ALREADY_COVERED, canBuyChildScholastic } from '../../../domain/membership/childScholastic'
+import { PRICE_FOR, priceConfirmation, tickRefusal } from '../../../domain/membership/priceFor'
+import { isMissingTableOrColumn } from '../../utils/clubs/migrationLag'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession, retrieveCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
@@ -21,7 +23,7 @@ interface CheckoutBody {
   tier?: string
   /** A child of the signed-in parent, when the membership is for the child. */
   childId?: unknown
-  /** The parent's tick that the child is under 18 and in kindergarten through grade 12. */
+  /** The tick under the line saying who a Scholastic or Senior price is for (domain/membership/priceFor.ts). */
   confirmed?: unknown
 }
 
@@ -86,7 +88,7 @@ async function childFor(env: Env, payerId: string, childId: unknown, tier: Membe
     return errorResponse('You can only buy a membership for your own children', 403)
   }
   if (tier !== 'scholastic') return errorResponse('Only a Scholastic membership can be bought for a child', 400)
-  if (confirmed !== true) return errorResponse(`Tick the box to say: ${CHILD_SCHOLASTIC_CONFIRM}`, 400)
+  if (confirmed !== true) return errorResponse(tickRefusal(PRICE_FOR.scholastic!), 400)
   const child = await env.DB.prepare('SELECT id, full_name, membership_status, membership_expiry, membership_type FROM members WHERE id = ?')
     .bind(childId).first<Child>()
   if (!child) return errorResponse('You can only buy a membership for your own children', 403)
@@ -105,6 +107,19 @@ async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0],
     expireCheckoutsLater(context, earlier.map((row) => row.session))
   } catch {
     console.warn('earlier membership checkouts could not be read, so none were closed')
+  }
+}
+
+/**
+ * Keeps what was ticked with the payment. A database migration 0114 has not reached yet has no column for it; the
+ * checkout still goes on, and one line says it was not kept.
+ */
+async function keepPriceConfirmation(db: D1Database, paymentId: string, words: string): Promise<void> {
+  try {
+    await db.prepare('UPDATE payments SET price_confirmed = ? WHERE id = ?').bind(words, paymentId).run()
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn('membership checkout: the price_confirmed column of migration 0114 is not there yet, so the tick was not kept')
   }
 }
 
@@ -156,6 +171,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       .bind(authed.member.id).first()
     if (parent) return errorResponse(SCHOLASTIC_NOT_FOR_PARENT, 400)
   }
+  // A price that depends on who the buyer is needs their tick. A child's was asked for in childFor above.
+  const priceFor = PRICE_FOR[tier]
+  if (!child && priceFor && body?.confirmed !== true) return errorResponse(tickRefusal(priceFor), 400)
   const memberId = child?.id ?? authed.member.id
   const paymentId = `pay-membership-${memberId}-${Date.now().toString(36)}`
   const amount = MEMBERSHIP_TIER_PRICES[tier]
@@ -190,6 +208,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     `INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id)
      VALUES (?, ?, ?, 'membership', ?, 'pending', ?)`
   ).bind(paymentId, memberId, amount, tier, session.id).run()
+  if (priceFor) await keepPriceConfirmation(context.env.DB, paymentId, priceConfirmation(priceFor, !!child))
   await markCheckoutStarted(context.env.DB, [paymentId])
   await closeEarlierCheckouts(context, memberId, paymentId)
 

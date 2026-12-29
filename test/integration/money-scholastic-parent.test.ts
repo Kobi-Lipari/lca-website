@@ -41,7 +41,7 @@ describe('a parent choosing a membership for themselves', () => {
   it('may buy Adult, Senior or Family at that tier’s price', async () => {
     const { parent } = await parentWithChild()
     for (const [tier, cents] of [['adult', 1500], ['senior', 1000], ['family', 2500]] as const) {
-      const res = await buy(parent, { tier })
+      const res = await buy(parent, { tier, confirmed: true })
       expect(res.status).toBe(200)
       expect(stripeSessions.at(-1)!.amountCents).toBe(cents)
     }
@@ -59,7 +59,7 @@ describe('a parent choosing a membership for themselves', () => {
 describe('a member with no children on their account', () => {
   it('buys Scholastic as before', async () => {
     const student = await seedMember({ membershipStatus: 'none' })
-    const res = await buy(student, { tier: 'scholastic' })
+    const res = await buy(student, { tier: 'scholastic', confirmed: true })
     expect(res.status).toBe(200)
     expect(stripeSessions.at(-1)!.amountCents).toBe(500)
   })
