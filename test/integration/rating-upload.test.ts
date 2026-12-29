@@ -116,6 +116,19 @@ describe('US Chess upload details', () => {
     expect(body.validationErrors).toEqual([])
     expect(body.warnings).toEqual([])
   })
+
+  it('reads the grades a section\'s name says when no rules were saved for it, as entry does', async () => {
+    const { admin, tournamentId, one, two } = await ratedEvent({ sections: [{ name: 'Open', entryFee: 20 }, { name: 'K-5', entryFee: 10 }] })
+    await game(tournamentId, 1, 1, 'Open', one, two, '1-0')
+    const kid = await seedMember({ fullName: 'Player Three', uscfId: '10000003' })
+    const other = await seedMember({ fullName: 'Player Four', uscfId: '10000004' })
+    await seedRegistration({ tournamentId, memberId: kid, section: 'K-5' })
+    await seedRegistration({ tournamentId, memberId: other, section: 'K-5' })
+    await game(tournamentId, 1, 1, 'K-5', kid, other, '1-0')
+
+    const body = await report(admin, tournamentId)
+    expect(body.sections.map((s) => [s.name, s.gradeMin, s.gradeMax])).toEqual([['Open', null, null], ['K-5', 0, 5]])
+  })
 })
 
 describe('the rating report\'s checks for the upload', () => {
