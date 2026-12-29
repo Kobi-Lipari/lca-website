@@ -15,6 +15,7 @@
 // A list that could not be loaded says so and offers another try; only a
 // refusal from the server (not signed in, not allowed) reads as "no inbox".
 
+import { PinnedNote } from '@/components/PinnedNote'
 import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ArrowLeft, ClipboardPaste, Inbox, MailOpen, Send, Trash2, UserX } from 'lucide-react'
@@ -267,9 +268,11 @@ export function BoardInboxPage() {
 
       <section className="mx-auto max-w-6xl px-6 py-8">
         {error && (
-          <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
+          <PinnedNote>
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          </PinnedNote>
         )}
 
         {isAdmin && vacantCount > 0 && (

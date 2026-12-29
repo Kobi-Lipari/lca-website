@@ -11,6 +11,7 @@
 // migration 0110), left empty for 30 days after its date. The list says
 // "Expired" in words beside a published post the lists no longer show, and
 // the day it shows until beside one they still do.
+import { PinnedNote } from '@/components/PinnedNote'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImagePlus, Pin, Plus, Share2, Trash2 } from 'lucide-react'
 
@@ -176,7 +177,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
         )}
       </div>
       <NotShownNote className="mb-4" />
-      {error && <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      {error && <PinnedNote><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p></PinnedNote>}
 
       {/* The LCA Facebook page's posts: Promote to story and Hide, for LCA admins (WS10). */}
       {FEATURES.newNews && <NewsMirrorPanel canEdit={role === 'lca_admin'} />}
@@ -343,8 +344,8 @@ function PostEditor({ post, onClose, onSaved }: {
         </span>
       </div>
 
-      {error && <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-      {notice && !error && <p className="mb-4 rounded-lg border border-ok-200 bg-ok-50 px-3 py-2 text-sm text-ok">{notice}</p>}
+      {error && <PinnedNote><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p></PinnedNote>}
+      {notice && !error && <PinnedNote><p role="status" className="rounded-lg border border-ok-200 bg-ok-50 px-3 py-2 text-sm text-ok">{notice}</p></PinnedNote>}
 
       <div className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
         <div className="space-y-1.5">
