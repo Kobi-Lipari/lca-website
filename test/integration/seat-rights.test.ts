@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke, resetHarness } from './harness'
-import { seedClub, seedMember, seedSeat, seedTournament } from './factories'
+import { seedAdmin, seedClub, seedMember, seedSeat, seedTournament } from './factories'
 import { onRequestGet as directorsGet } from '../../functions/api/admin/tournaments/[id]/directors'
 
 import { onRequestPost as docPost } from '../../functions/api/governance/documents'
@@ -16,8 +16,18 @@ import {
 } from '../../functions/api/board/tickets/[id]'
 import { onRequestGet as membersGet } from '../../functions/api/admin/members'
 import { onRequestGet as exportGet } from '../../functions/api/admin/members/export'
+import { onRequestGet as settingsGet, onRequestPatch as settingsPatch } from '../../functions/api/admin/site-settings'
+import { onRequestGet as publicSettings } from '../../functions/api/site-settings'
+import { onRequestGet as adminSupport } from '../../functions/api/admin/support'
+import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
+import { seatStepRefusal } from '../../functions/utils/auth'
 
-beforeEach(resetHarness)
+beforeEach(async () => {
+  resetHarness()
+  await env.DB.prepare(`DELETE FROM site_settings WHERE key = 'setting.seatSecondStep'`).run()
+  clearSiteSettingsCache()
+})
 
 /** A plain member who holds the seat with this link name now, the seat added when the database has none. */
 async function holder(slug: string, role = 'member'): Promise<string> {
@@ -178,5 +188,83 @@ describe('the member list by seat', () => {
 
   it.each(['lca_observer', 'lca_officer'])('a %s downloads nothing', async (role) => {
     expect((await download(await seedMember({ role }))).status).toBe(403)
+  })
+})
+
+describe('the authenticator switch', () => {
+  beforeEach(async () => { await env.DB.batch([env.DB.prepare('DELETE FROM support_messages'), env.DB.prepare('DELETE FROM support_tickets')]) })
+
+  const turn = async (value: 'on' | 'off', as?: string, aal?: 'aal1') => invoke(settingsPatch as never, { method: 'PATCH', as: as ?? await seedAdmin(), aal, body: { name: 'seatSecondStep', value } })
+  const published = async () => (await (await invoke(publicSettings as never, {})).json<{ seatSecondStep?: boolean }>()).seatSecondStep
+  const list = (as: string, aal?: 'aal1') => invoke(membersGet as never, { as, aal })
+  const download = (as: string, aal?: 'aal1') => invoke(exportGet as never, { path: '/api/admin/members/export?type=emails', as, aal })
+
+  it('starts off, is an LCA admin\'s alone to change, and each change is logged', async () => {
+    const admin = await seedAdmin()
+    const page = await (await invoke(settingsGet as never, { as: admin })).json<{ settings: Array<{ name: string; value: string }> }>()
+    expect(page.settings.find((x) => x.name === 'seatSecondStep')?.value).toBe('off')
+    expect(await published()).toBeUndefined()
+    for (const slug of ['president', 'secretary-treasurer']) expect((await turn('on', await holder(slug))).status).toBe(403)
+    expect((await turn('on', await seedMember({ role: 'lca_observer' }))).status).toBe(403)
+    expect((await turn('on', admin, 'aal1')).status).toBe(403)
+
+    expect((await turn('on', admin)).status).toBe(200)
+    expect(await published()).toBe(true)
+    expect((await turn('off', admin)).status).toBe(200)
+    const { results } = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'site_setting_set' AND actor_id = ? ORDER BY rowid`).bind(admin).all<{ detail: string }>()
+    expect((results ?? []).map((r) => JSON.parse(r.detail))).toMatchObject([{ setting: 'seatSecondStep', from: 'Off', to: 'On' }, { from: 'On', to: 'Off' }])
+  })
+
+  it('on: the President keeps their own inbox on a password and needs the code for the rest', async () => {
+    await holder('vice-president')
+    const president = await holder('president')
+    const own = await ticket('president')
+    const theirs = await ticket('vice-president')
+    const general = await ticket(null)
+    await turn('on')
+    expect((await inbox(president, 'aal1')).body.tickets.map((t) => t.id)).toEqual([own])
+    for (const id of [theirs, general]) expect((await openOne(president, id, 'aal1')).status).toBe(403)
+    expect((await inbox(president)).body.tickets).toHaveLength(3)
+    const refused = await addDocument(president, 'aal1')
+    expect(await refused.json()).toMatchObject({ mfaRequired: true })
+    expect((await addDocument(president)).status).toBe(201)
+  })
+
+  it('on: the Secretary - Treasurer needs the code for the member list, its download, documents and the general inbox', async () => {
+    const officer = await holder('secretary-treasurer')
+    const general = await ticket(null)
+    await turn('on')
+    for (const call of [list, download, addDocument]) expect((await call(officer, 'aal1')).status).toBe(403)
+    // Their own seat's inbox stays open; the general inbox waits for the code.
+    expect((await inbox(officer, 'aal1')).body.tickets).toEqual([])
+    expect((await openOne(officer, general, 'aal1')).status).toBe(403)
+    for (const call of [list, download]) expect((await call(officer)).status).toBe(200)
+    await turn('off')
+    for (const call of [list, download, inbox]) expect((await call(officer, 'aal1')).status).toBe(200)
+  })
+
+  it.each(['lca_observer', 'lca_officer'])('a %s needs the code while it is on, and not while it is off', async (role) => {
+    const who = await seedMember({ role })
+    const draft = await seedTournament({ clubId: await seedClub(), isVisible: false })
+    const reads = async (aal?: 'aal1') => [
+      (await invoke(adminSupport as never, { as: who, aal })).status,
+      (await list(who, aal)).status,
+      (await invoke(manageGet as never, { as: who, aal, params: { id: draft } })).status,
+      (await invoke(inboxList as never, { as: who, aal })).status,
+    ]
+    expect(await reads('aal1')).toEqual([200, 200, 200, 200])
+    await turn('on')
+    expect(await reads('aal1')).toEqual([403, 403, 403, 403])
+    expect(await reads()).toEqual([200, 200, 200, 200])
+  })
+
+  it('leaves a seat that opens nothing private alone, and the shared check answers null when off', async () => {
+    const vice = await holder('vice-president')
+    await ticket('vice-president')
+    const password = new Request('https://site.test/', { headers: { Authorization: 'Bearer a.e30.c' } })
+    expect(await seatStepRefusal(password, env as never)).toBeNull()
+    await turn('on')
+    expect((await seatStepRefusal(password, env as never))?.status).toBe(403)
+    expect((await inbox(vice, 'aal1')).status).toBe(200)
   })
 })

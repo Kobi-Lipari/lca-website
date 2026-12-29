@@ -1,6 +1,6 @@
 // functions/api/admin/tournaments/[id]/directors.ts
 import type { Env, MemberRow } from '../../../../types'
-import { adminStepMissing, isObserver, isResponse, requireAuthedMember } from '../../../../utils/auth'
+import { adminStepMissing, isObserver, isResponse, requireAuthedMember, seatSteppedMember } from '../../../../utils/auth'
 import { canManageTournament } from '../../../../utils/admin/permissions'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { CREATION_ROLES_ON, creationPerson, directorEmailsHidden } from '../../../../utils/events/creation'
@@ -141,9 +141,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const allowed = isObserver(authed.member) || await canManageTournament(
+  const viewer = await seatSteppedMember(context.request, context.env, authed.member)
+  const allowed = isObserver(viewer) || await canManageTournament(
     context.env.DB,
-    authed.member,
+    viewer,
     tournamentId,
   )
   if (!allowed) {
@@ -163,7 +164,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .bind(tournamentId).first<{ club_id: string | null; needs_lca_approval: number | null }>()
     return { clubId: row?.club_id ?? null, mark: async () => row?.needs_lca_approval }
   }
-  return jsonResponse({ directors: await answerDirectors(context.env, tournamentId, authed.member, eventOf) })
+  return jsonResponse({ directors: await answerDirectors(context.env, tournamentId, viewer, eventOf) })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {

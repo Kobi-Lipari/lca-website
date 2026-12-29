@@ -15,6 +15,8 @@ import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsSitePhotoSeat } from './admin/sitePhotoSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
 import { holdsDocumentsSeat, holdsSecretaryTreasurerSeat } from './admin/seatRights'
+import { switchOn } from '../../domain/settings/siteSettings'
+import { readSiteSettings } from './siteSettingsRead'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
@@ -325,6 +327,27 @@ export function hasSecondFactor(request: Request): boolean {
   return token !== null && readTokenAal(token) === 'aal2'
 }
 
+/** The 403, with mfaRequired, for someone the authenticator switch asks while their session carries no second factor. */
+export const SEAT_SECOND_FACTOR = 'This needs a code from an authenticator app. Open Account security to set it up on your phone or enter your code.'
+
+/**
+ * The one check of the authenticator switch (Admin, Site settings, seatSecondStep; off unless an LCA admin turns it
+ * on): SEAT_SECOND_FACTOR's 403 while the switch is on and the session has no second factor, else null. A guard asks it
+ * only of someone it has admitted by a board seat that opens private information (President, Secretary-Treasurer) or by
+ * the LCA Observer or Officer role; never of an LCA admin, whose own rule is stricter, nor for sending email. Read
+ * only after the session has been verified.
+ */
+export async function seatStepRefusal(request: Request, env: Env): Promise<Response | null> {
+  if (hasSecondFactor(request)) return null
+  if (!switchOn('seatSecondStep', true, (await readSiteSettings(env.DB)).stored.seatSecondStep)) return null
+  return jsonResponse({ error: SEAT_SECOND_FACTOR, mfaRequired: true }, 403)
+}
+
+/** The member as this request may count them: an Observer or Officer the switch still asks counts as a plain member. */
+export async function seatSteppedMember<T extends { role: string }>(request: Request, env: Env, member: T): Promise<T> {
+  return isObserver(member) && (await seatStepRefusal(request, env)) ? { ...member, role: 'member' } : member
+}
+
 // ── LCA Observer and LCA Officer ─────────────────────────────────
 //
 // lca_observer sees everything an admin sees and can do a short list of
@@ -615,7 +638,12 @@ export async function requirePostReader(
   const authed = await requireAuthedMember(request, env)
   if (isResponse(authed)) return authed
   if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
-  if (isObserver(authed.member)) return authed
+  if (isObserver(authed.member)) {
+    // The media manager's own reads ask for no code.
+    const refusal = await seatStepRefusal(request, env)
+    if (!refusal || (await sendsAsMediaManager(env.DB, authed.member))) return authed
+    return refusal
+  }
   if (await sendsAsMediaManager(env.DB, authed.member)) return mediaManagerAdmitted(request, authed)
   return errorResponse('Forbidden', 403)
 }
@@ -651,8 +679,9 @@ function mediaManagerAdmitted(request: Request, authed: AuthedMember): AuthedMem
 /**
  * Adding, editing and removing governance documents (bylaws, rules,
  * amendments, minutes, treasurer's reports): an LCA admin, and the holders of
- * the President and Secretary-Treasurer seats whatever their role. Only the
- * admin is asked for a second factor. An LCA Observer or officer reads them
+ * the President and Secretary-Treasurer seats whatever their role. The admin
+ * is asked for a second factor, and the seats while the authenticator switch
+ * is on. An LCA Observer or officer reads them
  * like anyone else.
  */
 export async function requireGovernanceEditor(
@@ -663,7 +692,7 @@ export async function requireGovernanceEditor(
   if (authed instanceof Response) return authed
   if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
   if (!(await holdsDocumentsSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  return authed
+  return (await seatStepRefusal(request, env)) ?? authed
 }
 
 /** Admin read access: admins (with 2FA) or observers. */
@@ -673,8 +702,19 @@ export async function requireAdminView(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
-  if (isObserver(authed.member)) return authed
+  if (isObserver(authed.member)) return (await seatStepRefusal(request, env)) ?? authed
   return requireAdmin(request, env)
+}
+
+/**
+ * An Observer or Officer's read of one club or event: as that role, or, while the authenticator switch still asks them,
+ * as whatever else they are (the club's rep, its region's representative, the event's director).
+ */
+async function observerView(request: Request, env: Env, authed: AuthedMember, own: () => Promise<AuthedMember | Response>): Promise<AuthedMember | Response> {
+  const refusal = await seatStepRefusal(request, env)
+  if (!refusal) return authed
+  const mine = await own()
+  return mine instanceof Response ? refusal : { ...mine, member: { ...mine.member, role: 'member' } }
 }
 
 /** Read access to one club's management view. */
@@ -685,7 +725,7 @@ export async function requireClubView(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
-  if (isObserver(authed.member)) return authed
+  if (isObserver(authed.member)) return observerView(request, env, authed, () => requireClubRep(request, env, clubId))
   return requireClubRep(request, env, clubId)
 }
 
@@ -697,7 +737,7 @@ export async function requireTournamentView(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
-  if (isObserver(authed.member)) return authed
+  if (isObserver(authed.member)) return observerView(request, env, authed, () => requireTournamentManager(request, env, tournamentId))
   return requireTournamentManager(request, env, tournamentId)
 }
 
@@ -730,6 +770,7 @@ export async function requireMemberDirectory(
 
   // Admins go the long way round so the MFA requirement still applies to them.
   if (authed.member.role === 'lca_admin') return requireAdmin(request, env)
+  if (isObserver(authed.member)) return (await seatStepRefusal(request, env)) ?? authed
   if (DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return authed
 
   return errorResponse('Forbidden', 403)
@@ -746,7 +787,10 @@ export async function requireMemberList(
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
   if (authed.member.role !== 'lca_admin' && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) {
-    return { ...authed, seat: true }
+    const refusal = await seatStepRefusal(request, env)
+    if (!refusal) return { ...authed, seat: true }
+    // Still a role that reads the list anyway (a club's rep, a director, an auditor) is answered as that role.
+    if (isObserver(authed.member) || !DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return refusal
   }
   const listed = await requireMemberDirectory(request, env)
   return listed instanceof Response ? listed : { ...listed, seat: false }
@@ -761,7 +805,7 @@ export async function requireMemberExport(
   if (authed instanceof Response) return authed
   if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
   if (!(await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  return authed
+  return (await seatStepRefusal(request, env)) ?? authed
 }
 
 export async function requireClubRep(
@@ -838,6 +882,8 @@ export interface SeatAccess extends AuthedMember {
   general: boolean
   /** Whether they may answer it: everyone who reads it but a role that only reads. */
   replyGeneral: boolean
+  /** The authenticator switch is holding back part of what they would read, for want of their code. */
+  needsSecondStep: boolean
 }
 
 /**
@@ -847,9 +893,10 @@ export interface SeatAccess extends AuthedMember {
  *
  * A holder reads, answers and deletes their own seat's messages. The President
  * also reads and answers every seat's, and the President and the
- * Secretary-Treasurer the general inbox; neither deletes anything that is not
- * their own seat's. Those rights ask for the second sign-in step, and without
- * it the holder keeps their own inbox, so nobody is shut out of it.
+ * Secretary-Treasurer the general inbox (while the authenticator switch is on,
+ * those ask for the code, and without it the holder keeps their own inbox);
+ * neither deletes anything that is not
+ * their own seat's.
  *
  * Called with a seatRef it gates one seat. Called without, it returns the
  * caller's readable seats for an inbox listing.
@@ -869,18 +916,20 @@ export async function requireSeatAccess(
 
   if (authed.member.role === 'lca_admin') {
     const all = await everySeat()
-    return { ...authed, isAdmin: true, isObserver: false, seatIds: all, replySeatIds: all, replyGeneral: true, deleteSeatIds: all, general: true }
+    return { ...authed, isAdmin: true, isObserver: false, seatIds: all, replySeatIds: all, replyGeneral: true, deleteSeatIds: all, general: true, needsSecondStep: false }
   }
 
   const own = await getActiveSeatIds(env.DB, authed.member.id)
   const president = own.length > 0 && (await holdsPresidentSeat(env.DB, authed.member.id))
   const treasurer = own.length > 0 && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))
   const observer = isObserver(authed.member)
+  // While the authenticator switch asks them, their own seat's inbox stays open and the rest waits for the code.
+  const refusal = president || treasurer || observer ? await seatStepRefusal(request, env) : null
 
-  const seatIds = president || observer ? await everySeat() : own
-  const general = president || treasurer || observer
+  const seatIds = !refusal && (president || observer) ? await everySeat() : own
+  const general = !refusal && (president || treasurer || observer)
 
-  if (seatIds.length === 0 && !general) return errorResponse('Forbidden', 403)
+  if (seatIds.length === 0 && !general) return refusal ?? errorResponse('Forbidden', 403)
 
   if (seatRef) {
     const seat = await env.DB.prepare(
@@ -900,10 +949,11 @@ export async function requireSeatAccess(
     isAdmin: false,
     isObserver: observer,
     seatIds,
-    replySeatIds: president ? seatIds : own,
-    replyGeneral: president || treasurer,
+    replySeatIds: !refusal && president ? seatIds : own,
+    replyGeneral: !refusal && (president || treasurer),
     deleteSeatIds: own,
     general,
+    needsSecondStep: !!refusal,
   }
 }
 

@@ -1,7 +1,7 @@
 // functions/api/tournaments/[id].ts
 import type { Env, MemberRow, TournamentRow } from '../../types'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
-import { isObserver, requireAuthedMember, isResponse, steppedMember } from '../../utils/auth'
+import { isObserver, requireAuthedMember, isResponse, steppedMember, seatSteppedMember } from '../../utils/auth'
 import { canManageTournament } from '../../utils/admin/permissions'
 import { computeStandings, tournamentPrizes } from '../../utils/events/tournament-manage'
 import { parseJsonArray } from '../../utils/json'
@@ -38,7 +38,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (!isResponse(authed)) {
       member = authed.member
       // An LCA admin's role counts only with the second step, here as on the admin routes.
-      manages = isObserver(member) || await canManageTournament(context.env.DB, steppedMember(context.request, member), tournamentId)
+      manages = isObserver(await seatSteppedMember(context.request, context.env, member)) || await canManageTournament(context.env.DB, steppedMember(context.request, member), tournamentId)
     }
   } catch { /* not logged in */ }
 

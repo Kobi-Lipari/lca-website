@@ -25,6 +25,7 @@ import { TypeSwitches } from '@/components/TypeSwitches'
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
+import { SeatSecondStepNotice } from '@/components/SeatSecondStepNotice'
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m => ({ default: m.AnnualMeetingPage })))
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
@@ -276,6 +277,8 @@ function App() {
       <ImpersonationBanner />
       <AnnouncementBanner />
       {adminFrame ? <AdminBar /> : <Navbar />}
+      {/* A board seat or read-only account the authenticator switch asks, told how to set the code up. */}
+      <SeatSecondStepNotice />
       <DonateOnAddress />
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}

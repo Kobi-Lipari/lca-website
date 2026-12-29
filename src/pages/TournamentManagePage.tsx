@@ -1417,7 +1417,7 @@ function ManageEditor() {
             <ArrowLeft className="size-4" />{backToRegion ? 'My region' : 'All Tournaments'}
           </Link>
           {namesDirectors && (
-            <Button type="button" variant="outline" className="ml-4 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setDirectorsOpen(true)}>
+            <Button type="button" variant="outline" className="ml-4" onClick={() => setDirectorsOpen(true)}>
               <Users className="mr-1.5 size-4" aria-hidden="true" /> Directors
             </Button>
           )}

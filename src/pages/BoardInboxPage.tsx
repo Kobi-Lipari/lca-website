@@ -15,6 +15,7 @@
 // A list that could not be loaded says so and offers another try; only a
 // refusal from the server (not signed in, not allowed) reads as "no inbox".
 
+import { Link } from 'react-router-dom'
 import { PinnedNote } from '@/components/PinnedNote'
 import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -36,6 +37,7 @@ import {
   type ApiTicketMessage,
 } from '@/lib/api'
 import { ApiError } from '@/lib/http'
+import { needsSecondStep } from '@/areas/admin/secondStep'
 import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
 
@@ -67,6 +69,7 @@ export function BoardInboxPage() {
   const [tickets, setTickets] = useState<ApiBoardTicket[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [general, setGeneral] = useState(false)
+  const [codeNeeded, setCodeNeeded] = useState(false)
   const [selected, setSelected] = useState<ApiBoardTicket | null>(null)
   const [messages, setMessages] = useState<ApiTicketMessage[]>([])
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
@@ -118,7 +121,8 @@ export function BoardInboxPage() {
       .catch((err: unknown) => {
         if (cancelled) return
         // The server's own refusal is "no inbox"; anything else (no connection, a fault) is a list that did not load.
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
+        if (needsSecondStep(err)) setCodeNeeded(true)
+        else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
         else setLoadFailed(true)
       })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -239,6 +243,16 @@ export function BoardInboxPage() {
         <Button type="button" variant="outline" className="mt-4 min-h-11" onClick={() => { setLoadFailed(false); setLoading(true); setAttempt((n) => n + 1) }}>
           Try again
         </Button>
+      </div>
+    )
+  }
+
+  if (codeNeeded) {
+    return (
+      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+        <h1 className="text-xl font-bold text-ink">Your code is needed</h1>
+        <p className="mt-2 text-sm text-muted-foreground">The board inbox needs a code from an authenticator app on your phone.</p>
+        <Link to="/account/security" className="mt-2 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">Set up or enter your code</Link>
       </div>
     )
   }
