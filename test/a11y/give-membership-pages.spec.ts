@@ -76,6 +76,8 @@ for (const scheme of ['light', 'dark'] as const) {
           await page.getByLabel('Me and my children').check()
           await page.getByLabel('How many children?').selectOption('5')
           await expect(page.getByRole('status').first()).toContainText('each extra child is a $5 Scholastic membership')
+          // With the questions mid-screen, as they are read: axe counts a radio half under the sticky header as a 10 pixel target.
+          await page.getByRole('status').first().evaluate((el) => el.scrollIntoView({ block: 'center' }))
           await clean(page, 'the household questions answered')
 
           // "Am I a member?": the server's one answer is stood in for, so no mail is sent and nothing outside is reached.
