@@ -4,6 +4,7 @@ import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/m
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { pausedNow } from '../pauses'
+import { isValidUscfId } from '../uscf'
 import { addressChanged, carryChoicesStatements } from '../mail/carryChoices'
 import { normalizeAddress } from '../../../domain/mail/address'
 
@@ -93,16 +94,19 @@ export async function upsertMemberFromAuth(
     // and last name when the sign-up form gave them, else the one-line name,
     // else the address, whose name is only ever a guess to check.
     const meta = user.user_metadata ?? {}
-    const typed = storedNameFromParts(meta.first_name, meta.last_name)
+    // It is what was sent at sign-up, so it is held to the same rules as a name saved on the profile.
+    const usable = (stored: StoredName | null) => (stored && !validateFullName(stored.fullName) ? stored : null)
+    const typed = usable(storedNameFromParts(meta.first_name, meta.last_name))
     const line = typeof meta.full_name === 'string' ? meta.full_name : ''
     const name = typed
-      ?? (tidyName(line) ? storedNameFromLine(line) : null)
-      ?? storedNameFromLine(user.email?.split('@')[0] || 'Member', { guessFrom: user.email })
-    // The sign-up's own record is written by whoever signed up, so an ID another account holds is not taken from it:
-    // the row is made without one, and the profile form then says why. An admin's invite writes what the admin typed.
+      ?? usable(tidyName(line) ? storedNameFromLine(line) : null)
+      ?? storedNameFromLine((user.email?.split('@')[0] || 'Member').slice(0, MAX_NAME_LENGTH), { guessFrom: user.email })
+    // The sign-up's own record is written by whoever signed up, so only an 8 digit ID no other account holds is taken
+    // from it: else the row is made without one, and the profile form then says why. An admin's invite writes what the
+    // admin typed.
     let uscfId = (user.user_metadata?.uscf_id as string | undefined) ?? null
     if (uscfId !== null && !byAdmin) {
-      uscfId = typeof uscfId === 'string' && uscfId.trim() ? uscfId.trim() : null
+      uscfId = typeof uscfId === 'string' && isValidUscfId(uscfId) ? uscfId.trim() : null
       if (uscfId !== null && await uscfIdTaken(db, uscfId, user.id)) uscfId = null
     }
     await withNameParts(
