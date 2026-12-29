@@ -40,9 +40,12 @@ export function WhatYouGet() {
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TILES.map((tile) => (
           <li key={tile.title} className="rounded-xl border bg-card p-5 shadow-sm">
-            <tile.icon className="size-6 text-ink" aria-hidden />
-            <h3 className="mt-3 font-semibold text-ink">{tile.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{tile.body}</p>
+            {/* On a phone the mark sits beside its title, to save height; from 640 pixels it stands above it. */}
+            <div className="flex items-center gap-3 sm:block">
+              <tile.icon className="size-6 shrink-0 text-ink" aria-hidden />
+              <h3 className="min-w-0 font-semibold text-ink sm:mt-3">{tile.title}</h3>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground sm:mt-1">{tile.body}</p>
           </li>
         ))}
       </ul>
