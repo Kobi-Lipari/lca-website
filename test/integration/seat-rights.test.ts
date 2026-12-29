@@ -161,6 +161,16 @@ describe('a regional representative names a director', () => {
     expect(answer.status).toBe(200)
     expect(await answer.json()).toEqual({ members: [{ id: expect.any(String), full_name: 'Quillon Example' }] })
 
+    // Two of one name are told apart by US Chess ID alone, and one without an ID shows nothing.
+    const one = await seedMember({ fullName: 'Twinned Sample', email: 'first@sample.test.lca', uscfId: '11112222' })
+    const two = await seedMember({ fullName: 'Twinned Sample', email: 'second@sample.test.lca' })
+    await env.DB.prepare('UPDATE members SET uscf_id = NULL WHERE id = ?').bind(two).run()
+    const twins = await (await find(rep, drafted, 'twinned')).response.text()
+    expect(twins).not.toMatch(/@|first|second/)
+    expect((JSON.parse(twins) as { members: unknown[] }).members).toEqual(expect.arrayContaining([
+      { id: one, full_name: 'Twinned Sample', uscf_id: '11112222' }, { id: two, full_name: 'Twinned Sample' },
+    ]))
+
     const other = await seedTournament({ clubId })
     expect((await find(rep, other, 'quillon')).status).toBe(403)
     expect((await find(await seedMember(), drafted, 'quillon')).status).toBe(403)

@@ -14,7 +14,7 @@ import {
   parseBody,
 } from '../../../../utils/response'
 import { limit } from '../../../../utils/rateLimit'
-import { FIND_MAX, FIND_MIN, PEOPLE_WORDS, asHints, findMembers } from '../../clubs/[id]/officers'
+import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 
 /** The 403 of a regional representative who names themselves a director of an event they run as the representative. */
 export const NO_SELF_DIRECTOR = 'You run this event as its regional representative, so you cannot name yourself a director.'
@@ -116,21 +116,40 @@ async function requireCanAssign(
 /** The most name searches one person who may assign directors makes in an hour. */
 export const DIRECTOR_FINDS_AN_HOUR = 300
 
+/** The fewest and most letters a name search takes, and the most people it answers. */
+export const DIRECTOR_FIND_MIN = 2
+export const DIRECTOR_FIND_MAX = 100
+export const DIRECTOR_FIND_LIMIT = 10
+
+export const DIRECTOR_FIND_WORDS = {
+  tooShort: 'Type at least two letters of the person\'s name.',
+  tooLong: 'Type no more than 100 characters of the person\'s name.',
+  busy: 'You have searched too many times this hour. Try again in an hour.',
+  cannot: 'The search cannot be made right now. Try again later.',
+} as const
+
 /**
  * ?find=: a name search for whoever may assign this event's directors, a regional representative among them, who may
- * not read the member list. Names only, and for twins the start of an address that tells them apart (the whole address
- * for an LCA admin), as a club's people are found (../../clubs/[id]/officers.ts).
+ * not read the member list. Names only; where two people share a name, each one's US Chess ID if they have one, and
+ * never any part of an address. Walk-in rows, children's profiles and accounts nobody has named are not answered.
  */
 async function findDirector(context: EventContext<Env, string, unknown>, find: string): Promise<Response> {
   const gate = await requireCanAssign(context)
   if (gate instanceof Response) return gate
   const text = find.trim()
-  if (text.length < FIND_MIN) return errorResponse(PEOPLE_WORDS.findTooShort, 400)
-  if (text.length > FIND_MAX) return errorResponse(PEOPLE_WORDS.findTooLong, 400)
+  if (text.length < DIRECTOR_FIND_MIN) return errorResponse(DIRECTOR_FIND_WORDS.tooShort, 400)
+  if (text.length > DIRECTOR_FIND_MAX) return errorResponse(DIRECTOR_FIND_WORDS.tooLong, 400)
   const counted = await limit(context.env, context.request, 'admin/tournaments/directors:find', { perHour: DIRECTOR_FINDS_AN_HOUR, key: gate.actor.id })
-  if (!counted.ok) return errorResponse(counted.status === 429 ? PEOPLE_WORDS.findBusy : PEOPLE_WORDS.findCannot, counted.status)
-  const found = await findMembers(context.env.DB, text, gate.actor.id)
-  const members = gate.actor.role === 'lca_admin' ? found : await asHints(context.env.DB, found, gate.actor.id)
+  if (!counted.ok) return errorResponse(counted.status === 429 ? DIRECTOR_FIND_WORDS.busy : DIRECTOR_FIND_WORDS.cannot, counted.status)
+  const { results } = await context.env.DB.prepare(
+    `SELECT m.id, m.full_name, m.uscf_id,
+            (SELECT COUNT(*) FROM members t WHERE t.full_name = m.full_name AND t.role != 'guest' AND t.guardian_id IS NULL) AS same_name
+       FROM members m
+      WHERE m.role != 'guest' AND m.guardian_id IS NULL AND m.full_name != ? AND instr(lower(m.full_name), lower(?)) > 0
+      ORDER BY m.full_name COLLATE NOCASE, m.id
+      LIMIT ?`,
+  ).bind(PAST_MEMBER_NAME, text, DIRECTOR_FIND_LIMIT).all<{ id: string; full_name: string; uscf_id: string | null; same_name: number }>()
+  const members = (results ?? []).map((r) => ({ id: r.id, full_name: r.full_name, ...(r.same_name > 1 && r.uscf_id ? { uscf_id: r.uscf_id } : {}) }))
   return jsonResponse({ members }, 200, { 'Cache-Control': 'no-store' })
 }
 

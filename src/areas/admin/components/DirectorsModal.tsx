@@ -71,7 +71,7 @@ export function DirectorsModal({ tournament, onClose }: {
   const names = useDirectorNameSearch(tournament.id, namesOnly ? search : '', chosen)
   const found = namesOnly ? names : list
   const problem = namesOnly ? names.problem : list.refused ? null : memberSearchWords(list)
-  const matches: Array<{ id: string; full_name: string; email?: string }> = found.matches
+  const matches: Array<{ id: string; full_name: string; email?: string; uscf_id?: string | null }> = found.matches
 
   async function assign(memberId: string) {
     setBusyId(memberId)
@@ -168,7 +168,9 @@ export function DirectorsModal({ tournament, onClose }: {
                     <div key={m.id} className="flex items-center justify-between border-b border-border px-3 py-2 last:border-0">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{m.full_name}</p>
-                        {m.email && <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
+                        {namesOnly
+                          ? m.uscf_id && <p className="truncate text-xs text-muted-foreground">US Chess ID {m.uscf_id}</p>
+                          : <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
                       </div>
                       <Button
                         type="button"

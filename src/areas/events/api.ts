@@ -395,16 +395,16 @@ export async function adminGetTournamentDirectors(
   return data.directors
 }
 
-/** A name search for whoever may assign this event's directors: names, with a hint only between twins. */
+/** A name search for whoever may assign this event's directors: names, with a US Chess ID only between two of one name. */
 export async function adminFindDirectorByName(
   tournamentId: string,
   text: string,
-): Promise<Array<{ id: string; full_name: string; email?: string }>> {
+): Promise<Array<{ id: string; full_name: string; uscf_id?: string }>> {
   const response = await fetch(
     `/api/admin/tournaments/${tournamentId}/directors?find=${encodeURIComponent(text)}`,
     { headers: await authHeaders() },
   )
-  const data = await handleResponse<{ members: Array<{ id: string; full_name: string; email?: string }> }>(response)
+  const data = await handleResponse<{ members: Array<{ id: string; full_name: string; uscf_id?: string }> }>(response)
   return data.members
 }
 

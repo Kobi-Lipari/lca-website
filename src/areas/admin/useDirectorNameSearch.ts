@@ -10,7 +10,7 @@ import { adminFindDirectorByName } from '@/lib/api'
 import { ApiError } from '@/lib/http'
 
 export interface NameSearch {
-  matches: Array<{ id: string; full_name: string; email?: string }>
+  matches: Array<{ id: string; full_name: string; uscf_id?: string }>
   /** The search the matches answer; '' before any. */
   searched: string
   /** The server's words when the search could not be made, or null. */
