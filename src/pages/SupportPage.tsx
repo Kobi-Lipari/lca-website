@@ -1,6 +1,6 @@
 // src/pages/SupportPage.tsx
 import { isMailMessage } from '@domain/mail/helpReply'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Plus } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useFormSpamCheck } from '@/components/forms/FormSpamCheck'
 import { useAuth } from '@/contexts/auth-context'
+import { useOpenInView, useReturnToRow } from '@/hooks/useOpenInView'
 import { ACTION_SIZE } from '@/lib/brand'
 import { clearDraft, cn, readDraft, writeDraft } from '@/lib/utils'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -67,6 +68,13 @@ export function SupportPage() {
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'sending' | 'success'>('idle')
 
   const loading = !!user && ticketsFor !== user.id
+
+  // The ticket takes the list's place, so the screen is taken to its top, and Back returns to its row.
+  const pageBox = useRef<HTMLDivElement>(null)
+  const subject = useRef<HTMLHeadingElement>(null)
+  const [opens, setOpens] = useState(0)
+  useOpenInView(view === 'ticket' ? selectedTicket?.ticket.id ?? null : null, opens, pageBox, subject)
+  const returnToRow = useReturnToRow(view === 'list' && !loading, pageBox)
 
   const suggestedName =
     member?.full_name ?? (user?.user_metadata?.full_name as string | undefined) ?? ''
@@ -169,6 +177,7 @@ export function SupportPage() {
     setSelectedTicket(data)
     setReplyBody(readDraft<{ body: string }>(`reply_${data.ticket.id}`)?.body ?? '')
     setView('ticket')
+    setOpens((n) => n + 1)
   }
 
   async function openTicketById(ticketId: string) {
@@ -190,6 +199,7 @@ export function SupportPage() {
   }
 
   function backToList() {
+    if (view === 'ticket' && selectedTicket) returnToRow(selectedTicket.ticket.id)
     setView('list')
     setTicketError(null)
     if (searchParams.get('ticket') || searchParams.get('new')) {
@@ -230,7 +240,7 @@ export function SupportPage() {
 
       {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
       <div className="mx-auto max-w-6xl px-6 py-8">
-      <div className="max-w-3xl">
+      <div ref={pageBox} className="max-w-3xl scroll-mt-20">
       {/* Common answers first, for anyone, so a visitor gets help before being asked to log in. The ticket stays for the signed-in. */}
       {view === 'list' && <SupportAnswers />}
 
@@ -449,7 +459,7 @@ export function SupportPage() {
       {view === 'ticket' && selectedTicket && (
         <div>
           <div className="flex items-center gap-3 mb-6">
-            <h2 className="text-xl font-semibold text-ink">
+            <h2 ref={subject} tabIndex={-1} className="text-xl font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {selectedTicket.ticket.subject}
             </h2>
             <span
@@ -523,6 +533,7 @@ function TicketRow({
 }) {
   return (
     <button
+      data-row={ticket.id}
       onClick={onClick}
       className="w-full text-left rounded-xl border bg-card p-4 hover:bg-muted/50 transition-colors"
     >

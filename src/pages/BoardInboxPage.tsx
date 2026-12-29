@@ -36,6 +36,7 @@ import {
 } from '@/lib/api'
 import { ApiError } from '@/lib/http'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -85,25 +86,12 @@ export function BoardInboxPage() {
   const subject = useRef<HTMLHeadingElement>(null)
   const openId = selected?.id ?? null
 
-  // An opened message that is not on the screen (a phone, where it sits under the list) is brought into view, and the
-  // keyboard goes to its subject. One already in view, as beside the list on a wide screen, is left alone.
-  useEffect(() => {
-    const box = detailBox.current
-    if (!openId || !box || typeof box.scrollIntoView !== 'function') return
-    const top = box.getBoundingClientRect().top
-    if (top >= 0 && top < window.innerHeight * 0.6) return
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    box.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
-    subject.current?.focus({ preventScroll: true })
-  }, [openId])
+  const [opens, setOpens] = useState(0)
+  useOpenInView(openId, opens, detailBox, subject)
 
-  /** Back to the row the open message came from: on the screen again, with the keyboard on it. */
+  /** Back to the row the open message came from. */
   function backToList() {
-    const row = listBox.current?.querySelector<HTMLElement>('button[aria-current="true"]') ?? listBox.current
-    if (!row) return
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
-    row.focus({ preventScroll: true })
+    showRow(listBox.current?.querySelector<HTMLElement>('button[aria-current="true"]') ?? listBox.current)
   }
   const [deleting, setDeleting] = useState(false)
 
@@ -153,6 +141,7 @@ export function BoardInboxPage() {
   const vacantCount = tickets.filter((t) => t.seat_holder_count === 0 && awaitingReply(t)).length
 
   async function openTicket(ticket: ApiBoardTicket) {
+    setOpens((n) => n + 1)
     setSelected(ticket)
     setMessages([])
     setDraft('')
