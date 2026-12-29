@@ -395,6 +395,19 @@ export async function adminGetTournamentDirectors(
   return data.directors
 }
 
+/** A name search for whoever may assign this event's directors: names, with a hint only between twins. */
+export async function adminFindDirectorByName(
+  tournamentId: string,
+  text: string,
+): Promise<Array<{ id: string; full_name: string; email?: string }>> {
+  const response = await fetch(
+    `/api/admin/tournaments/${tournamentId}/directors?find=${encodeURIComponent(text)}`,
+    { headers: await authHeaders() },
+  )
+  const data = await handleResponse<{ members: Array<{ id: string; full_name: string; email?: string }> }>(response)
+  return data.members
+}
+
 export async function adminAssignTournamentDirector(
   tournamentId: string,
   memberId: string,

@@ -13,6 +13,8 @@ import {
   jsonResponse,
   parseBody,
 } from '../../../../utils/response'
+import { limit } from '../../../../utils/rateLimit'
+import { FIND_MAX, FIND_MIN, PEOPLE_WORDS, asHints, findMembers } from '../../clubs/[id]/officers'
 
 /** The 403 of a regional representative who names themselves a director of an event they run as the representative. */
 export const NO_SELF_DIRECTOR = 'You run this event as its regional representative, so you cannot name yourself a director.'
@@ -111,7 +113,30 @@ async function requireCanAssign(
   return { tournamentId, tournamentName: tournament.name, actor: authed.member, person, clubId: tournament.club_id }
 }
 
+/** The most name searches one person who may assign directors makes in an hour. */
+export const DIRECTOR_FINDS_AN_HOUR = 300
+
+/**
+ * ?find=: a name search for whoever may assign this event's directors, a regional representative among them, who may
+ * not read the member list. Names only, and for twins the start of an address that tells them apart (the whole address
+ * for an LCA admin), as a club's people are found (../../clubs/[id]/officers.ts).
+ */
+async function findDirector(context: EventContext<Env, string, unknown>, find: string): Promise<Response> {
+  const gate = await requireCanAssign(context)
+  if (gate instanceof Response) return gate
+  const text = find.trim()
+  if (text.length < FIND_MIN) return errorResponse(PEOPLE_WORDS.findTooShort, 400)
+  if (text.length > FIND_MAX) return errorResponse(PEOPLE_WORDS.findTooLong, 400)
+  const counted = await limit(context.env, context.request, 'admin/tournaments/directors:find', { perHour: DIRECTOR_FINDS_AN_HOUR, key: gate.actor.id })
+  if (!counted.ok) return errorResponse(counted.status === 429 ? PEOPLE_WORDS.findBusy : PEOPLE_WORDS.findCannot, counted.status)
+  const found = await findMembers(context.env.DB, text, gate.actor.id)
+  const members = gate.actor.role === 'lca_admin' ? found : await asHints(context.env.DB, found, gate.actor.id)
+  return jsonResponse({ members }, 200, { 'Cache-Control': 'no-store' })
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const find = new URL(context.request.url).searchParams.get('find')
+  if (find !== null) return findDirector(context, find)
   const tournamentId = context.params.id as string
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed

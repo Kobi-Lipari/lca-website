@@ -4,7 +4,8 @@ import { applyWalkInLookup, type WalkInFilled } from '@/areas/events/walkInLooku
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EventConsolePage } from '@/pages/EventConsolePage'
 import { EventSetupPage } from '@/pages/EventSetupPage'
-import { ArrowLeft, Eye, EyeOff, Trophy } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, Trophy, Users } from 'lucide-react'
+import { DirectorsModal } from '@/areas/admin/components/DirectorsModal'
 
 import { Button } from '@/components/ui/button'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -1338,6 +1339,9 @@ function useManageEditor() {
 export type ManageEditorState = ReturnType<typeof useManageEditor>
 
 function ManageEditor() {
+  // The Directors window on this page, for a regional representative, who has no tournament list to open it from.
+  const { role: viewerRole, member: viewer, managedClubs } = useAuth()
+  const [directorsOpen, setDirectorsOpen] = useState(false)
   const m = useManageEditor()
   const {
     id, tournament, roster, games, standings, prizes, standingsView, setStandingsView, loading,
@@ -1379,6 +1383,11 @@ function ManageEditor() {
     )
   }
 
+  // A regional representative names directors on a club event in their region that they drafted (the server's
+  // canAssignDirectors decides again).
+  const namesDirectors = regionEventsOn() && viewerRole !== 'lca_admin' && !!viewer && tournament.created_by === viewer.id &&
+    !!tournament.club_id && (managedClubs ?? []).some((c) => c.id === tournament.club_id)
+
   const activeRoster = roster.filter((p) => !p.withdrawn_at)
   // Finished or cancelled, the event has one status, and nothing about registering or coming up.
   const over = tournament.status === 'completed' || isCancelled(tournament.cancelled_at)
@@ -1400,12 +1409,18 @@ function ManageEditor() {
   return (
     // Every control on the page is at least 44 pixels each way (a tick box keeps its own size).
     <div className="[&_button]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden])]:min-h-11 [&_button]:min-w-11">
+      {directorsOpen && <DirectorsModal tournament={tournament} onClose={() => setDirectorsOpen(false)} />}
       {/* Hero */}
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <Link to={backToRegion ? '/workspace/region' : backHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
             <ArrowLeft className="size-4" />{backToRegion ? 'My region' : 'All Tournaments'}
           </Link>
+          {namesDirectors && (
+            <Button type="button" variant="outline" className="ml-4 border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white" onClick={() => setDirectorsOpen(true)}>
+              <Users className="mr-1.5 size-4" aria-hidden="true" /> Directors
+            </Button>
+          )}
           <div className="mt-4 flex items-start justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3">
               <Trophy className="size-8 text-lca-gold" />

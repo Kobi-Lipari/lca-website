@@ -5,7 +5,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { env } from 'cloudflare:test'
 import { invoke, resetHarness } from './harness'
-import { seedMember, seedSeat } from './factories'
+import { seedClub, seedMember, seedSeat, seedTournament } from './factories'
+import { onRequestGet as directorsGet } from '../../functions/api/admin/tournaments/[id]/directors'
 
 import { onRequestPost as docPost } from '../../functions/api/governance/documents'
 import { onRequestPut as docPut, onRequestDelete as docDelete } from '../../functions/api/governance/documents/[id]'
@@ -128,5 +129,32 @@ describe('the board inbox by seat', () => {
     expect(listed.body.needsSecondStep).toBe(false)
     expect(listed.body.tickets.map((t) => t.id)).toEqual([own])
     expect((await openOne(who, general)).status).toBe(403)
+  })
+})
+
+describe('a regional representative names a director', () => {
+  async function regionRep(): Promise<{ rep: string; clubId: string }> {
+    const rep = await seedMember()
+    const seatId = await seedSeat({ slug: `region-${crypto.randomUUID().slice(0, 8)}` }, [rep])
+    await env.DB.prepare(`UPDATE board_members SET category = 'regional_rep' WHERE id = ?`).bind(seatId).run()
+    await env.DB.prepare('INSERT INTO seat_regions (seat_id, region) VALUES (?, ?)').bind(seatId, 'Acadiana Test').run()
+    const clubId = await seedClub()
+    await env.DB.prepare(`UPDATE clubs SET region = 'Acadiana Test' WHERE id = ?`).bind(clubId).run()
+    return { rep, clubId }
+  }
+  const find = (as: string, event: string, text: string) => invoke(directorsGet as never, { path: `/api/admin/tournaments/${event}/directors?find=${text}`, as, params: { id: event } })
+
+  it('finds a person by name alone on an event they drafted, and on no other', async () => {
+    const { rep, clubId } = await regionRep()
+    await seedMember({ fullName: 'Quillon Example', email: 'quillon@sample.test.lca' })
+    const drafted = await seedTournament({ clubId })
+    await env.DB.prepare('UPDATE tournaments SET created_by = ? WHERE id = ?').bind(rep, drafted).run()
+    const answer = await find(rep, drafted, 'quillon')
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toEqual({ members: [{ id: expect.any(String), full_name: 'Quillon Example' }] })
+
+    const other = await seedTournament({ clubId })
+    expect((await find(rep, other, 'quillon')).status).toBe(403)
+    expect((await find(await seedMember(), drafted, 'quillon')).status).toBe(403)
   })
 })

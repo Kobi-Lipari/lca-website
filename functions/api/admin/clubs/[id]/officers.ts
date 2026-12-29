@@ -91,7 +91,7 @@ async function listOfficers(db: D1Database, clubId: string) {
  * NOCASE fold A to Z alone: an accented capital does not match its small
  * letter, so "É" finds only "É".
  */
-async function findMembers(db: D1Database, text: string, keeperId: string): Promise<Array<{ id: string; full_name: string; email?: string }>> {
+export async function findMembers(db: D1Database, text: string, keeperId: string): Promise<Array<{ id: string; full_name: string; email?: string }>> {
   // A member's email comes with them only when another member who may be chosen (neither a walk-in row nor a child
   // profile) has exactly the same full name, counted over every such member and not only the ten answered, so a
   // keeper can tell the two apart; the answer of Tuesday, December 1, 2026. Anyone whose name is their own
@@ -119,7 +119,7 @@ async function findMembers(db: D1Database, text: string, keeperId: string): Prom
  * For a keeper who is not an LCA admin, a twin's address is cut to the start that tells the twins apart
  * (domain/mail/sameNameHints.ts), never the whole of it. It rides in the same `email` key the page shows.
  */
-async function asHints(db: D1Database, found: Array<{ id: string; full_name: string; email?: string }>, keeperId: string) {
+export async function asHints(db: D1Database, found: Array<{ id: string; full_name: string; email?: string }>, keeperId: string) {
   const names = [...new Set(found.filter((m) => m.email).map((m) => m.full_name))]
   if (names.length === 0) return found
   const { results } = await db
