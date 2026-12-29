@@ -7,5 +7,5 @@ import type { ReactNode } from 'react'
  * place. It must be a direct child of the box that holds those buttons, or it has nothing to stay within.
  */
 export function PinnedNote({ children }: { children: ReactNode }) {
-  return <div data-slot="pinned-note" className="sticky top-[var(--header-h,0px)] z-20 bg-background py-2">{children}</div>
+  return <div data-slot="pinned-note" className="sticky top-[var(--header-h,0px)] z-20 bg-[var(--calm-page,var(--ground))] py-2">{children}</div>
 }

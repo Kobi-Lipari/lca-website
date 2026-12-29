@@ -330,7 +330,7 @@ export function AdminClubPage() {
       {/* ── Body ── */}
       <section className="mx-auto max-w-6xl px-6 py-8">
         {error && (
-          <p role="alert" className="sticky top-[var(--header-h,0px)] z-20 mb-6 rounded-lg border border-destructive/30 bg-background px-3 py-2 text-sm text-destructive">
+          <p role="alert" className="sticky top-[var(--header-h,0px)] z-20 mb-6 rounded-lg border border-destructive/30 bg-[var(--calm-page,var(--ground))] px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
