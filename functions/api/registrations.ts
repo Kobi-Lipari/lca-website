@@ -31,6 +31,7 @@ import {
 } from '../utils/registration/guardedEntries'
 import { pauseRefusal } from '../utils/pauses'
 import { CANCELLED_REFUSALS, isCancelled } from '../../domain/events/cancelled'
+import { placesTaken } from '../utils/registration/seats'
 
 /** The answer for a member who already has an entry in the event, on the waitlist or withdrawn. */
 function alreadyEntered(existing: { withdrawn_at: string | null; waitlisted_at: string | null }): Response {
@@ -191,13 +192,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   if (tournament.max_players != null) {
-    const countRow = await context.env.DB.prepare(
-      'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
-    )
-      .bind(body.tournamentId)
-      .first<{ count: number }>()
-
-    if ((countRow?.count ?? 0) >= tournament.max_players) {
+    if ((await placesTaken(context.env.DB, tournament.id)) >= tournament.max_players) {
       if (!body.waitlist) {
         return jsonResponse({ error: 'This tournament is full. You can join the waitlist.', full: true }, 400)
       }

@@ -11,6 +11,7 @@ import { loadSchedules } from '../../utils/events/schedulesRepo'
 import { NEW_LIVE_ON, isOver, isPublicGame, publishedKeys } from '../../utils/live/published'
 import { ROSTER_SHORT_NAMES, publicRoster, publiclyRanked, publicTournamentAnswer, type RosterRead } from '../../utils/events/publicAnswer'
 import { settingOn, settingOnFor } from '../../utils/siteSettings'
+import { placesTaken } from '../../utils/registration/seats'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -156,5 +157,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     standings,
     prizes,
     myRegistration,
+    // Where the event has a limit, how many of its places are taken: not every entry on the list takes one.
+    ...(tournament.max_players != null ? { seats_taken: await placesTaken(context.env.DB, tournamentId) } : {}),
   })
 }

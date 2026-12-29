@@ -95,7 +95,7 @@ describe('a member and a non-member pay the same', () => {
       const res = await invoke(waitlistPost, { method: 'POST', as: admin, params: { id: tournamentId }, body: { registrationId: reg } })
       expect(res.status, membershipStatus).toBe(200)
       offered.push((await res.json<{ amount: number }>()).amount)
-      expect(await env.DB.prepare('SELECT amount FROM payments WHERE id = ?').bind(`pay-${reg}`).first(), membershipStatus)
+      expect(await env.DB.prepare('SELECT amount FROM payments WHERE reference_id = ?').bind(reg).first(), membershipStatus)
         .toEqual({ amount: tier.charged })
     }
     expect(offered).toEqual([tier.charged, tier.charged])

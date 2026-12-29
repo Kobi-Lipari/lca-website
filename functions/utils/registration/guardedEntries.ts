@@ -23,6 +23,8 @@
 // Ids are made by the caller, never by a SQL default. The 0053 triggers fill
 // schedule_id and leave the section_id set here alone.
 
+import { holdsPlaceSql } from './seats'
+
 export interface GuardedEntry {
   registrationId: string
   memberId: string
@@ -41,15 +43,15 @@ const byesText = (byeRounds: number[]) => (byeRounds.length > 0 ? JSON.stringify
 /**
  * Every player in the group has a member row (a walk-in's guest row is
  * written earlier in the same batch, and only when it may be), none of them
- * is entered yet, and the seats are there: seats are the entries neither
- * withdrawn nor waiting, and the group needs as many as it has players.
+ * is entered yet, and the seats are there: seats are the entries ./seats.ts
+ * counts, and the group needs as many as it has players.
  */
 const GROUP_FITS = `(SELECT COUNT(*) FROM members WHERE id IN (SELECT value FROM json_each(?9))) = json_array_length(?9)
          AND NOT EXISTS (SELECT 1 FROM registrations
                      WHERE tournament_id = ?2 AND member_id IN (SELECT value FROM json_each(?9)))
          AND (SELECT max_players IS NULL OR max_players - (
-                SELECT COUNT(*) FROM registrations
-                 WHERE tournament_id = ?2 AND withdrawn_at IS NULL AND waitlisted_at IS NULL
+                SELECT COUNT(*) FROM registrations r
+                 WHERE r.tournament_id = ?2 AND ${holdsPlaceSql('r')}
               ) >= json_array_length(?9)
               FROM tournaments WHERE id = ?2)`
 

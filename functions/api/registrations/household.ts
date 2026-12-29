@@ -42,6 +42,7 @@ import {
   type CartPlayer, type CartResult,
 } from '../../../domain/registration/householdCart'
 import { pauseRefusal } from '../../utils/pauses'
+import { placesTaken } from '../../utils/registration/seats'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -252,10 +253,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const cart: CartResult = built
 
   if (tournament.max_players != null) {
-    const countRow = await db.prepare(
-      'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
-    ).bind(tournament.id).first<{ count: number }>()
-    const left = tournament.max_players - (countRow?.count ?? 0)
+    const left = tournament.max_players - (await placesTaken(db, tournament.id))
     if (left < resolved.length) {
       return errorResponse(left <= 0 ? 'This tournament is full' : `Only ${left} spot${left === 1 ? '' : 's'} left, fewer than the ${resolved.length} players you selected`, 400)
     }

@@ -35,7 +35,7 @@ import { sendMembershipConfirmation } from '../membership/confirmationEmail'
 import { sendRegistrationConfirmations } from './registrationEmails'
 import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
-import { money } from '../payments/settleTournament'
+import { money, noteOverLimit } from '../payments/settleTournament'
 import { isCancelled } from '../../../domain/events/cancelled'
 
 /** ok: settled, already settled, or held for review. retry: the answer to Stripe that asks for the delivery again. */
@@ -385,6 +385,7 @@ async function settleOrder(
     return 'ok'
   }
   await sendRegistrationConfirmations(env, siteUrl, entryIds)
+  await noteOverLimit(env, entryIds)
   return 'ok'
 }
 

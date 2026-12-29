@@ -20,7 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   emailOutbox, flushWaitUntil, invoke, resetHarness, signStripePayload, stripeBehavior, stripeExpireCalls, stripeSessions,
 } from './harness'
-import { seedAdmin, seedMember, seedTournament, seedTournamentDirector } from './factories'
+import { seedAdmin, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
 import { CHECKOUT_EXPIRE_FAILED_LOG } from '../../functions/utils/stripe'
 
 import { onRequestPost as registrationsPost } from '../../functions/api/registrations'
@@ -414,16 +414,38 @@ describe('a request that loses the seat after making its checkout closes that ch
     return out
   }
 
+  /**
+   * Runs `request`, and while Stripe is making its checkout the event's places are taken by entries that count: an
+   * unpaid online entry takes none, so this is how a paid request can lose its place between the count and the write.
+   */
+  const whileStripeAnswers = async <T>(tournamentId: string, places: number, request: () => Promise<T>): Promise<T> => {
+    const underneath = globalThis.fetch
+    let once = true
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const asked = new Request(input as RequestInfo, init)
+      if (once && new URL(asked.url).pathname === '/v1/checkout/sessions' && asked.method === 'POST') {
+        once = false
+        for (let i = 0; i < places; i++) await seedRegistration({ tournamentId, memberId: await seedMember(), section: 'Open', paymentStatus: 'paid' })
+      }
+      return underneath(input, init)
+    }) as typeof fetch
+    try {
+      return await request()
+    } finally {
+      globalThis.fetch = underneath
+    }
+  }
+
   it('one player against another for the last seat', async () => {
     const tournamentId = await seedTournament({ maxPlayers: 1, sections: SECTIONS })
-    const [a, b] = [await seedMember(), await seedMember()]
+    const a = await seedMember()
 
-    const results = await Promise.all([a, b].map((as) =>
-      invoke(registrationsPost, { method: 'POST', as, body: { tournamentId, section: 'Open' } })))
+    const result = await whileStripeAnswers(tournamentId, 1, () =>
+      invoke(registrationsPost, { method: 'POST', as: a, body: { tournamentId, section: 'Open' } }))
     await flushWaitUntil()
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400])
-    expect(stripeSessions).toHaveLength(2)
+    expect(result.status).toBe(400)
+    expect(stripeSessions).toHaveLength(1)
     const lost = await unwritten()
     expect(lost).toHaveLength(1)
     expect(stripeExpireCalls).toEqual(lost)
@@ -431,21 +453,18 @@ describe('a request that loses the seat after making its checkout closes that ch
 
   it('one family against another for the last two seats', async () => {
     const tournamentId = await seedTournament({ maxPlayers: 2, sections: SECTIONS })
-    const families = []
-    for (let f = 0; f < 2; f++) {
-      const parent = await seedMember()
-      const kids = [await seedMember(), await seedMember()]
-      await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id IN (?, ?)').bind(parent, ...kids).run()
-      families.push({ parent, kids })
-    }
+    const parent = await seedMember()
+    const kids = [await seedMember(), await seedMember()]
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id IN (?, ?)').bind(parent, ...kids).run()
 
-    const results = await Promise.all(families.map((f) => invoke(batchPost, {
-      method: 'POST', as: f.parent,
-      body: { tournamentId, entries: f.kids.map((memberId) => ({ memberId, section: 'Open' })) },
-    })))
+    const result = await whileStripeAnswers(tournamentId, 2, () => invoke(batchPost, {
+      method: 'POST', as: parent,
+      body: { tournamentId, entries: kids.map((memberId) => ({ memberId, section: 'Open' })) },
+    }))
     await flushWaitUntil()
 
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400])
+    expect(result.status).toBe(400)
+    expect(await result.json()).toEqual({ error: 'This tournament is full' })
     const lost = await unwritten()
     expect(lost).toHaveLength(1)
     expect(stripeExpireCalls).toEqual(lost)

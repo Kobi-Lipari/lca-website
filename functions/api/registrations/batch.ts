@@ -34,6 +34,7 @@ import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { pauseRefusal } from '../../utils/pauses'
 import { CANCELLED_REFUSALS, isCancelled } from '../../../domain/events/cancelled'
+import { placesTaken } from '../../utils/registration/seats'
 
 const MAX_ENTRIES = 9
 
@@ -186,10 +187,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   if (tournament.max_players != null) {
-    const countRow = await db.prepare(
-      'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
-    ).bind(tournament.id).first<{ count: number }>()
-    const left = tournament.max_players - (countRow?.count ?? 0)
+    const left = tournament.max_players - (await placesTaken(db, tournament.id))
     if (left < resolved.length) {
       return errorResponse(
         left <= 0
@@ -278,10 +276,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // The seats went to someone else after the count above: answered as that
     // count would answer now, when it gives an answer.
     if (tournament.max_players != null) {
-      const countRow = await db.prepare(
-        'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
-      ).bind(tournament.id).first<{ count: number }>()
-      const left = tournament.max_players - (countRow?.count ?? 0)
+      const left = tournament.max_players - (await placesTaken(db, tournament.id))
       if (left <= 0) return errorResponse('This tournament is full', 400)
       if (left < rows.length) {
         return errorResponse(

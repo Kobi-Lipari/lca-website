@@ -38,6 +38,7 @@ import { guardedEntryStatements } from '../../../../utils/registration/guardedEn
 import { walkInRequestSchema } from '../../../../../domain/contracts/registration'
 import { eventIsCancelled } from '../../../../utils/events/cancelColumn'
 import { CANCELLED_REFUSALS } from '../../../../../domain/events/cancelled'
+import { placesTaken } from '../../../../utils/registration/seats'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -96,12 +97,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   if (tournament.max_players != null) {
-    // Seats taken, counted as online registration counts them: people on
-    // the waitlist do not hold one.
-    const countRow = await context.env.DB.prepare(
-      'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
-    ).bind(tournamentId).first<{ count: number }>()
-    if ((countRow?.count ?? 0) >= tournament.max_players) {
+    // Seats taken, counted as online registration counts them (utils/registration/seats.ts).
+    if ((await placesTaken(context.env.DB, tournamentId)) >= tournament.max_players) {
       return errorResponse('This tournament is full', 400)
     }
   }

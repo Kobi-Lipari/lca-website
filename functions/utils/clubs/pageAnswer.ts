@@ -55,6 +55,7 @@ import { louisianaToday } from '../news/dates'
 import { clubNewsActiveWhere } from '../../../domain/news/activeWindow'
 import { clubPageSections, filled } from '../../../domain/clubs/sections'
 import type { ClubPageEvent, ClubPageResponse } from '../../../domain/contracts/clubPage'
+import { shownCountSql } from '../registration/seats'
 
 /** Navy, the colour a club with none of its own is drawn in (LCA.navy in src/lib/brand.ts). */
 export const PAGE_NAVY = '#1a2744'
@@ -174,8 +175,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
   const { results: events } = await db
     .prepare(
       `SELECT t.id, t.name, t.date, t.end_date, t.status, t.registration_status, t.max_players, ${CANCEL_TIME_COLUMN},
-              (SELECT COUNT(*) FROM registrations r
-                WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count
+              ${shownCountSql('t')} AS registered_count
          FROM tournaments t
         WHERE t.club_id = ? AND ${listedWhere('t')}
         ORDER BY t.date DESC, t.id`,

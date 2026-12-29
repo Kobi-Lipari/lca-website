@@ -268,7 +268,7 @@ describe('POST /api/admin/tournaments/[id]/waitlist contract', () => {
           const label = `${JSON.stringify(columns)} ${membershipStatus} ${section}`
           expect(res.status, label).toBe(200)
           expect(await expectContract(res, offer.response), label).toEqual({ success: true, amount: expected })
-          expect(await env.DB.prepare('SELECT amount, status, member_id FROM payments WHERE id = ?').bind(`pay-${reg}`).first(), label)
+          expect(await env.DB.prepare('SELECT amount, status, member_id FROM payments WHERE reference_id = ?').bind(reg).first(), label)
             .toEqual({ amount: expected, status: expected > 0 ? 'pending' : 'completed', member_id: memberId })
         }
       }

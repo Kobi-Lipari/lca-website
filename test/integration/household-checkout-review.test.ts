@@ -210,7 +210,6 @@ describe('an order that is not paid', () => {
     const other = await seedMember({ membershipStatus: 'active' })
     const t = await seedTournament({ sections: SECTIONS, maxPlayers: 1 })
     const { body } = await order(payer, t, [{ section: 'Open' }])
-    expect((await order(other, t, [{ section: 'Open' }])).res.status).toBe(400) // full
     expect((await hook('checkout.session.expired', stripeSessions[0])).status).toBe(200)
     expect((await statusOf(body.orderId)).status).toBe('expired')
     expect((await one<{ n: number }>('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', t))!.n).toBe(0)

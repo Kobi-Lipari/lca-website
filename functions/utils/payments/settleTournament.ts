@@ -52,6 +52,7 @@ import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
 import { withCancelTimes } from '../events/cancelColumn'
 import { sendRegistrationConfirmations } from '../registration/registrationEmails'
+import { holdsPlaceSql } from '../registration/seats'
 import { listCheckoutLineItems } from '../stripe'
 
 /** The one log line for a family checkout whose lines do not match its rows and that settled nothing. */
@@ -225,10 +226,48 @@ async function apply(env: Env, siteUrl: string, intent: string | null, planned: 
   const settledRows = planned.filter((_, i) => settled.has(i))
   await sendRegistrationConfirmations(env, siteUrl, settledRows.map((p) => p.registrationId))
   await noteLatePayments(env, settledRows.map((p) => p.row.id))
+  await noteOverLimit(env, settledRows.map((p) => p.registrationId))
   for (const [i, p] of planned.entries()) {
     if (extras.has(i)) await noteExtraCharge(env, p.row, p.plan)
   }
   return { outcome: 'ok', took: settled.size + extras.size }
+}
+
+/**
+ * Tells the organizers when entries just paid for leave an event with more places taken than its limit: two people can
+ * each have a payment page open for the last place. The entries stay paid and nothing is refunded by the site.
+ */
+export async function noteOverLimit(env: Env, registrationIds: readonly string[]): Promise<void> {
+  if (registrationIds.length === 0 || !env.CONTACT_EMAIL) return
+  const { results } = await env.DB.prepare(
+    `SELECT t.name AS event, t.max_players AS places, m.full_name,
+            (SELECT COUNT(*) FROM registrations r WHERE r.tournament_id = t.id AND ${holdsPlaceSql('r')}) AS taken
+       FROM registrations x
+       JOIN tournaments t ON t.id = x.tournament_id
+       LEFT JOIN members m ON m.id = x.member_id
+      WHERE x.id IN (SELECT value FROM json_each(?)) AND x.withdrawn_at IS NULL AND t.max_players IS NOT NULL
+      ORDER BY t.id, x.id`,
+  ).bind(JSON.stringify(registrationIds)).all<{ event: string; places: number; full_name: string | null; taken: number }>()
+  const over = new Map<string, { places: number; taken: number; names: string[] }>()
+  for (const row of results ?? []) {
+    if (row.taken <= row.places) continue
+    const found = over.get(row.event) ?? { places: row.places, taken: row.taken, names: [] }
+    found.names.push(row.full_name ?? 'Player')
+    over.set(row.event, found)
+  }
+  for (const [event, { places, taken, names }] of over) {
+    const lines = [
+      `A card payment came in for ${names.join(', ')} in ${event}, and the event now has ${taken} places taken against a limit of ${places}.`,
+      'The entry is paid and on the list, and the player has been sent the usual confirmation.',
+      "Either make room, or withdraw the entry on the event's Registration tab and refund it in the Stripe dashboard.",
+    ]
+    await sendKept(env, 'refund_note', {
+      to: env.CONTACT_EMAIL,
+      subject: `Over the player limit: ${event}, ${taken} of ${places}`,
+      html: lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(''),
+      text: lines.join(' '),
+    })
+  }
 }
 
 /** The organizers' note for an extra charge: what was charged, the fee now due, and what to do with the money. */
