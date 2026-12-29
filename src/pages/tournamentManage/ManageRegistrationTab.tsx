@@ -307,7 +307,8 @@ export function ManageRegistrationTab({ m, tournament, activeRoster, checkedInCo
                                 : 'bg-lca-gold/20 text-ink',
                           )}
                           value={player.payment_status}
-                          disabled={busy || withdrawn || (!canRefund && player.payment_status === 'refunded')}
+                          // A withdrawn entry that was paid is where a refund is recorded, so an admin keeps this list for it.
+                          disabled={busy || (!canRefund && (withdrawn || player.payment_status === 'refunded'))}
                           onChange={(e) =>
                             handleRosterUpdate(player, {
                               paymentStatus: e.target.value as 'paid' | 'pending' | 'refunded',

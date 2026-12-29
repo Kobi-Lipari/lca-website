@@ -3,7 +3,8 @@ import type { Env } from '../../../../types'
 import { isResponse, requireTournamentView } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 import { getDb } from '../../../../db/client'
-import { loadSections } from '../../../../utils/events/sectionsRepo'
+import { loadSections, sectionWithRules } from '../../../../utils/events/sectionsRepo'
+import { effectiveRules } from '../../../../../domain/events/sectionRules'
 import { formatDate } from '../../../../../domain/format'
 import { hasPassed } from '../../../../../domain/format/centralTime'
 import { isValidUscfId } from '../../../../utils/uscf'
@@ -234,12 +235,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     // section's other keys is its own, and otherwise it plays the event's.
     const record = sectionRecord(sectionName)
     const own = record?.extra?.timeControl
+    // The grades the site holds entries to: the saved rules, or else the ones the section's name says ("K-5").
+    const rules = record ? effectiveRules(sectionWithRules(record)) : null
     return {
       section: {
         name: sectionName,
         timeControl: (typeof own === 'string' && own.trim()) || tournament.time_control,
-        gradeMin: record?.gradeMin ?? null,
-        gradeMax: record?.gradeMax ?? null,
+        gradeMin: rules?.gradeMin ?? null,
+        gradeMax: rules?.gradeMax ?? null,
         players: playerRows,
       },
       played: sectionGames.some((g) => PLAYED.has(g.result) && g.white_member_id && g.black_member_id),

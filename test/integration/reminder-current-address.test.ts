@@ -8,7 +8,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { notifyRegistrationOpen } from '../../functions/utils/registration/registrationOpenNotify'
-import { seedMember, seedTournament } from './factories'
+import { seedMember, seedRegistration, seedTournament } from './factories'
 import { emailOutbox, resetHarness } from './harness'
 import { bindings, dayFromToday, runDaily } from './mailRuns'
 
@@ -42,5 +42,20 @@ describe('a reminder goes to the address the account holds now', () => {
     await runDaily()
     expect(emailOutbox.filter((m) => m.to === oldAddress)).toHaveLength(0)
     expect(emailOutbox.filter((m) => m.to === newAddress).map((m) => m.subject).join(' ')).toContain('Sample Week Open')
+  })
+
+  it('the reminder for a child\'s entry writes to the parent by name and says which child', async () => {
+    const tournamentId = await seedTournament({ name: 'Sample Scholastic', date: dayFromToday(3) })
+    await env.DB.prepare('UPDATE tournaments SET reminder_1_enabled = 1, reminder_1_days_before = 3, reminder_2_enabled = 0 WHERE id = ?').bind(tournamentId).run()
+    const parent = await seedMember({ fullName: 'Pat Parent', email: 'parent-now@moved.test.lca' })
+    const child = await seedMember({ fullName: 'Kit Kid', email: 'parent-then@moved.test.lca' })
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(parent, child).run()
+    await seedRegistration({ tournamentId, memberId: child, paymentStatus: 'paid' })
+    await runDaily()
+    const sent = emailOutbox.filter((m) => m.subject.includes('Sample Scholastic'))
+    expect(sent.map((m) => m.to)).toEqual(['parent-now@moved.test.lca'])
+    expect(sent[0].html).toContain('Pat')
+    expect(sent[0].text).toContain('Hi Pat,')
+    expect(sent[0].text).toContain('Player: Kit Kid (Open)')
   })
 })

@@ -278,6 +278,8 @@ export interface Prices {
   price_now: number | null
   price_next: number | null
   next_price_change: string | null
+  /** The dearest price today, given only where price_now is 0 and another section costs money. */
+  price_top?: number
 }
 
 /**
@@ -298,14 +300,14 @@ export function eventPrices(input: PriceInput, today: string): Prices {
   const late = lowest((f) => f.late)
   const earlyHolds = early !== null && !!input.earlyDeadline && input.earlyDeadline >= today
   const lateStarted = late !== null && !!input.lateAfter && input.lateAfter <= today
-  if (earlyHolds) {
-    return { price_now: early, price_next: regular, next_price_change: addDays(input.earlyDeadline as string, 1) }
-  }
-  if (lateStarted) return { price_now: late, price_next: null, next_price_change: null }
-  if (late !== null && input.lateAfter && input.lateAfter > today) {
-    return { price_now: regular, price_next: late, next_price_change: input.lateAfter }
-  }
-  return { price_now: regular, price_next: null, next_price_change: null }
+  // "Free" alone would be wrong where only some sections are free, so the dearest price today is given too.
+  const top = Math.max(0, ...input.fees.map((f) => (earlyHolds ? f.early : lateStarted ? f.late : f.regular) ?? 0))
+  const priced = (price_now: number | null, price_next: number | null, next_price_change: string | null): Prices =>
+    ({ price_now, price_next, next_price_change, ...(price_now === 0 && top > 0 ? { price_top: top } : {}) })
+  if (earlyHolds) return priced(early, regular, addDays(input.earlyDeadline as string, 1))
+  if (lateStarted) return priced(late, null, null)
+  if (late !== null && input.lateAfter && input.lateAfter > today) return priced(regular, late, input.lateAfter)
+  return priced(regular, null, null)
 }
 
 // ── The URL ──────────────────────────────────────────────────────────────────

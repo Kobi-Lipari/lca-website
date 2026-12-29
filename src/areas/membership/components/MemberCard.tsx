@@ -33,7 +33,7 @@ export function MemberCard({ facts, headingLevel = 2 }: { facts: CardFacts; head
         <span className="rounded-full bg-lca-gold px-3 py-1 text-sm font-bold tracking-wide text-brand-navy">{facts.status}</span>
       </div>
       <Heading className="mt-5 min-h-[2.5rem] break-words text-3xl font-extrabold leading-tight">{facts.name}</Heading>
-      <p className="mt-1 text-base font-semibold text-on-navy">LCA member</p>
+      <p className="mt-1 text-base font-semibold text-on-navy">{facts.state === 'active' ? 'LCA member' : 'Not a current LCA member'}</p>
       <dl className="mt-5 grid gap-4">
         <div>
           <dt className="text-sm font-semibold uppercase tracking-wide text-on-navy">Membership</dt>

@@ -73,6 +73,16 @@ describe('MemberCard', () => {
     expect(screen.getByText('Not on this account')).toBeTruthy()
   })
 
+  it('calls its holder an LCA member only while the membership is active', () => {
+    const { rerender } = render(<MemberCard facts={cardFacts(base)!} />)
+    expect(screen.getByText('LCA member')).toBeTruthy()
+    for (const membership_status of ['none', 'expired']) {
+      rerender(<MemberCard facts={cardFacts({ ...base, membership_status })!} />)
+      expect(screen.queryByText('LCA member')).toBeNull()
+      expect(screen.getByText('Not a current LCA member')).toBeTruthy()
+    }
+  })
+
   it('uses only the site\'s colour tokens, so the plate is the same navy in light and dark', () => {
     const { container } = render(<MemberCard facts={cardFacts(base)!} />)
     expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}|bg-white|text-white/i)
