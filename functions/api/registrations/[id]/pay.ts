@@ -13,6 +13,7 @@ import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payme
 import { pauseRefusal } from '../../../utils/pauses'
 import { eventIsCancelled } from '../../../utils/events/cancelColumn'
 import { CANCELLED_REFUSALS } from '../../../../domain/events/cancelled'
+import { noPlaceFor } from '../../../utils/registration/seats'
 
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
@@ -22,6 +23,9 @@ export const WITHDRAWN = 'This entry has been withdrawn, so nothing is due for i
 
 /** Pay now for an entry that belongs to a household order that is waiting for payment or being checked. */
 export const IN_ORDER = 'This entry is part of a household order. Pay for it with the order, or cancel the order first.'
+
+/** Pay now for an entry that holds no place in an event that has since filled. */
+export const FULL_TO_PAY = 'This tournament is full now, so no payment was started and nothing was charged. Ask the tournament director about a spot.'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -99,6 +103,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   ).bind(registration.tournament_id).first<{ name: string }>()
 
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // An unpaid online entry takes no place (utils/registration/seats.ts), so the event may have filled since it was
+  // made: then no payment page is started. One that already takes a place can always be paid.
+  if (await noPlaceFor(context.env.DB, registration.tournament_id, registrationId)) return errorResponse(FULL_TO_PAY, 409)
 
   // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
   const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')

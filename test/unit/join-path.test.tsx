@@ -276,7 +276,7 @@ describe('signed out, joining', () => {
     fireEvent.click(continueButton())
     expect(signUp).not.toHaveBeenCalled()
     expect(screen.getByText('Tick the box to say this membership fits you.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I am 65 or older.' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only for ages 65 and up. That is me.' }))
     fireEvent.click(continueButton())
     // The tier's box alone is not enough: the age box is its own.
     expect(signUp).not.toHaveBeenCalled()
@@ -288,7 +288,7 @@ describe('signed out, joining', () => {
     await waitFor(() => expect(window.location.hash).toBe('#pay'))
     expect(signUp).toHaveBeenCalledWith('avery@example.com', 'chessclub', expect.objectContaining({ fullName: 'Avery Fixture', uscfId: '30000002' }))
     expect(syncMember).toHaveBeenCalled()
-    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior')
+    expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior', { confirmed: true })
     expect(sessionStorage.getItem(KEY)).toBe('pay_fixture_1')
     expect(sessionStorage.getItem(ANSWERS_KEY)).toBeNull()
   })
@@ -353,7 +353,7 @@ describe('a signed-in parent on the Scholastic path', () => {
     api.createMembershipCheckout.mockResolvedValue({ paymentUrl: inThisPage('child'), paymentId: 'pay_fixture_4' })
     renderAt('/join?tier=scholastic', { who: member('none', null) })
     fireEvent.click(await screen.findByRole('button', { name: 'Buy Scholastic membership, $5 for Child One' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /^My child is under 18/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /That is my child\.$/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue to payment, $5' }))
     await waitFor(() => expect(api.createMembershipCheckout).toHaveBeenCalledWith('scholastic', { childId: 'c1', confirmed: true }))
   })
@@ -392,9 +392,9 @@ describe('renewing', () => {
     expect(document.querySelector('dl')!.textContent).toContain(`Senior, $${P.senior} a year`)
     fireEvent.click(continueButton())
     expect(api.createMembershipCheckout).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'I am 65 or older.' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only for ages 65 and up. That is me.' }))
     fireEvent.click(continueButton())
-    await waitFor(() => expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior'))
+    await waitFor(() => expect(api.createMembershipCheckout).toHaveBeenCalledWith('senior', { confirmed: true }))
   })
 
   it('says why when the payment cannot start', async () => {

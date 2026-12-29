@@ -273,7 +273,7 @@ export async function adminUpdateMemberMembership(
   return data.member
 }
 
-export async function createMembershipCheckout(tier: string, child?: { childId: string; confirmed: boolean }): Promise<{
+export async function createMembershipCheckout(tier: string, extra?: { childId?: string; confirmed?: boolean }): Promise<{
   paymentId: string
   tier: string
   amount: number
@@ -283,7 +283,7 @@ export async function createMembershipCheckout(tier: string, child?: { childId: 
   const response = await fetch('/api/membership/checkout', {
     method: 'POST',
     headers: await authHeaders(),
-    body: JSON.stringify({ tier, ...child }),
+    body: JSON.stringify({ tier, ...extra }),
   })
   return handleResponse(response)
 }

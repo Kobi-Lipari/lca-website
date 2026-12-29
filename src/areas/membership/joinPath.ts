@@ -12,6 +12,7 @@
 
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '@domain/membership/tiers'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@domain/households/family'
+import { PRICE_FOR } from '@domain/membership/priceFor'
 import { keptTier } from '@/components/auth/profileStep'
 import type { ApiMember } from './api'
 
@@ -51,14 +52,14 @@ export const TIER_FACTS: Readonly<Record<MembershipTier, TierFacts>> = {
     short: 'Scholastic',
     who: 'For students in kindergarten through grade 12',
     price: MEMBERSHIP_TIER_PRICES.scholastic,
-    confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
+    confirmation: PRICE_FOR.scholastic,
   },
   senior: {
     id: 'senior',
     short: 'Senior',
     who: 'For anyone 65 and up',
     price: MEMBERSHIP_TIER_PRICES.senior,
-    confirmation: 'I am 65 or older.',
+    confirmation: PRICE_FOR.senior,
   },
   family: {
     id: 'family',

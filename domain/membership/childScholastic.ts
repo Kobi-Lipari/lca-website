@@ -4,9 +4,6 @@
 // words both the page and the server use. The server decides; the page only hides what the server would refuse.
 import { hasActiveMembershipOn, type MembershipHolder } from './requirement'
 
-/** What the parent ticks before paying. No date of birth is asked. */
-export const CHILD_SCHOLASTIC_CONFIRM = 'My child is under 18 and a student in kindergarten through grade 12.'
-
 /** The refusal for a child who already holds a membership of another kind, such as cover under a Family membership. */
 export const CHILD_ALREADY_COVERED = 'This child already has an active membership, so there is nothing to buy.'
 

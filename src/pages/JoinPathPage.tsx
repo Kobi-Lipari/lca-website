@@ -48,6 +48,7 @@ import { focusFromScript } from '@/lib/routeFocus'
 import { cn } from '@/lib/utils'
 import { joinName } from '@domain/members/nameParts'
 import type { MembershipTier } from '@domain/membership/tiers'
+import { TICK_SELF } from '@domain/membership/priceFor'
 import {
   NUMBERED_STEPS,
   PASSWORD_MIN,
@@ -587,11 +588,11 @@ function usChessWords(answer: UsChessAnswer | null): string {
 function TierBox({ tier, ticked, onChange, error }: { tier: MembershipTier; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   const confirmation = TIER_FACTS[tier].confirmation
   if (!confirmation) return null
-  return <TickBox id="jp-confirm" words={confirmation} ticked={ticked} onChange={onChange} error={error} />
+  return <TickBox id="jp-confirm" line={confirmation} words={TICK_SELF} ticked={ticked} onChange={onChange} error={error} />
 }
 
 /** One required tick box in a gold frame, with what is wrong with it above. */
-function TickBox({ id, words, ticked, onChange, error }: { id: string; words: string; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
+function TickBox({ id, line, words, ticked, onChange, error }: { id: string; line?: string; words: string; ticked: boolean; onChange: (ticked: boolean) => void; error?: string }) {
   return (
     <div className="mt-6">
       {error && <p id={`${id}-error`} className="mb-2 text-sm font-semibold text-destructive">{error}</p>}
@@ -605,7 +606,10 @@ function TickBox({ id, words, ticked, onChange, error }: { id: string; words: st
           aria-describedby={error ? `${id}-error` : undefined}
           className="size-6 shrink-0 accent-ink"
         />
-        <span>{words}</span>
+        <span>
+          {line && <><span className="block text-sm font-normal">{line}</span>{' '}</>}
+          <span className="block">{words}</span>
+        </span>
       </label>
     </div>
   )
@@ -618,7 +622,8 @@ function payWords(tier: MembershipTier): string {
 
 /** Starts the Membership page's own checkout for the tier and sends this tab to the payment page. */
 async function startPayment(tier: MembershipTier): Promise<void> {
-  const checkout = await createMembershipCheckout(tier)
+  // Each caller has checked the box for a price that depends on who is buying, so the tick goes with it.
+  const checkout = await (TIER_FACTS[tier].confirmation ? createMembershipCheckout(tier, { confirmed: true }) : createMembershipCheckout(tier))
   sessionStorage.setItem(PENDING_PAYMENT_KEY, checkout.paymentId)
   forgetPlace()
   clearAnswers(store())

@@ -29,7 +29,7 @@ describe('membership checkout prices', () => {
     ['senior', 1000],
   ])('charges %s the shared price (%i cents)', async (tier, cents) => {
     const member = await seedMember()
-    const res = await invoke(membershipCheckout, { method: 'POST', as: member, body: { tier } })
+    const res = await invoke(membershipCheckout, { method: 'POST', as: member, body: { tier, confirmed: true } })
     expect(res.status).toBe(200)
     const body = await res.json<{ tier: string; amount: number; paymentId: string }>()
     expect(body.tier).toBe(tier)

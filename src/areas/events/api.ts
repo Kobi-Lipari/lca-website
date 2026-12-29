@@ -118,6 +118,8 @@ export interface ApiCustomDetail {
 export type ApiTournamentDetail = Omit<TournamentDetailResponse['tournament'], 'waitlist_count' | 'custom_details'> & {
   waitlist_count?: number
   custom_details: ApiCustomDetail[]
+  /** Places taken, for an event with a limit; getTournament carries it over from the answer. */
+  seats_taken?: number
 }
 
 export interface ApiRosterPlayer {
@@ -268,7 +270,9 @@ export async function getTournament(id: string): Promise<{
   // Signed in, the page also gets your own entry, and directors can preview
   // an event that isn't public yet. Signed out it's the plain public view.
   const response = await fetch(`/api/tournaments/${id}`, { headers: await authHeaders() })
-  return handleResponse(response)
+  const data = await handleResponse<Awaited<ReturnType<typeof getTournament>> & { seats_taken?: number }>(response)
+  const { seats_taken, ...rest } = data
+  return seats_taken === undefined ? rest : { ...rest, tournament: { ...rest.tournament, seats_taken } }
 }
 
 export async function adminCreateTournament(body: {

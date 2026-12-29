@@ -10,7 +10,7 @@
 // written for them: no entry and no payment row.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { invoke, resetHarness, stripeSessions } from './harness'
+import { invoke, resetHarness } from './harness'
 import { seedMember, seedRegistration, seedTournament } from './factories'
 
 import { onRequestPost as registrationsPost } from '../../functions/api/registrations'
@@ -53,13 +53,22 @@ describe('ten people going for three seats at the same moment', () => {
   it.each([
     ['a free section', 0],
     ['a paid section', 20],
-  ])('%s: exactly three are entered and seven are told the event is full', async (_label, entryFee) => {
+  ])('%s', async (_label, entryFee) => {
     const tournamentId = await seedTournament({ maxPlayers: 3, sections: sections(entryFee) })
     const people: string[] = []
     for (let i = 0; i < 10; i++) people.push(await seedMember())
 
     const results = await Promise.all(people.map((m) => register(m, tournamentId)))
 
+    // Unpaid online entries take no place, so all ten are entered in a paid section. In a free one, exactly three are
+    // entered and seven are told the event is full.
+    if (entryFee > 0) {
+      expect(results.filter((r) => r.status === 201)).toHaveLength(10)
+      expect(await entered(tournamentId)).toBe(10)
+      expect(await paymentRows(tournamentId)).toBe(10)
+      expect(await strayPayments(tournamentId)).toBe(0)
+      return
+    }
     expect(results.filter((r) => r.status === 201)).toHaveLength(3)
     const turnedAway = results.filter((r) => r.status === 400)
     expect(turnedAway).toHaveLength(7)
@@ -76,7 +85,7 @@ describe('two people going for the last seat, both asking for the waitlist if it
   it.each([
     ['a free section', 0],
     ['a paid section', 20],
-  ])('%s: one is entered and the one who misses it is put on the waitlist, not told the event is full', async (_label, entryFee) => {
+  ])('%s', async (_label, entryFee) => {
     const tournamentId = await seedTournament({ maxPlayers: 1, sections: sections(entryFee) })
     const a = await seedMember()
     const b = await seedMember()
@@ -87,6 +96,13 @@ describe('two people going for the last seat, both asking for the waitlist if it
     ])
 
     expect(results.map((r) => r.status)).toEqual([201, 201])
+    if (entryFee > 0) {
+      // Neither has paid, so neither takes the place and neither waits.
+      expect(await seated(tournamentId)).toBe(2)
+      expect(await waiting(tournamentId)).toBe(0)
+      return
+    }
+    // One is entered and the one who misses it is put on the waitlist, not told the event is full.
     const bodies = await Promise.all(results.map((r) =>
       r.json<{ registration: { waitlisted?: boolean }; paymentUrl: string | null }>()))
     const onWaitlist = bodies.filter((body) => body.registration.waitlisted)
@@ -169,13 +185,21 @@ describe('family checkouts racing for the last seats', () => {
   it.each([
     ['a free section', 0],
     ['a paid section', 20],
-  ])('%s: one family gets both of the last two seats, the other gets none and no payment rows', async (_label, entryFee) => {
+  ])('%s', async (_label, entryFee) => {
     const tournamentId = await seedTournament({ maxPlayers: 2, sections: sections(entryFee) })
     const one = await family()
     const two = await family()
 
     const results = await Promise.all([registerFamily(one, tournamentId), registerFamily(two, tournamentId)])
 
+    if (entryFee > 0) {
+      // Unpaid entries take no place, so both families are entered.
+      expect(results.map((r) => r.status)).toEqual([201, 201])
+      expect(await entered(tournamentId)).toBe(4)
+      expect(await paymentRows(tournamentId)).toBe(4)
+      return
+    }
+    // One family gets both of the last two seats, the other gets none and no payment rows.
     expect(results.map((r) => r.status).sort()).toEqual([201, 400])
     expect(await entered(tournamentId)).toBe(2)
     expect(await familiesEntered(tournamentId)).toBe(1)
@@ -195,26 +219,6 @@ describe('family checkouts racing for the last seats', () => {
     expect(await entered(tournamentId)).toBe(2)
     expect(await paymentRows(tournamentId)).toBe(2)
     expect(await strayPayments(tournamentId)).toBe(0)
-  })
-
-  it('the losing family is told the event is full, and its checkout holds no payment rows', async () => {
-    const tournamentId = await seedTournament({ maxPlayers: 2, sections: sections(20) })
-    const one = await family()
-    const two = await family()
-
-    const results = await Promise.all([registerFamily(one, tournamentId), registerFamily(two, tournamentId)])
-
-    const lost = results.find((r) => r.status === 400)!
-    expect(await lost.json()).toEqual({ error: 'This tournament is full' })
-    // Both families reached Stripe. The checkout handed to the winner has its
-    // two payment rows; the loser's was never handed out and has none, so
-    // nothing can be paid through it.
-    expect(stripeSessions).toHaveLength(2)
-    const won = await results.find((r) => r.status === 201)!.json<{ paymentUrl: string }>()
-    const handedOut = stripeSessions.find((s) => s.url === won.paymentUrl)!
-    const notHandedOut = stripeSessions.find((s) => s !== handedOut)!
-    expect(await count('SELECT COUNT(*) n FROM payments WHERE stripe_session_id = ?', handedOut.id)).toBe(2)
-    expect(await count('SELECT COUNT(*) n FROM payments WHERE stripe_session_id = ?', notHandedOut.id)).toBe(0)
   })
 })
 

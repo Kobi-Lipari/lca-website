@@ -640,6 +640,8 @@ export const tournamentDetailResponseSchema = z.strictObject({
   myRegistration: registrationRowSchema
     .extend({ bye_rounds: z.union([z.array(z.number()), z.string()]).nullable() })
     .nullable(),
+  /** Places taken, given only for an event with a limit (functions/utils/registration/seats.ts). */
+  seats_taken: z.number().int().min(0).optional(),
 })
 
 /**

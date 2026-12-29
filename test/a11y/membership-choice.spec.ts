@@ -28,7 +28,7 @@ for (const width of [375, 1280]) {
 
       const group = page.getByRole('group', { name: 'Choose your membership' })
       await expect(group.getByRole('radio', { name: /^LCA Senior Membership / })).toBeChecked({ timeout: 15_000 })
-      const box = group.getByRole('checkbox', { name: 'I am 65 or older.' })
+      const box = group.getByRole('checkbox', { name: 'Only for ages 65 and up. That is me.' })
       const button = page.getByRole('button', { name: /^Renew as Senior, \$\d+ a year$/ })
       await expect(box).not.toBeChecked()
       // It can be pressed while it waits, and says what it is waiting for; a press goes to the box.
@@ -76,7 +76,7 @@ test('on a phone, a pick of Scholastic draws the panel in view under its card, w
   await scholastic.scrollIntoViewIfNeeded()
   const before = await page.evaluate(() => window.scrollY)
   await scholastic.click()
-  const box = group.getByRole('checkbox', { name: 'I am under 18 and a student in kindergarten through grade 12.' })
+  const box = group.getByRole('checkbox', { name: 'Only for someone under 18 and a student in kindergarten through grade 12. That is me.' })
   await expect(box).toBeVisible()
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
   await expect(scholastic).toBeFocused()

@@ -18,6 +18,7 @@ import { selectHeroMode, type HomeEvents, type LcaRow, type PartnerRow } from '.
 import { settingOn } from '../siteSettings'
 import { pagePostWhere } from '../news/readers'
 import { CANCEL_TIME_COLUMN, isCancelled } from '../../../domain/events/cancelled'
+import { shownCountSql } from '../registration/seats'
 
 /** Seconds the edge keeps an answer: a minute, and fifteen seconds while an event is being played. */
 export const HOME_TTL = 60
@@ -62,8 +63,7 @@ async function readEvents(db: D1Database, nowMs: number): Promise<HomeEvents> {
               t.registration_status, t.registration_opens_at,
               COALESCE(t.registration_closes_at, t.registration_deadline) AS registration_closes_at,
               t.registration_url, t.early_deadline, t.max_players, ${CANCEL_TIME_COLUMN},
-              (SELECT COUNT(*) FROM registrations r
-                WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered
+              ${shownCountSql('t')} AS registered
          FROM tournaments t
         WHERE ${listedWhere('t')} AND t.status != 'completed' AND COALESCE(t.end_date, t.date) >= ?
         ORDER BY t.date ASC, t.id ASC

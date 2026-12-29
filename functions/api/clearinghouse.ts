@@ -10,6 +10,7 @@ import { settingOn } from '../utils/siteSettings'
 import { cleanLocation, hasPublicName, knownPlace } from '../../domain/events/publicName'
 import { registrationStatusAt } from '../utils/events/registrationState'
 import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
+import { shownCountSql } from '../utils/registration/seats'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -54,8 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       t.is_rated,
       t.time_control,
       t.max_players,
-      (SELECT COUNT(*) FROM registrations r
-        WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count,
+      ${shownCountSql('t')} AS registered_count,
       t.club_id,
       c.color AS club_color,
       c.name AS club_name,

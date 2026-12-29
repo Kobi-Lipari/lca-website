@@ -9,7 +9,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { createMembershipCheckout } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { CHILD_SCHOLASTIC_CONFIRM, canBuyChildScholastic } from '@domain/membership/childScholastic'
+import { canBuyChildScholastic } from '@domain/membership/childScholastic'
+import { PRICE_FOR, TICK_CHILD } from '@domain/membership/priceFor'
 import { hasActiveMembershipOn } from '@domain/membership/requirement'
 import { MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
 import { scanDay } from '@domain/scanner/scanDay'
@@ -68,7 +69,10 @@ export function ChildScholasticBuy({ child, className }: { child: ScholasticChil
       </p>
       <label htmlFor={id} className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
         <input id={id} type="checkbox" checked={ticked} onChange={(e) => { setTicked(e.target.checked); setError(null) }} className="size-6 shrink-0 accent-ink" />
-        <span>{CHILD_SCHOLASTIC_CONFIRM}</span>
+        <span>
+          <span className="block text-sm font-normal">{PRICE_FOR.scholastic}</span>{' '}
+          <span className="block">{TICK_CHILD}</span>
+        </span>
       </label>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">

@@ -8,7 +8,7 @@ import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { onRequestPost as waitlistPost } from '../../functions/api/admin/tournaments/[id]/waitlist'
 import { onRequestPost as register } from '../../functions/api/registrations'
-import { seedAdmin, seedMember, seedTournament, seedTournamentDirector } from './factories'
+import { seedAdmin, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 
 beforeEach(() => resetHarness())
@@ -18,7 +18,8 @@ async function fullEvent(entryFee: number) {
   const tournamentId = await seedTournament({ name: 'Sample Full Swiss', maxPlayers: 1, sections: [{ name: 'Open', entryFee }] })
   const seated = await seedMember({ fullName: 'Player One' })
   const waiting = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
-  expect((await invoke(register, { method: 'POST', as: seated, body: { tournamentId, section: 'Open' } })).status).toBe(201)
+  // The one place is taken by an entry that counts: an unpaid online entry would not.
+  await seedRegistration({ tournamentId, memberId: seated, section: 'Open', paymentStatus: 'paid' })
   const joined = await invoke(register, { method: 'POST', as: waiting, body: { tournamentId, section: 'Open', waitlist: true } })
   expect(joined.status).toBe(201)
   const { registration } = await joined.json<{ registration: { id: string } }>()

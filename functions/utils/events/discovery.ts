@@ -21,6 +21,7 @@ import { registrationStatusAt } from './registrationState'
 import { CANCEL_TIME_COLUMN, isCancelled } from '../../../domain/events/cancelled'
 import { sectionResponsesFor } from './sectionsRepo'
 import { settingOn } from '../siteSettings'
+import { shownCountSql } from '../registration/seats'
 
 export interface EventsFilter {
   when: When
@@ -124,8 +125,7 @@ export async function loadEvents(db: D1Database, filter: EventsFilter, nowMs: nu
            t.registration_status, t.registration_closes_at, t.max_players, t.early_deadline, t.late_after, t.organizer,
            t.registration_url, t.eligibility, t.is_rated, c.name AS club_name, c.region AS club_region,
            ${CANCEL_TIME_COLUMN},
-           (SELECT COUNT(*) FROM registrations r
-             WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count
+           ${shownCountSql('t')} AS registered_count
     FROM tournaments t
     LEFT JOIN clubs c ON t.club_id = c.id
     WHERE ${listedWhere('t')}

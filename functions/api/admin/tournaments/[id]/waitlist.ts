@@ -25,6 +25,7 @@ import { sendKept } from '../../../../utils/mail/kept'
 import { renderEmail, p } from '../../../../utils/emailLayout'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 import { CANCELLED_REFUSALS, isCancelled } from '../../../../../domain/events/cancelled'
+import { HAND_PAYMENT } from '../../../../utils/registration/seats'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -68,7 +69,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ?? rows.find((s) => s.name === reg.section)
     ?? { feeRegular: null }
   const amount = priceEntry(section, t, Date.now()).amount
-  const paymentId = `pay-${reg.id}`
+  // A place given by hand counts toward the event's limit while it is unpaid (utils/registration/seats.ts).
+  const paymentId = `${HAND_PAYMENT}${reg.id}`
   const free = amount <= 0
   // The entry leaves the waitlist only while it is still on it, by the same
   // statement that tests it, so two presses at once make one offer: the

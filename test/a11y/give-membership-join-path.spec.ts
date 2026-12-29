@@ -118,7 +118,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.locator('main dl')).toContainText('Senior')
       await expect(page.locator('main dl')).toContainText('ID ending 0002')
       await expect(page.locator('main dl')).not.toContainText('a test password')
-      await expect(page.getByRole('checkbox', { name: 'I am 65 or older.' })).toBeVisible()
+      await expect(page.getByRole('checkbox', { name: 'Only for ages 65 and up. That is me.' })).toBeVisible()
       await clean(page, 'check your answers')
       await fits(page, 'check your answers')
 

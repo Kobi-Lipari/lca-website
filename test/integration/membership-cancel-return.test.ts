@@ -19,7 +19,7 @@ describe('the way back from a membership checkout that was left', () => {
   for (const tier of ['adult', 'scholastic', 'senior', 'family'] as const) {
     it(`carries the ${tier} membership and the mark`, async () => {
       const member = await seedMember({ fullName: 'Player One' })
-      const answer = await invoke(membershipCheckout, { method: 'POST', as: member, body: { tier } })
+      const answer = await invoke(membershipCheckout, { method: 'POST', as: member, body: { tier, confirmed: true } })
       expect(answer.status).toBe(200)
       const session = stripeSessions.at(-1)!
       expect(session.cancelUrl).toBe(`${SITE}/membership?payment=cancelled&tier=${tier}`)

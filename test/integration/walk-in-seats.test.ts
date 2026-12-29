@@ -126,7 +126,7 @@ describe('a walk-in and an online entry going for the last seat at the same mome
   it.each([
     ['a free section', 0],
     ['a paid section', 20],
-  ])('%s: the online entry writes first, so the walk-in is told the event is full and leaves no guest record', async (_label, entryFee) => {
+  ])('%s: the online entry writes first', async (_label, entryFee) => {
     const admin = await seedAdmin()
     const tournamentId = await seedTournament({ maxPlayers: 1, sections: [{ name: 'Open', entryFee }] })
     const member = await seedMember()
@@ -138,12 +138,20 @@ describe('a walk-in and an online entry going for the last seat at the same mome
     )
 
     expect(online.status).toBe(201)
-    expect(atTheDoor.status).toBe(400)
-    expect(await atTheDoor.json()).toEqual({ error: 'This tournament is full' })
-    expect(await entered(tournamentId)).toBe(1)
-    expect(await paymentRows(tournamentId)).toBe(1)
+    if (entryFee > 0) {
+      // Still unpaid, the online entry takes no place, so the walk-in gets it.
+      expect(atTheDoor.status).toBe(201)
+      expect(await entered(tournamentId)).toBe(2)
+      expect(await paymentRows(tournamentId)).toBe(2)
+    } else {
+      // The walk-in is told the event is full and leaves no guest record.
+      expect(atTheDoor.status).toBe(400)
+      expect(await atTheDoor.json()).toEqual({ error: 'This tournament is full' })
+      expect(await entered(tournamentId)).toBe(1)
+      expect(await paymentRows(tournamentId)).toBe(1)
+    }
     expect(await strayPayments(tournamentId)).toBe(0)
-    expect(await guests.added()).toBe(0)
+    expect(await guests.added()).toBe(entryFee > 0 ? 1 : 0)
     expect(await guests.orphans()).toBe(0)
   })
 

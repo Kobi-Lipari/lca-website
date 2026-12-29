@@ -9,6 +9,7 @@ import { eventJsonLd } from '../../domain/events/jsonLd'
 import { formatPreviewDate, pageAddress, withLinkPreview } from '../utils/events/linkPreview'
 import { splitLocation } from '../utils/events/discovery'
 import { registrationStatusAt } from '../utils/events/registrationState'
+import { shownCountSql } from '../utils/registration/seats'
 
 interface TournamentPreviewRow {
   name: string
@@ -36,8 +37,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       `SELECT t.name, t.date, t.end_date, t.location, t.venue, t.rounds, t.time_control,
               t.max_players, t.registration_status, t.registration_closes_at, t.status, c.name AS club_name, t.organizer,
               (SELECT MIN(COALESCE(s.fee_regular, t.entry_fee)) FROM tournament_sections s WHERE s.tournament_id = t.id AND s.archived_at IS NULL) AS min_fee,
-              (SELECT COUNT(*) FROM registrations r
-                WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered
+              ${shownCountSql('t')} AS registered
          FROM tournaments t
          LEFT JOIN clubs c ON c.id = t.club_id
         WHERE t.id = ? AND t.is_visible = 1`,

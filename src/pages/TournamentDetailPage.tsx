@@ -510,7 +510,7 @@ export function TournamentDetailPage() {
     // Set once the browser has been sent to the payment page: the dialog's buttons then stay off.
     let leaving = false
     try {
-      const full = !!tournament?.max_players && roster.filter((p) => !p.withdrawn_at).length >= tournament.max_players
+      const full = !!tournament?.max_players && (tournament.seats_taken ?? roster.filter((p) => !p.withdrawn_at).length) >= tournament.max_players
       const section = tournament?.sections.find((s) => s.name === selectedSection)
       const range = confirmedRange(section, gradeTicks)
       const result = await createRegistration(id, selectedSection, selectedByes, {
@@ -536,6 +536,7 @@ export function TournamentDetailPage() {
         setShowModal(false)
       }
       const data = await getTournament(id)
+      setTournament(data.tournament)
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
     } catch (err) {
@@ -584,6 +585,7 @@ export function TournamentDetailPage() {
     try {
       await updateRegistration(myRegistration.id, { withdrawn: true })
       const data = await getTournament(id)
+      setTournament(data.tournament)
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
     } catch (err) {
@@ -686,6 +688,9 @@ export function TournamentDetailPage() {
 
   // Withdrawn players are excluded from public display and counts
   const activeRoster = roster.filter((p) => !p.withdrawn_at)
+  // Places taken. Where the event has a limit the server counts them, since an unpaid online entry is on the list
+  // without taking one.
+  const placesFilled = tournament.seats_taken ?? activeRoster.length
   const enteredBySection: Record<string, number> = {}
   for (const player of activeRoster) enteredBySection[player.section] = (enteredBySection[player.section] ?? 0) + 1
   const closesText = tournament.registration_closes_at || tournament.registration_deadline
@@ -710,7 +715,7 @@ export function TournamentDetailPage() {
     { id: 'pairings', label: 'Pairings', to: hasPairings ? `/tournaments/${tournament.id}/pairings` : undefined, disabled: !hasPairings },
     { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings${FEATURES.scoreboard ? '?view=standings' : ''}` : undefined, disabled: !hasPairings },
   ]
-  const isFull = !!tournament.max_players && activeRoster.length >= tournament.max_players
+  const isFull = !!tournament.max_players && placesFilled >= tournament.max_players
   // The one "Who is playing?" list (whoIsPlaying): for a signed-in person with children, where the event still has
   // room. A full event keeps the form, which is the way onto the waitlist. Until the children are read the card
   // says it is loading, so the form is not drawn and then taken away.
@@ -816,7 +821,7 @@ export function TournamentDetailPage() {
             name={tournament.name} date={tournament.date} endDate={tournament.end_date} location={tournament.location}
             rounds={tournament.rounds} timeControl={tournament.time_control} isRated={isRated}
             isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs} cancelled={isCancelled(tournament.cancelled_at)}
-            entered={activeRoster.length} limit={tournament.max_players ?? null}
+            entered={placesFilled} limit={tournament.max_players ?? null}
             hasPairings={hasPairings} tournamentId={tournament.id}
           />
           <EventSubNav items={subNav} />
@@ -878,7 +883,7 @@ export function TournamentDetailPage() {
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="size-4 flex-shrink-0 text-lca-gold" />
                   {tournament.max_players
-                    ? `${activeRoster.length} of ${tournament.max_players} spots filled`
+                    ? `${placesFilled} of ${tournament.max_players} spots filled`
                     : `${activeRoster.length} registered`}
                 </span>
               </div>
@@ -1127,7 +1132,7 @@ export function TournamentDetailPage() {
               {registerFirst ? (
                 <RegisterLead
                   headingId={REGISTER_HEADING} heading={myRegistration && !viewing ? 'Your registration' : 'Register'}
-                  stage={stage} full={isFull} price={leadPrice} entered={activeRoster.length} limit={tournament.max_players ?? null}
+                  stage={stage} full={isFull} price={leadPrice} entered={placesFilled} limit={tournament.max_players ?? null}
                   closes={stage === 'open' && closesText && !myRegistration ? `Closes ${formatCloseTime(closesText)}` : null}
                 />
               ) : (
@@ -1148,7 +1153,7 @@ export function TournamentDetailPage() {
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">{tournament.max_players ? 'Spots filled' : 'Registered'}</dt>
                     <dd className="font-medium">
-                      {tournament.max_players ? `${activeRoster.length} of ${tournament.max_players}` : activeRoster.length || 'None yet'}
+                      {tournament.max_players ? `${placesFilled} of ${tournament.max_players}` : activeRoster.length || 'None yet'}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
@@ -1494,7 +1499,7 @@ export function TournamentDetailPage() {
       </section>
       {showBar && (
         <MobileRegisterBar
-          price={leadPrice} spots={spotsWords(activeRoster.length, tournament.max_players ?? null)}
+          price={leadPrice} spots={spotsWords(placesFilled, tournament.max_players ?? null)}
           label={isFull ? 'Join the waitlist' : 'Register'} cardId={REGISTER_CARD} headingId={REGISTER_HEADING}
         />
       )}
