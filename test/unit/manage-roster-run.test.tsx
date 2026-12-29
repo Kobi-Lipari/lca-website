@@ -73,6 +73,16 @@ const table = () => within(screen.getByRole('table'))
 const rowOf = (name: string) => table().getByText(name).closest('tr') as HTMLTableRowElement
 
 describe('the Registration tab on event day', () => {
+  it('lets an LCA admin mark a withdrawn entry refunded, and nobody else touch its payment', async () => {
+    const roster = [player(1, 'Ada Example', { withdrawn_at: '2026-10-20T12:00:00Z' })]
+    await openRegistration('lca_admin', roster)
+    const list = () => within(rowOf('Ada Example')).getByRole('combobox', { name: 'Payment status for Ada Example' }) as HTMLSelectElement
+    expect(list().disabled).toBe(false)
+    cleanup()
+    await openRegistration('member', roster)
+    expect(list().disabled).toBe(true)
+  })
+
   it('keeps a player\'s bye buttons on one line and names each for the player', async () => {
     await openRegistration('member', [player(1, 'Ada Example', { bye_rounds: [2] })])
     const byes = within(rowOf('Ada Example')).getAllByRole('button', { name: /^Round \d bye for Ada Example$/ })
