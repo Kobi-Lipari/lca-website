@@ -4,6 +4,7 @@ import { GovernanceSections, type GovernanceSection } from '@/areas/governance/c
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
 import { BylawsReader } from '@/areas/governance/components/BylawsReader'
 import { ThickThinRule } from '@/components/ThickThinRule'
+import { SecondStepNotice } from '@/components/SecondStepNotice'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -29,9 +30,9 @@ const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
 
 export function BylawsPage() {
   usePageMeta('bylaws')
-  const { role } = useAuth()
-  // Admins, the LCA Observer and LCA Officers manage these documents.
-  const isAdmin = canEditGovernance(role)
+  const { role, seats } = useAuth()
+  // Admins, the President and the Secretary - Treasurer manage these documents.
+  const isAdmin = canEditGovernance(role, seats)
   // In the heritage layout, under the new look, a thick-thin rule parts each list of documents from the next, and from the rules.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'amendments'] : null)
@@ -43,6 +44,7 @@ export function BylawsPage() {
       subtitle="The LCA constitution, amendments, and tournament rules"
       updated={updatedLine(FEATURES.newAbout, stamp)}
     >
+      {isAdmin && <SecondStepNotice what="change these documents" />}
       {FEATURES.newAbout ? (
         <BylawsReader isAdmin={isAdmin} />
       ) : (

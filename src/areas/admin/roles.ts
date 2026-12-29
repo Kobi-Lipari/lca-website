@@ -135,9 +135,17 @@ export function mediaManagerMayCall(secondFactor: boolean): boolean {
   return !MEDIA_MANAGER_NEEDS_SECOND_FACTOR || secondFactor
 }
 
-/** Adding, editing and removing bylaws, rules, minutes and treasurer's reports. */
-export function canEditGovernance(role: MemberRole): boolean {
-  return role === 'lca_admin' || OBSERVER_ROLES.includes(role)
+/** Whether the session's seats include the Secretary - Treasurer seat, as the server reads it (functions/utils/admin/seatRights.ts). */
+export function holdsSecretaryTreasurerSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'secretary-treasurer' || s.slug === 'treasurer')
+}
+
+/**
+ * Adding, editing and removing bylaws, rules, minutes and treasurer's reports: an LCA admin, the President and the
+ * Secretary - Treasurer. The server decides again at each save.
+ */
+export function canEditGovernance(role: MemberRole, seats: ReadonlyArray<{ slug: string }> = []): boolean {
+  return role === 'lca_admin' || holdsPresidentSeat(seats) || holdsSecretaryTreasurerSeat(seats)
 }
 
 /**

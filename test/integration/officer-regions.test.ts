@@ -1,7 +1,7 @@
 // test/integration/officer-regions.test.ts
 //
 // LCA Officer: everything an LCA Observer can do except the mailing tools.
-// Governance documents: admins, observers and officers manage them.
+// Governance documents: admins, the President and the Secretary - Treasurer manage them, and no role that only reads.
 // Regional representatives: holding a regional seat lets a member manage
 // every club in the regions that seat covers, and nothing else.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -88,28 +88,16 @@ describe('LCA Officer', () => {
 
 describe('bylaws and minutes', () => {
   for (const role of ['lca_observer', 'lca_officer']) {
-    it(`${role} can add, edit and remove documents, and it is logged`, async () => {
+    it(`${role} cannot add, edit or remove documents`, async () => {
       const who = await seedMember({ role })
+      const admin = await seedAdmin()
       const added = await invoke(docPost, {
-        method: 'POST', as: who, aal: 'aal1',
-        body: { category: 'minutes', title: 'September board meeting', content: '<p>Notes</p>', year: 2026 },
+        method: 'POST', as: admin, body: { category: 'minutes', title: 'September board meeting', content: '<p>Notes</p>', year: 2026 },
       })
-      expect(added.status).toBe(201)
       const { document } = await added.json<{ document: { id: string } }>()
-
-      const edited = await invoke(docPut, {
-        method: 'PUT', as: who, aal: 'aal1', params: { id: document.id },
-        body: { category: 'minutes', title: 'September board meeting (approved)', content: '<p>Notes</p>' },
-      })
-      expect(edited.status).toBe(200)
-
-      const removed = await invoke(docDelete, { method: 'DELETE', as: who, aal: 'aal1', params: { id: document.id } })
-      expect(removed.status).toBe(200)
-
-      const { results } = await env.DB.prepare(
-        `SELECT action FROM admin_audit_log WHERE actor_id = ? ORDER BY rowid`,
-      ).bind(who).all<{ action: string }>()
-      expect((results ?? []).map((r) => r.action)).toEqual(['document_add', 'document_edit', 'document_remove'])
+      expect((await invoke(docPost, { method: 'POST', as: who, body: { category: 'minutes', title: 'Nope' } })).status).toBe(403)
+      expect((await invoke(docPut, { method: 'PUT', as: who, params: { id: document.id }, body: { category: 'minutes', title: 'Nope' } })).status).toBe(403)
+      expect((await invoke(docDelete, { method: 'DELETE', as: who, params: { id: document.id } })).status).toBe(403)
     })
   }
 

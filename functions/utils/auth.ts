@@ -14,6 +14,7 @@ import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsMailArchiveSeat } from './admin/mailArchiveSeats'
 import { holdsSitePhotoSeat } from './admin/sitePhotoSeats'
 import { holdsPresidentSeat } from './admin/presidentSeat'
+import { holdsDocumentsSeat } from './admin/seatRights'
 import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
@@ -322,6 +323,14 @@ export function steppedMember<T extends { role: string }>(request: Request, memb
 export function hasSecondFactor(request: Request): boolean {
   const token = bearerToken(request)
   return token !== null && readTokenAal(token) === 'aal2'
+}
+
+/** The 403, with mfaRequired, for a board seat's holder whose session lacks the second step a seat's right asks for. */
+export const SEAT_SECOND_FACTOR = 'Your board seat opens private information, so it needs a second sign-in step. Open Account security to set it up with your phone.'
+
+/** SEAT_SECOND_FACTOR's 403, or null when the session carries a second factor. Read only after the session has been verified. */
+export function seatStepMissing(request: Request): Response | null {
+  return hasSecondFactor(request) ? null : jsonResponse({ error: SEAT_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
 // ── LCA Observer and LCA Officer ─────────────────────────────────
@@ -649,8 +658,9 @@ function mediaManagerAdmitted(request: Request, authed: AuthedMember): AuthedMem
 
 /**
  * Adding, editing and removing governance documents (bylaws, rules,
- * amendments, minutes, treasurer's reports): admins with 2FA, observers and
- * officers.
+ * amendments, minutes, treasurer's reports): an LCA admin, and the holders of
+ * the President and Secretary-Treasurer seats whatever their role, each with a
+ * second factor. An LCA Observer or officer reads them like anyone else.
  */
 export async function requireGovernanceEditor(
   request: Request,
@@ -658,8 +668,9 @@ export async function requireGovernanceEditor(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
-  if (isObserver(authed.member)) return authed
-  return requireAdmin(request, env)
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (!(await holdsDocumentsSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  return seatStepMissing(request) ?? authed
 }
 
 /** Admin read access: admins (with 2FA) or observers. */

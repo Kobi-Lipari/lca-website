@@ -6,6 +6,7 @@ import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { useState } from 'react'
 import { ThickThinRule } from '@/components/ThickThinRule'
+import { SecondStepNotice } from '@/components/SecondStepNotice'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageMeta } from '@/hooks/usePageTitle'
@@ -21,9 +22,9 @@ const minutesSections = (): readonly GovernanceSection[] => [
 
 export function MinutesPage() {
   usePageMeta('minutes')
-  const { role } = useAuth()
-  // Admins, the LCA Observer and LCA Officers manage these documents.
-  const canEdit = canEditGovernance(role)
+  const { role, seats } = useAuth()
+  // Admins, the President and the Secretary - Treasurer manage these documents.
+  const canEdit = canEditGovernance(role, seats)
   // In the heritage layout, under the new look, a thick-thin rule parts the minutes from the treasurer's reports.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['minutes', 'treasurer'] : null)
@@ -33,6 +34,7 @@ export function MinutesPage() {
   const sections = minutesSections()
   return (
     <GovLayout page="minutes" title={PAGES.minutes.name} subtitle="Board meeting records and treasurer's reports" updated={updatedLine(FEATURES.newAbout, stamp)}>
+      {canEdit && <SecondStepNotice what="change these documents" />}
       {FEATURES.newAbout && <GovernanceSearch onActive={setSearching} />}
       <div className="space-y-8" hidden={searching}>
         {/* An empty list never opens the page above a filled one (decision 119). */}
