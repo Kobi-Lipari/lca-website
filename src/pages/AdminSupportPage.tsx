@@ -14,7 +14,7 @@ import {
   type ApiSupportTicket,
   type ApiSupportMessage,
 } from '@/lib/api'
-import { ADMIN_SCROLL } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
@@ -262,7 +262,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
             </div>
           )}
 
-          <div className={`${ADMIN_SCROLL} space-y-2 pr-1`}>
+          <div className={`${ADMIN_SCROLL} ${PHONE_FLOWS} space-y-2 pr-1`}>
             {displayTickets.map(ticket => (
               <button
                 key={ticket.id}
@@ -366,7 +366,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                 />
               )}
 
-              <div className="space-y-3 mb-5 max-h-80 overflow-y-auto">
+              <div className="space-y-3 mb-5 max-h-80 overflow-y-auto max-sm:max-h-none">
                 {selectedTicket.messages.map(msg => (
                   <div
                     key={msg.id}

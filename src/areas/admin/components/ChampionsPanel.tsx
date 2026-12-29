@@ -14,7 +14,7 @@ import {
   adminAddChampions, adminDeleteChampion, adminUpdateChampion, getChampions,
   type ApiChampion,
 } from '@/lib/api'
-import { GOLD_BUTTON as GOLD, ADMIN_SCROLL } from '@/lib/brand'
+import { GOLD_BUTTON as GOLD, ADMIN_SCROLL, PHONE_FLOWS } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { parsePasted, type ChampionKind } from '@/areas/events'
@@ -150,7 +150,7 @@ export function ChampionsPanel() {
 
       {note && <p className={note.ok ? 'text-sm text-ok-700' : 'text-sm text-destructive'}>{note.text}</p>}
 
-      <div className={`rounded-xl border bg-card shadow-sm ${ADMIN_SCROLL}`}>
+      <div className={`rounded-xl border bg-card shadow-sm ${ADMIN_SCROLL} ${PHONE_FLOWS}`}>
         {rows.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">No champions yet.</p>
         ) : (

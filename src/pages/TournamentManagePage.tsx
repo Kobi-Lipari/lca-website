@@ -89,6 +89,8 @@ function useManageEditor() {
   const [standingsView, setStandingsView] = useState<'standings' | 'crosstable'>('standings')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  /** The part of the event whose Save last went through, said beside its button. */
+  const [savedPart, setSavedPart] = useState<'details' | 'registration' | 'rounds' | null>(null)
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [savingPairings, setSavingPairings] = useState(false)
@@ -583,6 +585,8 @@ function useManageEditor() {
     registration: registrationDirty,
     rounds: scheduleDirty,
   }
+  // "Saved." beside a Save button goes as soon as something under that button is edited again, and stays gone.
+  if (savedPart && dirtyByTab[savedPart]) setSavedPart(null)
 
   /** Whether a typed price is above the one the page loaded, at any tier of any section, as the server's fee rule compares a save. */
   function typedAboveLoaded(s: FormSnapshot): boolean {
@@ -805,11 +809,13 @@ function useManageEditor() {
     if (Object.keys(body).length === 0) return
 
     setSaving(true)
+    setSavedPart(null)
     setError(null)
     setFeeRefused(false)
     try {
       await adminUpdateTournament(id, body)
       await loadManage()
+      setSavedPart('details')
     } catch (err) {
       if (refusedForFees(err)) setFeeRefused(true)
       else setError(err instanceof Error ? err.message : 'Failed to save details')
@@ -841,6 +847,7 @@ function useManageEditor() {
     if (Object.keys(body).length === 0 && !statusChanged) return
 
     setSaving(true)
+    setSavedPart(null)
     setError(null)
     setFeeRefused(false)
     try {
@@ -854,6 +861,7 @@ function useManageEditor() {
         })
       }
       await loadManage()
+      setSavedPart('registration')
     } catch (err) {
       if (refusedForFees(err)) setFeeRefused(true)
       else setError(err instanceof Error ? err.message : 'Failed to save registration settings')
@@ -877,10 +885,12 @@ function useManageEditor() {
     if (Object.keys(body).length === 0) return
 
     setSaving(true)
+    setSavedPart(null)
     setError(null)
     try {
       await adminUpdateTournament(id, body)
       await loadManage()
+      setSavedPart('rounds')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save schedule')
     } finally {
@@ -1311,7 +1321,7 @@ function useManageEditor() {
     payoutAsked, setPayoutAsked, feeRefused, setFeeRefused, askFailure, setAskFailure, applyManage,
     splitRoster, handleOfferSpot, refreshLive, loadManage, feeBoxes, earlyBox, lateBox,
     addSectionButton, focusAfterKeep, lastRounds, setLastRounds, tabParam, activeTab, snap,
-    detailsDirty, showMembershipSwitch, creatorMayDelete, registrationDirty, scheduleDirty,
+    savedPart, detailsDirty, showMembershipSwitch, creatorMayDelete, registrationDirty, scheduleDirty,
     dirtyByTab, typedAboveLoaded, raised, feeNoticeShows, waitingEvent, waitState, publishHeld,
     applyApproval, rereadWait, standingFeeNote, resetFormsFromSnapshot, keepLoadedPrices,
     askForPayoutAccount, selectTab, handleSaveDetails, handleSaveRegistrationSettings,

@@ -78,7 +78,7 @@ import { FEATURES } from '@/lib/features'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { ADMIN_SCROLL, PHONE_FLOWS, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
@@ -1070,7 +1070,7 @@ function ClubsSection() {
         <>
           <Input type="search" placeholder="Search clubs by name or city…" aria-label="Search clubs by name or city" value={search}
             onChange={(e) => setSearch(e.target.value)} className="mb-4 h-11 max-w-sm text-sm" />
-          <ul className={`${ADMIN_SCROLL} divide-y rounded-xl border bg-card shadow-sm`}>
+          <ul className={`${ADMIN_SCROLL} ${PHONE_FLOWS} divide-y rounded-xl border bg-card shadow-sm`}>
             {visible.map((club) => (
               <li key={club.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="size-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: club.color || '#c8a94a' }} />

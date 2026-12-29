@@ -19,6 +19,7 @@ import { FEATURES } from '@/lib/features'
 import { END_BEFORE_START_MESSAGE, endBeforeStart } from '@domain/events/basics'
 import { CancelEventCard } from './CancelEventCard'
 import { DATE_RING, goldButtonClass } from './classes'
+import { SavedNote } from './SavedNote'
 import type { ManageEditorState } from '@/pages/TournamentManagePage'
 
 interface ManageDetailsTabProps {
@@ -35,7 +36,7 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
     timeControl, customTimeControl, addSectionPreset, sections, customPreset, setCustomPreset,
     addCustomSection, addSectionButton, setSections, feeBoxes, updateSectionFee, updateSectionPrize,
     removeSection, feeNoticeShows, keepLoadedPrices, askForPayoutAccount, payoutAsked,
-    standingFeeNote, setCustomDetails, customDetails, saving, handleSaveDetails,
+    standingFeeNote, setCustomDetails, customDetails, saving, savedPart, handleSaveDetails,
     resetFormsFromSnapshot, id, waitState, myRole, creatorMayDelete, deleteConfirmName,
     setDeleteConfirmName, deletingTournament, handleDeleteTournament,
   } = m
@@ -371,6 +372,7 @@ export function ManageDetailsTab({ m, tournament }: ManageDetailsTabProps) {
           >
             {saving ? 'Saving…' : 'Save details'}
           </Button>
+          <SavedNote show={savedPart === 'details'} />
           {detailsDirty && !saving && (
             <Button type="button" variant="outline" onClick={resetFormsFromSnapshot}>
               Discard changes
