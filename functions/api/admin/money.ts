@@ -95,7 +95,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       ['Date', 'What for', 'Kind', 'Amount', 'Status', 'Received', 'Refunded', 'Net', 'How', 'Who', 'Note', 'Payment record'],
       inMonth.map((p) => {
         const received = isReceived(p.status) ? p.amountCents : 0
-        const refunded = p.status === 'refunded' ? p.amountCents : 0
+        const refunded = p.refundedCents
         return [
           p.day, p.what, MONEY_KIND_WORDS[p.kind], dollars(p.amountCents), MONEY_STATUS_WORDS[p.status],
           dollars(received), dollars(refunded), dollars(received - refunded),

@@ -8,6 +8,7 @@ import { resolveSiteUrl } from '../../utils/site'
 import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
 import { releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 import { isReturnEvent, noteMoneyReturned, type ReturnedObject } from '../../utils/payments/moneyReturned'
+import { isRefundEvent, recordRefund, type RefundObject } from '../../utils/payments/stripeRefunds'
 
 /**
  * The answer to a delivery that could not be recorded yet: a payment row
@@ -175,6 +176,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (isReturnEvent(event.type)) {
     const object = event.data?.object as ReturnedObject | undefined
     if (object) await noteMoneyReturned(context.env, event.type, event.id ?? null, object)
+  }
+
+  // Each refund itself, for the Money page (functions/utils/payments/stripeRefunds.ts).
+  if (isRefundEvent(event.type)) {
+    const refund = event.data?.object as RefundObject | undefined
+    if (refund) await recordRefund(context.env.DB, refund)
   }
 
   return jsonResponse({ received: true })

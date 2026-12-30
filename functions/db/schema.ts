@@ -1469,6 +1469,24 @@ export const stripeEvents = sqliteTable('stripe_events', {
 })
 
 /**
+ * Refunds Stripe has reported, one row for each refund (re_…), so several part refunds of one payment add up. Matched
+ * to payment records by payment intent when the Money page reads them. 'failed' and 'canceled' money did not go back.
+ */
+export const stripeRefunds = sqliteTable('stripe_refunds', {
+  id: text().primaryKey(),
+  paymentIntent: text('payment_intent'),
+  chargeId: text('charge_id'),
+  amountCents: integer('amount_cents').notNull(),
+  status: text().notNull(),
+  // When Stripe made the refund, UTC.
+  refundedAt: text('refunded_at'),
+  recordedAt: text('recorded_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  index('idx_stripe_refunds_payment_intent').on(table.paymentIntent),
+])
+
+/**
  * The mail archive (migration 0111): one row for each message that reached an @louisianachess.org address, written by
  * the lca-mail-archive Worker (workers/mail-archive). The message itself is the .eml file at r2_key in the archive's
  * bucket; this row is what the Mail archive page lists and filters. `direction` is 'in' for now (a later change may

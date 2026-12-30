@@ -21,13 +21,15 @@ export const moneyPaymentSchema = z.strictObject({
   /** Whole cents, above 0. */
   amountCents: z.number().int().positive(),
   status: moneyStatusSchema,
+  /** How much of it went back: all of it when the status is 'refunded', part of it or 0 otherwise. */
+  refundedCents: z.number().int().nonnegative(),
   /** False when the site holds no card payment for it: cash or another payment marked by hand. */
   card: z.boolean(),
   /** Something to know about it, or null. */
   note: z.string().nullable(),
 })
 
-/** received is all money recorded as received; refunded is the part of it marked refunded; net is the difference. */
+/** received is all money recorded as received; refunded is the part of it that went back; net is the difference. */
 const sum = {
   count: z.number().int().nonnegative(),
   receivedCents: z.number().int().nonnegative(),
