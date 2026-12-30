@@ -14,7 +14,7 @@ import { FEATURES } from '@/lib/features'
  * `moreOnly`: the page keeps its own opening line (one that says something the guide's first sentence does not, such as that every
  * look is written to the audit log), so only "More about this page" is drawn, under it.
  */
-export function PageHelp({ id, fallback, moreOnly = false }: { id: GuideId; fallback?: ReactNode; moreOnly?: boolean }) {
+export function PageHelp({ id, fallback, moreOnly = false, children }: { id: GuideId; fallback?: ReactNode; moreOnly?: boolean; children?: ReactNode }) {
   const given = useContext(AdminHelpContext)
   const entry = guideFor(id)
   if (!(given ?? FEATURES.adminHome) || !entry) return fallback ? <>{fallback}</> : null
@@ -25,6 +25,7 @@ export function PageHelp({ id, fallback, moreOnly = false }: { id: GuideId; fall
         <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium text-ink underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-focus">
           More about this page
         </summary>
+        {children}
         <dl className="mt-1 space-y-2 text-sm text-ink">
           <div><dt className="font-semibold">When to use it</dt><dd className="text-ink-muted">{entry.when}</dd></div>
           <div><dt className="font-semibold">What to check afterward</dt><dd className="text-ink-muted">{entry.check}</dd></div>

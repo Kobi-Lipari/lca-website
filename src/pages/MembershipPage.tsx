@@ -194,43 +194,19 @@ function isCoveredChild(member: ApiMember | null): boolean {
   return !!member?.guardian_id && member.membership_type === 'family'
 }
 
-/** Scholastic's and Senior's prices, as the line for a start on Adult says them. */
-const LOWER_PRICES =
-  `Scholastic ($${MEMBERSHIP_TIER_PRICES.scholastic}, for students in kindergarten through grade 12) ` +
-  `or Senior ($${MEMBERSHIP_TIER_PRICES.senior}, for 65 and up), so if one of those fits you, choose it below.`
-
-/** The line above a signed-in member's choice when it starts on Adult, every price read from the one price list checkout charges. */
-const CHOICE_NOTE =
-  `Adult is chosen to start, at $${MEMBERSHIP_TIER_PRICES.adult} a year. ` +
-  `That is a little more than ${LOWER_PRICES} ` +
-  `Family ($${MEMBERSHIP_TIER_PRICES.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`
-
 /**
- * Every tier's price, said after the first sentence of any start but
- * Adult's, so the line names all four whichever tier it starts on, and
- * Family with the children it covers.
- */
-const PRICE_LIST_NOTE =
-  `Adult is $${MEMBERSHIP_TIER_PRICES.adult} a year; ` +
-  `Scholastic is $${MEMBERSHIP_TIER_PRICES.scholastic}, for students in kindergarten through grade 12; ` +
-  `Senior is $${MEMBERSHIP_TIER_PRICES.senior}, for 65 and up; ` +
-  `Family is $${MEMBERSHIP_TIER_PRICES.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. ` +
-  'If another fits you, choose it below.'
-
-/**
- * The line above a signed-in member's choice, by the tier it starts on, so
- * it never names a tier that is not chosen: Adult's own line, or for
- * Scholastic, Senior and Family why the choice starts there (the membership
- * the member holds while it is active and held last once it is not, or for a
- * child on a family membership, that they are or were one), then every
- * tier's price.
+ * The line above a signed-in member's choice, by the tier it starts on, so it never names a tier that is not chosen:
+ * that tier and its price, and for Scholastic, Senior and Family why the choice starts there (the membership the member
+ * holds while it is active and held last once it is not, or for a child on a family membership, that they are or were
+ * one). The other prices are on the cards under it.
  */
 function choiceNote(start: MembershipTier, child: boolean, active: boolean): string {
-  if (start.id === 'adult') return CHOICE_NOTE
-  const why = child
-    ? `${start.short} is chosen to start, at $${start.price} a year, since you ${active ? 'are' : 'were'} a child on a family membership.`
-    : `${start.short} is chosen to start, ${active ? 'the membership you hold' : 'the membership you held last'}, at $${start.price} a year.`
-  return `${why} ${PRICE_LIST_NOTE}`
+  const why = start.id === 'adult'
+    ? `${start.short} is chosen to start, at $${start.price} a year.`
+    : child
+      ? `${start.short} is chosen to start, at $${start.price} a year, since you ${active ? 'are' : 'were'} a child on a family membership.`
+      : `${start.short} is chosen to start, ${active ? 'the membership you hold' : 'the membership you held last'}, at $${start.price} a year.`
+  return `${why} If another fits you, choose it below.`
 }
 
 /** Why the start on Family matters, said under the line to a guardian whose own Family membership is active, and to no one else. */
@@ -462,7 +438,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
         <p id={noteId} className="mt-2 max-w-3xl text-base text-ink">
           {start === recordStart
             ? choiceNote(recordStart, isCoveredChild(member), member?.membership_status === 'active')
-            : `${start.short} is chosen, the membership you were about to pay for, at $${start.price} a year. ${PRICE_LIST_NOTE}`}
+            : `${start.short} is chosen, the membership you were about to pay for, at $${start.price} a year. If another fits you, choose it below.`}
         </p>
         {coversChildren && (
           <p id={reasonId} className="mt-2 max-w-3xl text-base text-ink">

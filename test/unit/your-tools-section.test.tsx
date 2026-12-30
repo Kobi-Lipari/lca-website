@@ -9,8 +9,8 @@
 //   call answers with some, and nothing at all, no count and no error, on a
 //   404, any other refusal or a failed connection; asked only for an LCA
 //   sender
-// - the Help card on a first visit, closed by "Got it" and remembered; and
-//   still drawn and closed where storage throws
+// - the Help card, closed until Help opens it, closed again by "Got it"; and
+//   still opened and closed where storage throws
 // - a member who holds no tool, no section
 // - with mailOnePage off, the dashboard as today: no section, the tools card
 //   and the region card's Open My region
@@ -265,8 +265,10 @@ describe('Your tools, with mailOnePage on', () => {
 })
 
 describe('the Help card', () => {
-  it('shows on a first visit, naming each row, and "Got it" closes it for good', () => {
+  it('is closed on a first visit, opens with Help naming each row, and "Got it" closes it', () => {
     drawSection(REGIONAL)
+    expect(section().querySelector('[data-slot="your-tools-help"]')).toBeNull()
+    fireEvent.click(within(section()).getByRole('button', { name: 'Help' }))
     const help = section().querySelector('[data-slot="your-tools-help"]') as HTMLElement
     expect(help).toBeTruthy()
     expect(within(help).getByText('Board inbox')).toBeTruthy()
@@ -288,6 +290,8 @@ describe('the Help card', () => {
   it('keeps the Help button there throughout, saying whether the card is open', () => {
     drawSection(REGIONAL)
     const help = within(section()).getByRole('button', { name: 'Help' })
+    expect(help.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(help)
     expect(help.getAttribute('aria-expanded')).toBe('true')
     expect(help.getAttribute('aria-controls')).toBe(section().querySelector('[data-slot="your-tools-help"]')!.id)
     expect(help.className).toMatch(/\bmin-h-11\b/)
@@ -302,6 +306,7 @@ describe('the Help card', () => {
     drawSection(REGIONAL)
     // The first draw moves no focus by itself.
     expect(document.activeElement).toBe(document.body)
+    fireEvent.click(within(section()).getByRole('button', { name: 'Help' }))
     const gotIt = within(section()).getByRole('button', { name: 'Got it' })
     gotIt.focus()
     fireEvent.click(gotIt)
@@ -319,7 +324,7 @@ describe('the Help card', () => {
     expect(document.activeElement).toBe(help)
   })
 
-  it('still draws, and still closes, when storage throws on every read and write', () => {
+  it('still draws, opens and closes, when storage throws on every read and write', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('storage is blocked')
     })
@@ -328,6 +333,7 @@ describe('the Help card', () => {
     })
     drawSection(REGIONAL)
     expect(rowNames()).toEqual(['board-inbox', 'my-region'])
+    fireEvent.click(within(section()).getByRole('button', { name: 'Help' }))
     const help = section().querySelector('[data-slot="your-tools-help"]') as HTMLElement
     expect(help).toBeTruthy()
     fireEvent.click(within(help).getByRole('button', { name: 'Got it' }))

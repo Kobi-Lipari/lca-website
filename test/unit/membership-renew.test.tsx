@@ -27,11 +27,11 @@
 //   guardian_id tells the two apart); a record with a guardian but no
 //   family cover follows the tier held last, else Adult, as any other does;
 // - the line above the cards for each start, word for word, every price
-//   from the price list: Adult's line, that Adult is a little more than
-//   Scholastic and Senior; for Scholastic, Senior and Family, that it is the
-//   membership the member holds while it is active, or held last once it
-//   has expired, then every tier's price; for the covered child, that they
-//   are, or were, a child on a family membership; and under it, for a
+//   from the price list: the chosen tier and its price; for Scholastic,
+//   Senior and Family, that it is the membership the member holds while it
+//   is active, or held last once it has expired; for the covered child, that
+//   they are, or were, a child on a family membership; the other tiers'
+//   prices are on the cards; and under the line, for a
 //   guardian whose own Family membership is active only, that renewing as
 //   another tier ends their children's cover when their current membership
 //   runs out;
@@ -101,28 +101,21 @@ const KEY = 'lca_pending_payment_id'
 const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)
 const label = (verb: string, tier: Tier) => `${verb} as ${tier.short}, $${P[tier.id]} a year`
 
+/** What every line ends with: the other tiers and their prices are on the cards. */
+const ANOTHER = 'If another fits you, choose it below.'
 /** The line above the cards when the choice starts on Adult. */
-const ADULT_NOTE =
-  `Adult is chosen to start, at $${P.adult} a year. ` +
-  `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
-  `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
-  `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`
-/** Every tier's price, as the line says them after the first sentence of any other start. */
-const EVERY_PRICE =
-  `Adult is $${P.adult} a year; Scholastic is $${P.scholastic}, for students in kindergarten through grade 12; ` +
-  `Senior is $${P.senior}, for 65 and up; Family is $${P.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. ` +
-  'If another fits you, choose it below.'
+const ADULT_NOTE = `Adult is chosen to start, at $${P.adult} a year. ${ANOTHER}`
 /** The lines when the choice starts on the tier the member held last, once that membership has expired. */
-const SCHOLASTIC_NOTE = `Scholastic is chosen to start, the membership you held last, at $${P.scholastic} a year. ${EVERY_PRICE}`
-const SENIOR_NOTE = `Senior is chosen to start, the membership you held last, at $${P.senior} a year. ${EVERY_PRICE}`
-const FAMILY_NOTE = `Family is chosen to start, the membership you held last, at $${P.family} a year. ${EVERY_PRICE}`
+const SCHOLASTIC_NOTE = `Scholastic is chosen to start, the membership you held last, at $${P.scholastic} a year. ${ANOTHER}`
+const SENIOR_NOTE = `Senior is chosen to start, the membership you held last, at $${P.senior} a year. ${ANOTHER}`
+const FAMILY_NOTE = `Family is chosen to start, the membership you held last, at $${P.family} a year. ${ANOTHER}`
 /** The same lines while that membership is active: the membership the member holds. */
-const SCHOLASTIC_NOTE_HELD = `Scholastic is chosen to start, the membership you hold, at $${P.scholastic} a year. ${EVERY_PRICE}`
-const SENIOR_NOTE_HELD = `Senior is chosen to start, the membership you hold, at $${P.senior} a year. ${EVERY_PRICE}`
-const FAMILY_NOTE_HELD = `Family is chosen to start, the membership you hold, at $${P.family} a year. ${EVERY_PRICE}`
+const SCHOLASTIC_NOTE_HELD = `Scholastic is chosen to start, the membership you hold, at $${P.scholastic} a year. ${ANOTHER}`
+const SENIOR_NOTE_HELD = `Senior is chosen to start, the membership you hold, at $${P.senior} a year. ${ANOTHER}`
+const FAMILY_NOTE_HELD = `Family is chosen to start, the membership you hold, at $${P.family} a year. ${ANOTHER}`
 /** The covered child's line: in the present tense while the cover runs, in the past once it has run out. */
-const CHILD_NOTE = `Scholastic is chosen to start, at $${P.scholastic} a year, since you are a child on a family membership. ${EVERY_PRICE}`
-const CHILD_NOTE_PAST = `Scholastic is chosen to start, at $${P.scholastic} a year, since you were a child on a family membership. ${EVERY_PRICE}`
+const CHILD_NOTE = `Scholastic is chosen to start, at $${P.scholastic} a year, since you are a child on a family membership. ${ANOTHER}`
+const CHILD_NOTE_PAST = `Scholastic is chosen to start, at $${P.scholastic} a year, since you were a child on a family membership. ${ANOTHER}`
 /** Said under the line to a guardian whose own Family membership is active, and to no one else. */
 const REASON = 'Your family membership covers the children on your account. Renewing as another tier ends their cover when your current membership runs out.'
 /** The box each tier bound to an age asks the member to tick, in its exact words. */
@@ -334,18 +327,10 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     expect(screen.queryByText('Most popular')).toBeNull()
   })
 
-  it('says above the cards that Adult is a little more than Scholastic and Senior, every price from the price list', () => {
+  it('says above the cards which tier is chosen and its price from the price list, with every price on the cards', () => {
     renderPage({ user: true, who: member('expired', '2026-10-24') })
     const note = within(group()).getByText(/^Adult is chosen to start/)
-    expect(note.textContent).toBe(
-      `Adult is chosen to start, at $${P.adult} a year. ` +
-      `That is a little more than Scholastic ($${P.scholastic}, for students in kindergarten through grade 12) ` +
-      `or Senior ($${P.senior}, for 65 and up), so if one of those fits you, choose it below. ` +
-      `Family ($${P.family}) covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`,
-    )
-    // "A little more" is true of the prices the checkout charges.
-    expect(P.adult).toBeGreaterThan(P.scholastic)
-    expect(P.adult).toBeGreaterThan(P.senior)
+    expect(note.textContent).toBe(`Adult is chosen to start, at $${P.adult} a year. If another fits you, choose it below.`)
     // The group is described by the line, so a screen reader hears it on the way in.
     expect(group().getAttribute('aria-describedby')).toBe(note.id)
     for (const t of TIERS) expect(cardOf(t).textContent).toContain(`$${P[t.id]} per year`)
@@ -525,12 +510,13 @@ describe('the tier the choice starts on, from what the member holds', () => {
   ]
   const verbOf = (who: ApiMember) => (who.membership_status === 'none' ? 'Join' : 'Renew')
 
-  it.each(starts)('a member with %s starts on %s, with the line for that start word for word, every price from the price list, and no word on family cover', (_what, _start, who, tier, note) => {
+  it.each(starts)('a member with %s starts on %s, with the line for that start word for word, every price on the cards, and no word on family cover', (_what, _start, who, tier, note) => {
     renderPage({ user: true, who })
     expectChosen(tier, verbOf(who))
     expect(checkoutButton().textContent).toBe(label(verbOf(who), tier))
     expect(described().map((p) => p.textContent)).toEqual([note])
-    for (const [id, price] of Object.entries(P)) expect(note, id).toContain(`$${price}`)
+    expect(note).toContain(`$${P[tier.id]} a year`)
+    for (const t of TIERS) expect(cardOf(t).textContent, t.id).toContain(`$${P[t.id]} per year`)
     expect(note).not.toMatch(DASHES)
     expect(note).not.toMatch(/\bmembers? (save|pay|price|rate|discount)/i)
     expect(screen.queryByText(REASON)).toBeNull()
@@ -544,10 +530,11 @@ describe('the tier the choice starts on, from what the member holds', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'family') })
     expectChosen(FAMILY)
     expect(checkoutButton().textContent).toBe(`Renew as Family, $${P.family} a year`)
-    // The price line says Family is the one chosen, as the membership the member holds, with the children it covers and every price from the price list, and the reason comes straight after it.
+    // The price line says Family is the one chosen, as the membership the member holds, with the children it covers on its card, and the reason comes straight after it.
     const [note, reason] = described()
     expect(note.textContent).toBe(FAMILY_NOTE_HELD)
-    expect(note.textContent).toContain(`Family is $${P.family} and covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`)
+    expect(cardOf(FAMILY).textContent).toContain(`$${P.family} per year`)
+    expect(cardOf(FAMILY).textContent).toContain(`Covers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children.`)
     expect(reason.textContent).toBe(REASON)
     expect(note.nextElementSibling).toBe(reason)
     expect(group().contains(reason)).toBe(true)
@@ -698,7 +685,7 @@ describe('the tier the choice starts on, from what the member holds', () => {
       // Nothing says a membership of theirs covers children: the only words about children are the price line's and the Family card's.
       expect(screen.queryByText(REASON)).toBeNull()
       expect(document.body.textContent).not.toMatch(/the membership you (hold|held last)|Your family membership covers|ends their cover/)
-      expect(aboutChildren()).toEqual([CHILD_NOTE, FAMILY_CARD])
+      expect(aboutChildren()).toEqual([FAMILY_CARD])
       // The box asks whether Scholastic still fits, and the button waits for the tick.
       expect(box().checked).toBe(false)
       expectWaiting()
@@ -1149,15 +1136,11 @@ describe('reading order and the choice line', () => {
     expect(within(group()).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(TIERS.map((t) => t.id))
   })
 
-  it('names all four prices from the price list in the line above the cards, with Adult more than Scholastic and Senior', () => {
+  it('names the chosen price in the line above the cards, and all four prices from the price list on the cards', () => {
     renderPage({ user: true, who: member('none', null) })
     const note = within(group()).getByText(/^Adult is chosen to start/).textContent!
-    for (const [tier, price] of Object.entries(P)) expect(note, tier).toContain(`$${price}`)
+    for (const t of TIERS) expect(cardOf(t).textContent, t.id).toContain(`$${P[t.id]} per year`)
     expect(note).toContain(`Adult is chosen to start, at $${P.adult} a year`)
-    expect(note).toContain(`Scholastic ($${P.scholastic}`)
-    expect(note).toContain(`Senior ($${P.senior}`)
-    expect(note).toContain(`Family ($${P.family})`)
-    expect(note).toMatch(/a little more than Scholastic/)
     expect(note).not.toMatch(DASHES)
     expect(note).not.toMatch(/\bmembers? (save|pay|price|rate|discount)/i)
   })

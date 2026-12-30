@@ -60,8 +60,17 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   )
 }
 
+/** How the sponsors are shown and what a picture must be; the Sponsors page folds it under "More about this page". */
+export function SponsorsHow() {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Pick a logo picture to upload (PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide; a wider one is shrunk to 600), or paste the https address of one kept elsewhere.
+    </p>
+  )
+}
+
 /** `title` null leaves out the group's own heading, for a page that has its own. */
-export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | null } = {}) {
+export function SponsorsSettings({ title = SPONSORS_LABEL, howItWorks = true }: { title?: string | null; howItWorks?: boolean } = {}) {
   const [data, setData] = useState<AdminSponsors | null>(null)
   const [eventSeconds, setEventSeconds] = useState(String(EVENT_SECONDS.fallback))
   const [sponsorSeconds, setSponsorSeconds] = useState(String(SPONSOR_SECONDS.fallback))
@@ -162,9 +171,7 @@ export function SponsorsSettings({ title = SPONSORS_LABEL }: { title?: string | 
     <section aria-labelledby={title === null ? undefined : headingId} aria-label={title === null ? SPONSORS_LABEL : undefined} className="space-y-2" data-slot="sponsors-settings">
       {title !== null && <h2 id={headingId} className="text-lg font-semibold text-ink">{title}</h2>}
       <div className="space-y-4 rounded-md border border-border p-4">
-        <p className="text-sm text-muted-foreground">
-          Sponsors take turns with the next event in the home page's top panel: the event for {EVENT_SECONDS.fallback} seconds, then each sponsor for {SPONSOR_SECONDS.fallback} seconds. Add up to {MAX_SPONSORS}. A sponsor shows from its first day through its last day (Central time); leave a day empty for no limit. With no sponsor showing, the panel is the event card alone. Pick a logo picture to upload (PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide; a wider one is shrunk to 600), or paste the https address of one kept elsewhere.
-        </p>
+        {howItWorks && <SponsorsHow />}
         <p id={`${headingId}-logo-help`} className="sr-only">PNG, JPEG or WebP, up to 2 MB, at least 200 pixels wide.</p>
         {secondStep && <SecondStepNeeded what="manage the sponsors" />}
         {failed && <p role="alert" className="text-sm text-destructive">The sponsors could not be loaded. Reload the page to try again.</p>}
