@@ -177,7 +177,7 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
   seatSecondStep: {
     group: 'Sign-in',
     label: 'Authenticator code for board seats and read-only accounts',
-    help: 'Affects the President, the Secretary - Treasurer, LCA Observers and LCA Officers. When on, they need a six-digit code from an authenticator app to open other seats’ messages, the general inbox, the member list, money, board documents and the read-only Admin pages. Anyone without the app sets it up on their phone at Account security, where the site shows each step. Their own seat’s messages and sending email need no code. LCA admins always need a code, on or off.',
+    help: 'Off, board seats and read-only accounts need only their password. On, they also need a six-digit code from an authenticator app: the President for other seats’ messages, the general inbox, board documents, the mail archive and its forwarding addresses, sponsors and site photos; the Secretary - Treasurer for the general inbox, the member list and its download, money, board documents and the mail archive; the Media manager for sponsors and site photos; LCA Observers and Officers for the read-only Admin pages. Anyone without the app sets it up on their phone at Account security, where the site shows each step. A seat’s own messages and sending email need no code. LCA admins always need a code, on or off.',
   },
 }
 

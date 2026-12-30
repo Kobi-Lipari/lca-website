@@ -2,7 +2,7 @@
 // The contracts of the mail archive: GET /api/admin/mail-archive (the list, filtered, 25 to a page),
 // GET /api/admin/mail-archive/[id] (one message's headers, plain text and attachments) and DELETE /api/admin/mail-archive/[id]
 // (remove one with a reason). All answer 404 while the mailArchive switch is unset, and let in only an LCA admin, the President
-// seat's holder and the Secretary-Treasurer seat's holder, each with a second sign-in step; the remove lets in an LCA admin alone. Every
+// seat's holder and the Secretary-Treasurer seat's holder, the seats with the second sign-in step only while the authenticator switch is on; the remove lets in an LCA admin alone. Every
 // answer is written to the Admin activity log. The downloads of the original file (GET /api/admin/mail-archive/[id]/download)
 // and of one attachment (GET /api/admin/mail-archive/[id]/attachment/[index]) answer with the file itself, so they have no
 // contract here.

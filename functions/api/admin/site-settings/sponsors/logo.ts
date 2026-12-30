@@ -4,7 +4,7 @@
 // DELETE /api/admin/site-settings/sponsors/logo  { logo }  removes a stored picture nothing saved uses; answers { deleted }
 //
 // The logo upload of Admin's Site settings, Sponsors group (sponsors). An LCA admin, the President seat's holder or the Media
-// manager seat's holder, each with the second sign-in step (requireSponsorManager), as for saving the sponsors. Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before
+// manager seat's holder, the seats with the second sign-in step only while the authenticator switch is on (requireSponsorManager), as for saving the sponsors. Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before
 // anything else. A call counts against an hourly limit for the member.
 //
 // A picture is checked by its own bytes (domain/settings/sponsorLogo.ts): a PNG, JPEG or WebP of at most 2 MB, from 200

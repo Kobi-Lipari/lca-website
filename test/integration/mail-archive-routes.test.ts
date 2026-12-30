@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as listRoute from '../../functions/api/admin/mail-archive'
 import * as routesRoute from '../../functions/api/admin/mail-archive/routes'
 import { ROUTES_MAX } from '../../domain/mail/archive'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
 import { seedAdmin, seedMember, seedSeat } from './factories'
 import { invoke, resetHarness } from './harness'
 
@@ -49,6 +50,12 @@ beforeEach(async () => {
 })
 
 describe('who may change the forwarding addresses', () => {
+  // The second step is asked of the seats only while the authenticator switch is on (seat-step-switch.test.ts holds both).
+  beforeEach(async () => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.seatSecondStep', '{"value":"on","events":[]}')`).run()
+    clearSiteSettingsCache()
+  })
+
   const body = { address: 'president', destinations: ['holder@sample.test.lca'] }
 
   it('answers 404 while the switch is unset, before the sign-in is looked at', async () => {

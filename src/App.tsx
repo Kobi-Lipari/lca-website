@@ -427,14 +427,14 @@ function App() {
  <Route path="/admin/household-orders" element={<RoleProtectedRoute roles={['lca_admin']}><AdminHouseholdOrdersPage /></RoleProtectedRoute>} />
  <Route path="/admin/payments" element={<RoleProtectedRoute roles={['lca_admin']}><AdminPaymentsPage /></RoleProtectedRoute>} />
             {/* The mail archive (mailArchive): every message sent to an LCA address, read only. The route lets in an LCA admin and, by
-                allowMailArchive, the holders of the President and Secretary-Treasurer seats; the server decides, with the second sign-in step.
+                allowMailArchive, the holders of the President and Secretary-Treasurer seats; the server decides (the second sign-in step for an admin, and for the seats only while the authenticator switch is on).
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
             {/* Money: all payments and donations, read only. The route lets in an LCA admin and, by allowMoneySeat, the
-                Secretary-Treasurer seat's holder; the server decides, and asks the second sign-in step of an admin alone. */}
+                Secretary-Treasurer seat's holder; the server decides (the second sign-in step for an admin, and for the seat only while the authenticator switch is on). */}
             <Route path="/admin/money" element={<RoleProtectedRoute roles={['lca_admin']} allowMoneySeat fallbackToToolsHome><AdminMoneyPage /></RoleProtectedRoute>} />
             {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by
-                allowSponsorSeats, the holders of the President and Media manager seats; the server decides, with the second sign-in step. */}
+                allowSponsorSeats, the holders of the President and Media manager seats; the server decides (the second sign-in step for an admin, and for the seats only while the authenticator switch is on). */}
             {FEATURES.sponsors && <Route path="/admin/sponsors" element={<RoleProtectedRoute roles={['lca_admin']} allowSponsorSeats fallbackToToolsHome><AdminSponsorsPage /></RoleProtectedRoute>} />}
             {FEATURES.siteSettings && FEATURES.sitePhotos && <Route path="/admin/site-photos" element={<RoleProtectedRoute roles={['lca_admin']} allowSitePhotos fallbackToToolsHome><AdminSitePhotosPage /></RoleProtectedRoute>} />}
             {FEATURES.siteSettings && <Route path="/admin/site-settings" element={<RoleProtectedRoute roles={['lca_admin']}><AdminSiteSettingsPage /></RoleProtectedRoute>} />}

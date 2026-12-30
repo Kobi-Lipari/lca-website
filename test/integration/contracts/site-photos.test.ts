@@ -24,6 +24,7 @@ import { SAVES_PER_HOUR, onRequestGet as adminGet, onRequestPut as adminPut } fr
 import { FILE_CALLS_PER_HOUR, onRequestDelete as removeFiles, onRequestPost as uploadFile } from '../../../functions/api/admin/site-photos/files'
 import { onRequestGet as publicGet } from '../../../functions/api/site-photos'
 import { onRequestGet as serve } from '../../../functions/api/site-photos/[file]'
+import { clearSiteSettingsCache } from '../../../functions/utils/siteSettings'
 import { seedAdmin, seedMember, seedSeat } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 import { PLACE_WORDS, contains, fakeJpeg, fakePng, fakeSvg, fakeWebp, padded } from '../../shared/photoFiles'
@@ -109,6 +110,12 @@ describe('while a switch is off', () => {
 })
 
 describe('who may manage', () => {
+  // The second step is asked of the seats only while the authenticator switch is on (seat-step-switch.test.ts holds both).
+  beforeEach(async () => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.seatSecondStep', '{"value":"on","events":[]}')`).run()
+    clearSiteSettingsCache()
+  })
+
   it('lets an LCA admin, the President seat and the Media manager seat in, each with the second step, and no one else', async () => {
     const admin = await seedAdmin()
     const president = await seedMember()

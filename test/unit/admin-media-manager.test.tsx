@@ -371,7 +371,8 @@ describe('the media manager, with mailLists on', () => {
     // A click of their one tab asks nothing of the newsletter either.
     fireEvent.click(screen.getByRole('tab', { name: 'The LCA newsletter list' }))
     await settle()
-    expect(urls()).toEqual([ASK_URL])
+    // Beside it, only the public settings are read, by the strip that asks whether the authenticator switch is on.
+    expect(urls().filter((url) => url !== '/api/site-settings')).toEqual([ASK_URL])
   }, 30_000)
 
   it('shows the route\'s loading line while the question is on the way, with no Admin drawn and nobody sent away, then lets the media manager in', async () => {
