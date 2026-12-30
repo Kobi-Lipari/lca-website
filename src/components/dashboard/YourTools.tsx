@@ -40,15 +40,6 @@ export const TOOLS_HELP_KEY = 'lca.myLca.toolsHelp'
 /** The Help card's id, which the Help button names while the card is open. */
 const HELP_CARD_ID = 'your-tools-help'
 
-/** Whether this browser has been told about the section already; false when storage cannot be read. */
-function helpSeen(): boolean {
-  try {
-    return window.localStorage.getItem(TOOLS_HELP_KEY) === 'seen'
-  } catch {
-    return false
-  }
-}
-
 function rememberHelpSeen(): void {
   try {
     window.localStorage.setItem(TOOLS_HELP_KEY, 'seen')
@@ -172,7 +163,7 @@ export function YourTools({ headingLevel = 2, clubsAddress, askable }: { heading
   )
   const sender = isLcaSender(holder)
   const waiting = requestsWaiting(useRequestsWaiting(sender) ?? 0)
-  const [helpOpen, setHelpOpen] = useState(() => !helpSeen())
+  const [helpOpen, setHelpOpen] = useState(false)
   const helpButton = useRef<HTMLButtonElement>(null)
   const helpHeading = useRef<HTMLHeadingElement>(null)
   // Where focus goes once the card has opened or closed by a person's own
