@@ -8,7 +8,7 @@
 // Under 901 pixels the two parts are two rows.
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { FOUNDING_NOTICE_HREF, FOUNDING_NOTICE_NAME } from '@/lib/foundingNotice'
+import { FOUNDING_CLIPPING_PATH, FOUNDING_NOTICE_NAME } from '@/lib/foundingNotice'
 import { navEntry } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import { dateRangeWords } from '@domain/events/homeHero'
@@ -104,7 +104,7 @@ export function WideStrip({ figures, next, cover }: { figures: TrustFigures; nex
               return (
                 <li key={key} data-figure={key} aria-hidden={figure ? undefined : true} className={cn('flex-auto pl-4 pr-3 min-[901px]:max-[1099.5px]:pl-3 min-[901px]:max-[1099.5px]:pr-1', !figure && 'invisible')} style={{ borderLeft: hairline(0.22) }}>
                   {!link ? (
-                    <a href={FOUNDING_NOTICE_HREF} target="_blank" rel="noopener noreferrer" aria-label={FOUNDING_NOTICE_NAME} className={cn(ITEM, RING)}>{body}</a>
+                    <Link to={FOUNDING_CLIPPING_PATH} aria-label={FOUNDING_NOTICE_NAME} className={cn(ITEM, RING)}>{body}</Link>
                   ) : href ? <Link to={href} className={cn(ITEM, RING)}>{body}</Link> : <span className={ITEM}>{body}</span>}
                 </li>
               )
