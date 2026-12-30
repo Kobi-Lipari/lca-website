@@ -52,6 +52,7 @@ export interface InstagramKeys {
 export function buildSwitch(name: SettingName): boolean {
   switch (name) {
     case 'emailPaused':
+    case 'seatSecondStep':
       return true
     case 'rosterShortNames':
       return ROSTER_SHORT_NAMES

@@ -1,6 +1,6 @@
 // functions/api/admin/tournaments/[id]/rating-report.ts
 import type { Env } from '../../../../types'
-import { isResponse, requireTournamentView } from '../../../../utils/auth'
+import { isResponse, requireTournamentManager } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 import { getDb } from '../../../../db/client'
 import { loadSections, sectionWithRules } from '../../../../utils/events/sectionsRepo'
@@ -55,7 +55,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const tournamentId = context.params.id as string
-  const authResult = await requireTournamentView(context.request, context.env, tournamentId)
+  // The report is what is downloaded and sent to US Chess, so a role that only reads does not get it.
+  const authResult = await requireTournamentManager(context.request, context.env, tournamentId)
   if (isResponse(authResult)) return authResult
 
   const tournament = await context.env.DB.prepare(

@@ -17,6 +17,8 @@ export interface EnrollResult {
   qrCode: string
   /** The raw secret, for authenticator apps that take manual entry. */
   secret: string
+  /** The otpauth: address, which opens an authenticator app on the same phone. */
+  uri: string
 }
 
 /**
@@ -26,15 +28,18 @@ export interface EnrollResult {
 export async function startTotpEnrollment(): Promise<EnrollResult> {
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
-    // Distinguishes this entry in the member's authenticator app.
-    friendlyName: `LCA ${new Date().toISOString().slice(0, 10)}`,
+    // Distinguishes this entry in the member's authenticator app. To the second, since two entries of one name are
+    // refused and a phone may start the setup again the same day.
+    friendlyName: `LCA ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`,
   })
   if (error) throw new Error(error.message)
 
   return {
     factorId: data.id,
-    qrCode: data.totp.qr_code,
+    // The library puts a data: prefix before the picture's markup, which the page would draw as words.
+    qrCode: data.totp.qr_code.replace(/^data:image\/svg\+xml;utf-8,/, ''),
     secret: data.totp.secret,
+    uri: data.totp.uri,
   }
 }
 
@@ -59,7 +64,8 @@ export interface FactorSummary {
 export async function listTotpFactors(): Promise<FactorSummary[]> {
   const { data, error } = await supabase.auth.mfa.listFactors()
   if (error) throw new Error(error.message)
-  return (data.totp ?? []).map((f) => ({
+  // `all`, since `totp` holds the verified ones alone and the unfinished ones must be found to be cleared away.
+  return (data.all ?? []).filter((f) => f.factor_type === 'totp').map((f) => ({
     id: f.id,
     status: f.status as 'verified' | 'unverified',
     friendlyName: f.friendly_name ?? null,

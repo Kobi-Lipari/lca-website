@@ -20,8 +20,8 @@ export function vacateSeatQuestion(seatRole: string, holders: number): string {
 const ROLE_OPENS: Record<MemberRole, string> = {
   member: 'It opens their own My LCA page, with nothing in Admin or Workspace.',
   lca_auditor: 'It opens the member lookup, to check whether someone is a current member.',
-  lca_officer: 'It opens the Admin panel to look at, with help requests, bylaws and minutes to work on, and the member lookup.',
-  lca_observer: 'It opens the Admin panel to look at, with help requests, bylaws, minutes and email to entrants to work on, and the member lookup.',
+  lca_officer: 'It opens the Admin panel to look at, and the member lookup. It changes and downloads nothing.',
+  lca_observer: 'It opens the Admin panel to look at, and the member lookup. It changes and downloads nothing.',
   club_rep: 'It opens their club\u2019s page and events, and the member lookup.',
   tournament_director: 'It opens running tournaments, and the member lookup.',
   lca_admin: 'It opens the whole Admin panel: every member, money, events, email and site settings, and other people\u2019s roles.',

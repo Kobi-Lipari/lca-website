@@ -5,8 +5,8 @@
 //   were kept by the lca-mail-archive Worker (workers/mail-archive), with the number the filters match, the addresses mail
 //   has arrived at, and where each address is passed on to.
 //
-// Admin's Mail archive page (mailArchive). An LCA admin, the President seat's holder or the Treasurer seat's holder, each with
-// the second sign-in step (requireMailArchiveReader). Answers 404 while MAIL_ARCHIVE_ON is unset, before anything else.
+// Admin's Mail archive page (mailArchive). An LCA admin, the President seat's holder or the Secretary-Treasurer seat's holder,
+// the seats with the second sign-in step only while the authenticator switch is on (requireMailArchiveReader). Answers 404 while MAIL_ARCHIVE_ON is unset, before anything else.
 // Read only: nothing here changes a message (the forwarding addresses are changed by ./mail-archive/routes.ts). Each page read is written to the Admin activity log first, naming the filters
 // used and the page, never what was typed; if that row cannot be written nothing is shown.
 //
@@ -48,7 +48,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .all<ArchiveRow>(),
     db.prepare(`SELECT DISTINCT envelope_to AS address FROM mail_archive WHERE envelope_to <> '' ORDER BY envelope_to LIMIT ?`).bind(LISTED_MAX).all<{ address: string }>(),
     readRoutes(db),
-    // An LCA admin and the President seat's holder may change the forwarding addresses; the Treasurer may only read them.
+    // An LCA admin and the President seat's holder may change the forwarding addresses; the Secretary-Treasurer may only read them.
     Promise.resolve(authed.member.role === 'lca_admin' || holdsPresidentSeat(db, authed.member.id)),
   ])
 

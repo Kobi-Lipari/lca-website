@@ -1,6 +1,6 @@
 // functions/api/admin/support/[id].ts
 import type { Env } from '../../../types'
-import { isObserver, isResponse, requireAdmin, requireAdminView } from '../../../utils/auth'
+import { isResponse, requireAdmin, requireAdminView } from '../../../utils/auth'
 import {
   errorResponse,
   handleOptions,
@@ -37,7 +37,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 const TICKET_STATUSES = ['open', 'in_progress', 'resolved']
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
-  const authResult = await requireAdminView(context.request, context.env)
+  const authResult = await requireAdmin(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const ticketId = context.params.id as string
@@ -57,7 +57,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authResult = await requireAdminView(context.request, context.env)
+  const authResult = await requireAdmin(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const ticketId = context.params.id as string
@@ -100,14 +100,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // With HELP_REPLIES_ON set, the person's reply to this email is filed with the ticket (utils/mail/helpReplies.ts).
   const replyTo = helpReplyTo(context.env, ticketId)
   await sendKept(context.env, 'support_reply', { ...notification, to: ticket.email, ...(replyTo ? { replyTo } : {}) })
-
-  if (isObserver(authResult.member)) {
-    await recordAdminAction(context.env.DB, authResult.member, {
-      action: 'ticket_reply',
-      targetLabel: `"${ticket.subject}"`,
-      detail: { ticket_id: ticketId, to: ticket.email },
-    })
-  }
 
   return jsonResponse({ success: true, messageId }, 201)
 }

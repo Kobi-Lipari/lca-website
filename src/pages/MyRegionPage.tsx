@@ -11,6 +11,10 @@
 // naming how many people the monthly check goes to and then says how many
 // were sent and how many were not.
 //
+// The holder of a regional seat also has Add a club (AddRegionClub.tsx), for
+// the regions of their own seats; once added, the page says so,
+// with the way to finish the club's details.
+//
 // The page draws the server's words as they come and makes no date of its
 // own: each card's lastCheckWords and the next check's date with its
 // weekday. Still accurate on one card keeps the card where it is, so nothing
@@ -56,13 +60,14 @@
 // and Mark as handled, and for an LCA admin Add the club. With none the page
 // is as before.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { ApiError, confirmClubStillAccurate, getWorkspaceRegion } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { AddClubForm, AddedClubPanel, type AddedClub } from '@/areas/clubs/components/AddRegionClub'
 import { RegionClubCard } from '@/areas/clubs/components/RegionClubCard'
 import { RegionHelpMark } from '@/areas/clubs/components/RegionHelp'
 import { ThisMonthBar } from '@/areas/clubs/components/ThisMonthBar'
@@ -108,7 +113,7 @@ function settleError(err: unknown): Load {
 }
 
 export function MyRegionPage() {
-  const { role } = useAuth()
+  const { role, member, seats, refreshMember } = useAuth()
   const isAdmin = role === 'lca_admin'
   const navigate = useNavigate()
   usePageTitle('My region')
@@ -134,7 +139,28 @@ export function MyRegionPage() {
     return () => { cancelled = true }
   }, [attempt])
 
+  // Add a club. The club just added is kept in the visit's state, not in this page: reading the person's clubs again,
+  // which lets them open the new one, draws the page afresh.
+  const location = useLocation()
+  const added = (location.state as { addedClub?: AddedClub } | null)?.addedClub ?? null
+  const [adding, setAdding] = useState(false)
+  const addButton = useRef<HTMLButtonElement>(null)
+  const [cancelled, setCancelled] = useState(0)
+  useEffect(() => {
+    if (cancelled > 0) addButton.current?.focus()
+  }, [cancelled])
+  function onAdded(club: AddedClub) {
+    setAdding(false)
+    navigate(location.pathname, { replace: true, state: { addedClub: club } })
+    void refreshMember?.()
+    readAgain()
+  }
+
   const answer = load.kind === 'ready' ? load.answer : null
+  // The regions of the person's own seats, an LCA admin's too: the only ones they may add in, as the server holds.
+  const addRegions = answer && member?.role !== 'guest'
+    ? [...new Set((seats ?? []).filter((seat) => seat.category === 'regional_rep').flatMap((seat) => seat.regions ?? []))].sort()
+    : []
   const setAnswer = useCallback((change: (a: WorkspaceRegionResponse) => WorkspaceRegionResponse) => {
     setLoad((now) => (now.kind === 'ready' ? { kind: 'ready', answer: change(now.answer) } : now))
   }, [])
@@ -330,6 +356,16 @@ export function MyRegionPage() {
           <Link to="/dashboard" className={LINK}>
             <ArrowLeft className="size-4" aria-hidden="true" /> Back to My LCA
           </Link>
+        )}
+
+        {answer && added && !adding && <AddedClubPanel club={added} />}
+        {answer && adding && addRegions.length > 0 && (
+          <AddClubForm regions={addRegions} onAdded={onAdded} onCancel={() => { setAdding(false); setCancelled((n) => n + 1) }} />
+        )}
+        {addRegions.length > 0 && !adding && (
+          <Button ref={addButton} type="button" variant="outline" className="min-h-11 px-4" onClick={() => setAdding(true)}>
+            Add a club
+          </Button>
         )}
 
         {answer && (

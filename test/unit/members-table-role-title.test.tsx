@@ -71,10 +71,10 @@ function roleSelect(row: HTMLElement): HTMLSelectElement {
 }
 
 describe('the role select on the Members page', () => {
-  it('draws one role select for the admin, with the seven roles as options', () => {
+  it('draws one role select for the admin, with the six offered roles as options (LCA Officer is retired)', () => {
     const { container } = drawTable([DIRECTOR])
     const select = roleSelect(rowOf(container, 'Gerald Landry'))
-    expect([...select.options].map((o) => o.value)).toEqual(['member', 'lca_auditor', 'lca_officer', 'lca_observer', 'club_rep', 'tournament_director', 'lca_admin'])
+    expect([...select.options].map((o) => o.value)).toEqual(['member', 'lca_auditor', 'lca_observer', 'club_rep', 'tournament_director', 'lca_admin'])
     expect(select.value).toBe('tournament_director')
   })
 

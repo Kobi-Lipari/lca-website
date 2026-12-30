@@ -937,6 +937,44 @@ export function clubRepSignOff(clubName: string): string {
   return `${oneLine(clubName)}'s rep`
 }
 
+// ── A regional representative added a club ───────────────────────
+
+/** The admins' subject and heading: fixed words, never anything typed. */
+export const CLUB_ADDED_HEADING = 'A regional representative added a club'
+
+/** Said under the facts: it is already listed, and what an admin alone can change. */
+export const CLUB_ADDED_LINE = 'It is listed on the site now. Open it to check it. Only an LCA admin can change its name or region, or delete it.'
+
+/** The email each LCA admin gets when a representative adds a club; its `to` is filled by the sender. */
+export function clubAddedEmail(data: {
+  siteUrl: string
+  clubId: string
+  clubName: string
+  city: string
+  region: string
+  addedBy: string
+}): EmailMessage {
+  const clubName = oneLine(data.clubName)
+  const city = oneLine(data.city)
+  const region = oneLine(data.region)
+  const opening = `${oneLine(data.addedBy)} added ${clubName} from My region.`
+  const url = `${data.siteUrl}/admin/clubs/${encodeURIComponent(data.clubId)}`
+  const facts: Array<[string, string]> = [['Club', clubName], ['City', city], ['Region', region]]
+  return {
+    to: '',
+    subject: CLUB_ADDED_HEADING,
+    html: renderEmail({
+      siteUrl: data.siteUrl,
+      heading: CLUB_ADDED_HEADING,
+      preheader: CLUB_ADDED_HEADING,
+      body: p(escapeHtml(opening)) + emailDetails(facts) + p(escapeHtml(CLUB_ADDED_LINE)),
+      cta: { label: 'Open the club', url },
+      footerNote: escapeHtml(REP_MEMBER_FOOTER),
+    }),
+    text: [`${CLUB_ADDED_HEADING}.`, '', opening, '', ...facts.map(([k, v]) => `${k}: ${v}`), '', CLUB_ADDED_LINE, '', `Open the club: ${url}`, '', REP_MEMBER_FOOTER].join('\n'),
+  }
+}
+
 // ── Suggest a club and Start a club (WS09 step 30) ───────────────
 
 /** Each kind's subject and heading: fixed words, never anything the person typed. */

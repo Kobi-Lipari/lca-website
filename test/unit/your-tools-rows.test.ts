@@ -75,9 +75,9 @@ const EXPECTED: Record<Exclude<PersonaKey, 'signed-out'>, string[]> = {
   officer: ['Admin (view only)', 'Board inbox'],
   // The persona's seat is "fixture-president", not the President seat itself, so it sends no mail.
   president: ['Admin (view only)', 'Board inbox'],
-  admin: ['Admin panel', 'Email', 'Mail archive', 'Sponsors', 'Site photos', 'Board inbox'],
+  admin: ['Admin panel', 'Email', 'Mail archive', 'Sponsors', 'Site photos', 'Board inbox', 'Money'],
   // An LCA admin manages every event and every club from Admin, as the tools card and the bar have it.
-  everything: ['Admin panel', 'Email', 'Mail archive', 'Sponsors', 'Site photos', 'Board inbox'],
+  everything: ['Admin panel', 'Email', 'Mail archive', 'Sponsors', 'Site photos', 'Board inbox', 'Money'],
 }
 
 /** The row each of today's account links becomes. */
@@ -129,9 +129,9 @@ describe('the Email row', () => {
       href: EMAIL_HREF,
     })
     expect(EMAIL_HREF).toBe('/admin/mail')
-    expect(names({ ...base, isBoardMember: true, president: true })).toEqual(['Email', 'Board inbox'])
-    expect(names({ ...base, role: 'lca_observer', isBoardMember: true, president: true })).toEqual(['Admin (view only)', 'Email', 'Board inbox'])
-    expect(names({ ...base, isBoardMember: true, mediaManager: true })).toEqual(['Email', 'Board inbox'])
+    expect(names({ ...base, isBoardMember: true, president: true })).toEqual(['Email', 'Annual meeting details', 'Minutes and reports', 'Board inbox'])
+    expect(names({ ...base, role: 'lca_observer', isBoardMember: true, president: true })).toEqual(['Admin (view only)', 'Email', 'Minutes and reports', 'Board inbox'])
+    expect(names({ ...base, isBoardMember: true, mediaManager: true })).toEqual(['Email', 'News posts and banners', 'Annual meeting details', 'Board inbox'])
     expect(names({ ...base, role: 'lca_officer', isBoardMember: true, mediaManager: true })).toEqual(['Admin (view only)', 'Email', 'Board inbox'])
   })
 

@@ -1,14 +1,15 @@
 // functions/api/board/tickets.ts
 import type { Env } from '../../types'
 import { isResponse, requireSeatAccess } from '../../utils/auth'
+import { ticketRights } from '../../utils/admin/ticketRights'
 import { handleOptions, jsonResponse } from '../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 /**
- * Tickets for every seat the caller can read. For a board member that's the
- * seats they currently hold; for an lca_admin it's all of them, so admins can
- * see what's going unanswered across the whole board.
+ * Tickets for every seat the caller can read, and the general inbox for those
+ * who have it (requireSeatAccess says who), each with what the caller may do
+ * with it.
  *
  * Access is derived entirely from board_seat_assignments — the moment a term
  * ends, these rows stop being visible to the outgoing holder and start being
@@ -19,9 +20,13 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const access = await requireSeatAccess(ctx.request, ctx.env)
   if (isResponse(access)) return access
 
-  if (access.seatIds.length === 0) {
-    return jsonResponse({ tickets: [], seatIds: [], isAdmin: access.isAdmin })
-  }
+  const answer = (tickets: unknown[]) => jsonResponse({
+    tickets,
+    seatIds: access.seatIds,
+    isAdmin: access.isAdmin,
+    general: access.general,
+    needsSecondStep: access.needsSecondStep,
+  })
 
   const url = new URL(ctx.request.url)
   const statusFilter = url.searchParams.get('status')
@@ -33,11 +38,12 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     ? access.seatIds.filter((id) => id === seatFilter)
     : access.seatIds
 
-  if (seatIds.length === 0) {
-    return jsonResponse({ tickets: [], seatIds: access.seatIds, isAdmin: access.isAdmin })
-  }
+  // The general inbox is listed beside the seats, and on its own as ?seatId=general.
+  const general = access.general && (!seatFilter || seatFilter === 'general')
+  if (seatIds.length === 0 && !general) return answer([])
 
   const placeholders = seatIds.map(() => '?').join(', ')
+  const scope = [...(seatIds.length ? [`t.seat_id IN (${placeholders})`] : []), ...(general ? ['t.seat_id IS NULL'] : [])].join(' OR ')
   const binds: unknown[] = [...seatIds]
 
   let statusClause = ''
@@ -64,7 +70,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
             t.seat_id,
             t.created_at,
             t.updated_at,
-            b.role AS seat_role,
+            COALESCE(b.role, 'General inbox') AS seat_role,
             (SELECT COUNT(*) FROM support_messages m WHERE m.ticket_id = t.id) AS message_count,
             (SELECT body FROM support_messages m WHERE m.ticket_id = t.id
               ORDER BY created_at DESC LIMIT 1) AS last_message,
@@ -73,19 +79,15 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
               ORDER BY created_at DESC LIMIT 1) AS last_sender_type,
             (SELECT MAX(COALESCE(m.occurred_at, m.created_at)) FROM support_messages m
               WHERE m.ticket_id = t.id) AS last_activity_at,
-            (SELECT COUNT(*) FROM board_seat_assignments a
-              WHERE a.seat_id = t.seat_id AND a.ended_at IS NULL) AS seat_holder_count
+            CASE WHEN t.seat_id IS NULL THEN 1 ELSE (SELECT COUNT(*) FROM board_seat_assignments a
+              WHERE a.seat_id = t.seat_id AND a.ended_at IS NULL) END AS seat_holder_count
        FROM support_tickets t
-       JOIN board_members b ON b.id = t.seat_id
-      WHERE t.seat_id IN (${placeholders})${statusClause}
+       LEFT JOIN board_members b ON b.id = t.seat_id
+      WHERE (${scope})${statusClause}
       ORDER BY t.updated_at DESC`,
   )
     .bind(...binds)
     .all()
 
-  return jsonResponse({
-    tickets: tickets.results ?? [],
-    seatIds: access.seatIds,
-    isAdmin: access.isAdmin,
-  })
+  return answer(((tickets.results ?? []) as Array<{ seat_id: string | null }>).map((t) => ({ ...t, ...ticketRights(access, t.seat_id) })))
 }

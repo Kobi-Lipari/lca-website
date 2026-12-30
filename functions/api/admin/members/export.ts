@@ -1,6 +1,6 @@
 // functions/api/admin/members/export.ts
 //
-// Download the member list as CSV. Admins and observers.
+// Download the member list as CSV. LCA admins and the Secretary-Treasurer seat's holder.
 //   ?type=emails   name and email, one row per address (a parent and
 //                  their children share an email, so it appears once)
 //   ?type=full     name, email, LCA membership status and expiry,
@@ -10,7 +10,7 @@
 //   &format=list   emails only as plain text, one per line (for Copy)
 // Every export is written to the admin activity log.
 import type { Env } from '../../../types'
-import { isResponse, requireAdminView } from '../../../utils/auth'
+import { isResponse, requireMemberExport } from '../../../utils/auth'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { toCsv } from '../../../utils/csv'
 import { errorResponse, handleOptions } from '../../../utils/response'
@@ -35,7 +35,7 @@ interface Row {
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const auth = await requireAdminView(context.request, context.env)
+  const auth = await requireMemberExport(context.request, context.env)
   if (isResponse(auth)) return auth
 
   const url = new URL(context.request.url)

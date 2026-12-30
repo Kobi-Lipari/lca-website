@@ -82,6 +82,8 @@ import {
   updateClubRequestSchema,
   updateClubResponseSchema,
   workspaceRegionResponseSchema,
+  regionAddClubRequestSchema,
+  regionAddClubResponseSchema,
 } from './clubs'
 import { homeResponseSchema } from './home'
 import {
@@ -216,6 +218,7 @@ import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './insta
 import { eventModeResponseSchema } from './eventMode'
 import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
 import { memberPaymentReceiptResponseSchema, memberPaymentsResponseSchema } from './memberPayments'
+import { moneyResponseSchema } from './money'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -704,6 +707,10 @@ export const contracts = {
   'admin/household-orders/[id]/release': {
     POST: { response: householdReviewActionResponseSchema },
   },
+  // All payments and donations for the Money page; with ?format=csv the same records as a file.
+  'admin/money': {
+    GET: { response: moneyResponseSchema },
+  },
   'admin/payments-attention': {
     GET: { response: paymentsAttentionResponseSchema },
   },
@@ -754,6 +761,7 @@ export const contracts = {
   },
   'workspace/region': {
     GET: { response: workspaceRegionResponseSchema },
+    POST: { request: regionAddClubRequestSchema, response: regionAddClubResponseSchema },
   },
   // The scanner (WS15). POST scan/jobs takes a form, not JSON: its fields beside the photos are checked by
   // scanJobFormSchema. The photo address, games/[id]/photos/[page], answers with the image and is on the coverage

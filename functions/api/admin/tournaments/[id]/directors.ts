@@ -1,6 +1,6 @@
 // functions/api/admin/tournaments/[id]/directors.ts
 import type { Env, MemberRow } from '../../../../types'
-import { adminStepMissing, isObserver, isResponse, requireAuthedMember } from '../../../../utils/auth'
+import { adminStepMissing, isObserver, isResponse, requireAuthedMember, seatSteppedMember } from '../../../../utils/auth'
 import { canManageTournament } from '../../../../utils/admin/permissions'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { CREATION_ROLES_ON, creationPerson, directorEmailsHidden } from '../../../../utils/events/creation'
@@ -13,6 +13,8 @@ import {
   jsonResponse,
   parseBody,
 } from '../../../../utils/response'
+import { limit } from '../../../../utils/rateLimit'
+import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 
 /** The 403 of a regional representative who names themselves a director of an event they run as the representative. */
 export const NO_SELF_DIRECTOR = 'You run this event as its regional representative, so you cannot name yourself a director.'
@@ -111,14 +113,57 @@ async function requireCanAssign(
   return { tournamentId, tournamentName: tournament.name, actor: authed.member, person, clubId: tournament.club_id }
 }
 
+/** The most name searches one person who may assign directors makes in an hour. */
+export const DIRECTOR_FINDS_AN_HOUR = 300
+
+/** The fewest and most letters a name search takes, and the most people it answers. */
+export const DIRECTOR_FIND_MIN = 2
+export const DIRECTOR_FIND_MAX = 100
+export const DIRECTOR_FIND_LIMIT = 10
+
+export const DIRECTOR_FIND_WORDS = {
+  tooShort: 'Type at least two letters of the person\'s name.',
+  tooLong: 'Type no more than 100 characters of the person\'s name.',
+  busy: 'You have searched too many times this hour. Try again in an hour.',
+  cannot: 'The search cannot be made right now. Try again later.',
+} as const
+
+/**
+ * ?find=: a name search for whoever may assign this event's directors, a regional representative among them, who may
+ * not read the member list. Names only; where two people share a name, each one's US Chess ID if they have one, and
+ * never any part of an address. Walk-in rows, children's profiles and accounts nobody has named are not answered.
+ */
+async function findDirector(context: EventContext<Env, string, unknown>, find: string): Promise<Response> {
+  const gate = await requireCanAssign(context)
+  if (gate instanceof Response) return gate
+  const text = find.trim()
+  if (text.length < DIRECTOR_FIND_MIN) return errorResponse(DIRECTOR_FIND_WORDS.tooShort, 400)
+  if (text.length > DIRECTOR_FIND_MAX) return errorResponse(DIRECTOR_FIND_WORDS.tooLong, 400)
+  const counted = await limit(context.env, context.request, 'admin/tournaments/directors:find', { perHour: DIRECTOR_FINDS_AN_HOUR, key: gate.actor.id })
+  if (!counted.ok) return errorResponse(counted.status === 429 ? DIRECTOR_FIND_WORDS.busy : DIRECTOR_FIND_WORDS.cannot, counted.status)
+  const { results } = await context.env.DB.prepare(
+    `SELECT m.id, m.full_name, m.uscf_id,
+            (SELECT COUNT(*) FROM members t WHERE t.full_name = m.full_name AND t.role != 'guest' AND t.guardian_id IS NULL) AS same_name
+       FROM members m
+      WHERE m.role != 'guest' AND m.guardian_id IS NULL AND m.full_name != ? AND instr(lower(m.full_name), lower(?)) > 0
+      ORDER BY m.full_name COLLATE NOCASE, m.id
+      LIMIT ?`,
+  ).bind(PAST_MEMBER_NAME, text, DIRECTOR_FIND_LIMIT).all<{ id: string; full_name: string; uscf_id: string | null; same_name: number }>()
+  const members = (results ?? []).map((r) => ({ id: r.id, full_name: r.full_name, ...(r.same_name > 1 && r.uscf_id ? { uscf_id: r.uscf_id } : {}) }))
+  return jsonResponse({ members }, 200, { 'Cache-Control': 'no-store' })
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const find = new URL(context.request.url).searchParams.get('find')
+  if (find !== null) return findDirector(context, find)
   const tournamentId = context.params.id as string
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const allowed = isObserver(authed.member) || await canManageTournament(
+  const viewer = await seatSteppedMember(context.request, context.env, authed.member)
+  const allowed = isObserver(viewer) || await canManageTournament(
     context.env.DB,
-    authed.member,
+    viewer,
     tournamentId,
   )
   if (!allowed) {
@@ -138,7 +183,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       .bind(tournamentId).first<{ club_id: string | null; needs_lca_approval: number | null }>()
     return { clubId: row?.club_id ?? null, mark: async () => row?.needs_lca_approval }
   }
-  return jsonResponse({ directors: await answerDirectors(context.env, tournamentId, authed.member, eventOf) })
+  return jsonResponse({ directors: await answerDirectors(context.env, tournamentId, viewer, eventOf) })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {

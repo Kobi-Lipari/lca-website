@@ -20,6 +20,7 @@ import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
+import { useDirectorNameSearch } from '@/areas/admin/useDirectorNameSearch'
 
 /**
  * The note under the search with standingDirectors on. Naming a director
@@ -62,8 +63,15 @@ export function DirectorsModal({ tournament, onClose }: {
 
   // Directors are often not members of the organizing club, so reps search the whole (read-only) directory, same as
   // admins. The server finds them by name or email, leaving out the event's directors.
-  const found = useMemberSearch(search, { minLength: 2, exclude: directors.map((d) => d.member_id) })
-  const matches = found.matches
+  const chosen = directors.map((d) => d.member_id)
+  // Someone the member list is closed to, a regional representative among them, searches by name instead.
+  const [namesOnly, setNamesOnly] = useState(false)
+  const list = useMemberSearch(namesOnly ? '' : search, { minLength: 2, exclude: chosen })
+  if (list.refused && !namesOnly) setNamesOnly(true)
+  const names = useDirectorNameSearch(tournament.id, namesOnly ? search : '', chosen)
+  const found = namesOnly ? names : list
+  const problem = namesOnly ? names.problem : list.refused ? null : memberSearchWords(list)
+  const matches: Array<{ id: string; full_name: string; email?: string; uscf_id?: string | null }> = found.matches
 
   async function assign(memberId: string) {
     setBusyId(memberId)
@@ -147,12 +155,12 @@ export function DirectorsModal({ tournament, onClose }: {
               Add a director
             </p>
             <Input
-              placeholder="Search members by name or email…"
+              placeholder={namesOnly ? 'Search members by name…' : 'Search members by name or email…'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            {memberSearchWords(found) ? (
-              <p className="mt-2 text-xs text-muted-foreground">{memberSearchWords(found)}</p>
+            {problem ? (
+              <p className="mt-2 text-xs text-muted-foreground">{problem}</p>
             ) : found.searched && (
               matches.length > 0 ? (
                 <div className="mt-2 overflow-hidden rounded-lg border">
@@ -160,7 +168,9 @@ export function DirectorsModal({ tournament, onClose }: {
                     <div key={m.id} className="flex items-center justify-between border-b border-border px-3 py-2 last:border-0">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{m.full_name}</p>
-                        <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                        {namesOnly
+                          ? m.uscf_id && <p className="truncate text-xs text-muted-foreground">US Chess ID {m.uscf_id}</p>
+                          : <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
                       </div>
                       <Button
                         type="button"

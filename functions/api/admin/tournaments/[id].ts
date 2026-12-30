@@ -25,12 +25,12 @@ import {
   schedulesProblemForRounds,
   type SaveSchedulesInput,
 } from '../../../utils/events/schedulesRepo'
-import { CREATION_ROLES_ON, creationPerson, draftedInRegion } from '../../../utils/events/creation'
+import { CREATION_ROLES_ON, creationPerson, draftedInRegion, keptFreeBySeat } from '../../../utils/events/creation'
 import { sendPublishedReviewNotice } from '../../../utils/events/publishedReview'
 import { WAITING_FOR_APPROVAL, mayList } from '../../../../domain/events/approval'
 import { SECTIONS_CHANGED_MESSAGE, type TierTournament } from '../../../../domain/events/sections'
 import { SCHEDULE_FORMS_MESSAGE, SCHEDULES_CHANGED_MESSAGE } from '../../../../domain/events/schedules'
-import { FEES_NEED_PAYOUT_ACCOUNT, canChargeFees, canDeleteDraft, feesRaised, type CreationGrant } from '../../../../domain/events/creation'
+import { FEES_NEED_PAYOUT_ACCOUNT, SCHOLASTIC_FREE_ONLY, canChargeFees, canDeleteDraft, feesRaised, type CreationGrant } from '../../../../domain/events/creation'
 import { END_BEFORE_START_MESSAGE, ROUNDS_MESSAGE, endBeforeStart, roundsOk } from '../../../../domain/events/basics'
 import { LCA_RUN_NEEDS_MEMBERSHIP } from '../../../../domain/membership/requirement'
 
@@ -188,6 +188,10 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const stored = await loadSections(db, tournamentId, { includeArchived: true })
   const before = savedSectionFees(stored, null, pricingOf(existing))
   const after = savedSectionFees(stored, body.sections, pricingOf({ entryFee, earlyDeadline, earlyDiscount, lateAfter, lateFee }))
+  // An event made through the Scholastic Director seat stays free.
+  if ((await keptFreeBySeat(context.env.DB, authResult.member, existing, rolesOn)) && feesRaised(before, after)) {
+    return errorResponse(SCHOLASTIC_FREE_ONLY, 403)
+  }
   if (feesRaised(before, after)) {
     const person = await creationPerson(context.env.DB, authResult.member, rolesOn)
     if (!canChargeFees(person, { clubId: existing.clubId, createdBy: existing.createdBy, needsLcaApproval: existing.needsLcaApproval }, rolesOn)) {

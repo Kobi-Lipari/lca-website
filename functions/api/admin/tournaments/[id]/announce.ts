@@ -1,6 +1,7 @@
 // functions/api/admin/tournaments/[id]/announce.ts
 import type { Env } from '../../../../types'
-import { canUseMailing, isObserver, isResponse, requireTournamentView } from '../../../../utils/auth'
+import { isObserver, isResponse, requireTournamentView } from '../../../../utils/auth'
+import { canManageTournament } from '../../../../utils/admin/permissions'
 import {
   errorResponse,
   handleOptions,
@@ -23,8 +24,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authResult = await requireTournamentView(context.request, context.env, tournamentId)
   if (isResponse(authResult)) return authResult
   // Officers see the event like an observer but don't have the mailing tools.
-  if (isObserver(authResult.member) && !canUseMailing(authResult.member)) {
-    return errorResponse('Emailing entrants is limited to admins, the LCA Observer and the event\'s organizers', 403)
+  // A role that only reads emails no entrants, unless the person runs this event in their own right (its director, say).
+  if (isObserver(authResult.member) && !(await canManageTournament(context.env.DB, authResult.member, tournamentId))) {
+    return errorResponse('Emailing entrants is limited to admins and the event\'s organizers', 403)
   }
 
   const body = await parseJsonBody<AnnounceBody>(context.request)
@@ -102,8 +104,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const tournamentId = context.params.id as string
   const authResult = await requireTournamentView(context.request, context.env, tournamentId)
   if (isResponse(authResult)) return authResult
-  if (isObserver(authResult.member) && !canUseMailing(authResult.member)) {
-    return errorResponse('Emailing entrants is limited to admins, the LCA Observer and the event\'s organizers', 403)
+  // A role that only reads emails no entrants, unless the person runs this event in their own right (its director, say).
+  if (isObserver(authResult.member) && !(await canManageTournament(context.env.DB, authResult.member, tournamentId))) {
+    return errorResponse('Emailing entrants is limited to admins and the event\'s organizers', 403)
   }
   const last = await context.env.DB.prepare(
     `SELECT subject, status, started_at, total, sent_count, failed_count, left_count

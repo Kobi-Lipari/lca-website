@@ -1,7 +1,7 @@
 // src/areas/admin/mailArchiveApi.ts
 //
 // The calls behind Admin's Mail archive page (mailArchive): the list, one message, the original file and one attachment as
-// downloads, all reads for an LCA admin, the President seat's holder or the Treasurer seat's holder, each with the second
+// downloads, all reads for an LCA admin, the President seat's holder or the Secretary-Treasurer seat's holder, each with the second
 // sign-in step, and the remove of one message with a reason, for an LCA admin alone (functions/api/admin/mail-archive*). The
 // answers' types are the contracts' (domain/contracts/mailArchive.ts).
 import { ApiError, authHeaders, handleResponse } from '@/lib/http'

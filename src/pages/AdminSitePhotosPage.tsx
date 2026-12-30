@@ -1,7 +1,8 @@
 // src/pages/AdminSitePhotosPage.tsx
 //
 // /admin/site-photos (sitePhotos): the photos the site shows in named places, chosen without a code change. For an LCA admin, the
-// holder of the President seat and the holder of the Media manager seat, each with the second sign-in step; the server checks
+// holder of the President seat and the holder of the Media manager seat, the seats with the second sign-in step only while the
+// authenticator switch is on; the server checks
 // every call (functions/api/admin/site-photos.ts), and the route lets the two seats in the way the Mail archive does.
 import { Link } from 'react-router-dom'
 import { usePageTitle } from '@/hooks/usePageTitle'

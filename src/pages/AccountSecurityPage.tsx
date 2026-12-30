@@ -6,6 +6,8 @@ import { ShieldCheck, ShieldAlert, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { secondStepOpens, switchCovers } from '@/areas/admin/secondStepNeeded'
+import { authenticatorSwitchOn } from '@/areas/admin/siteSettingsApi'
 import { useAuth } from '@/contexts/auth-context'
 import {
   listTotpFactors,
@@ -24,7 +26,8 @@ const goldButtonClass =
 
 export function AccountSecurityPage() {
   usePageTitle('Account Security')
-  const { role, assuranceLevel, refreshAssurance } = useAuth()
+  const { role, seats, assuranceLevel, refreshAssurance } = useAuth()
+  const [copied, setCopied] = useState(false)
 
   const [factors, setFactors] = useState<FactorSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -36,6 +39,15 @@ export function AccountSecurityPage() {
   const [notice, setNotice] = useState<string | null>(null)
 
   const isAdmin = role === 'lca_admin'
+  // A board seat or a read-only role that asks for the step: what it opens, so the person is told why they are here.
+  const [switchIsOn, setSwitchIsOn] = useState(false)
+  useEffect(() => {
+    if (!switchCovers(role, seats ?? [])) return
+    let current = true
+    void authenticatorSwitchOn().then((is) => { if (current) setSwitchIsOn(is) })
+    return () => { current = false }
+  }, [role, seats])
+  const opens = secondStepOpens(role, seats ?? [], switchIsOn)
   const verified = factors.filter((f) => f.status === 'verified')
   const hasVerified = verified.length > 0
 
@@ -72,6 +84,7 @@ export function AccountSecurityPage() {
       for (const stale of factors.filter((f) => f.status === 'unverified')) {
         await removeFactor(stale.id).catch(() => {})
       }
+      setCopied(false)
       setEnrolling(await startTotpEnrollment())
     } catch (err) {
       setError(err instanceof Error ? connectionWords(err.message) : 'Could not start setup')
@@ -189,6 +202,23 @@ export function AccountSecurityPage() {
           </div>
         )}
 
+        {opens && !loading && !hasVerified && (
+          <div className="mb-6 rounded-xl border border-lca-gold/50 bg-lca-gold/10 p-5">
+            <h2 className="font-bold text-ink">Set this up on your phone, about two minutes</h2>
+            <p className="mt-2 text-sm text-foreground">
+              You need it to {opens}. Sending email does not need it, and you can still sign in without it.
+            </p>
+            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-foreground">
+              <li>Get an authenticator app if you have none: Google Authenticator or Microsoft Authenticator, both free. An iPhone can also use its own Passwords app.</li>
+              <li>Press “Set up two-factor authentication” below.</li>
+              <li>Add LCA to the app, then type the six digits it shows.</li>
+            </ol>
+            <p className="mt-3 text-sm text-foreground">
+              If you lose your phone, ask the webmaster to reset this for you.
+            </p>
+          </div>
+        )}
+
         {error && (
           <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
@@ -212,9 +242,29 @@ export function AccountSecurityPage() {
             <p className="mt-4 text-sm text-muted-foreground">Loading…</p>
           ) : enrolling ? (
             <form onSubmit={handleVerify} className="mt-4 space-y-4">
+              <p className="text-sm font-semibold text-ink">Reading this on your phone?</p>
               <p className="text-sm text-muted-foreground">
-                Scan this with Google Authenticator, 1Password, Authy, or any
-                similar app, then enter the six-digit code it shows.
+                A phone cannot scan its own screen. Press the button to open your authenticator app. If nothing opens,
+                copy the setup key, open the app, choose to enter a key, and paste it.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {enrolling.uri && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <a href={enrolling.uri}>Open my authenticator app</a>
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => { void navigator.clipboard?.writeText(enrolling.secret).then(() => setCopied(true)) }}
+                >
+                  {copied ? 'Setup key copied' : 'Copy the setup key'}
+                </Button>
+              </div>
+
+              <p className="text-sm text-muted-foreground">
+                On a computer, scan this with the authenticator app on your phone. Then enter the six-digit code the app shows.
               </p>
 
               <div
@@ -224,11 +274,15 @@ export function AccountSecurityPage() {
               />
 
               <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer">Can't scan the code?</summary>
+                <summary className="min-h-11 cursor-pointer">Show the setup key</summary>
                 <p className="mt-2 break-all font-mono text-[11px]">
                   {enrolling.secret}
                 </p>
               </details>
+
+              <p className="text-sm text-muted-foreground">
+                If this page starts over before you finish, delete the LCA entry you just added in the app and set it up again.
+              </p>
 
               <div className="space-y-2">
                 <Label htmlFor="code">Six-digit code</Label>

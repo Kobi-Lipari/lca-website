@@ -12,7 +12,7 @@
 // missing or cannot be read is still answered, from the row, with fileRead false. Each read is written to the Admin activity
 // log first, naming the message by its id; if that row cannot be written nothing is shown.
 //
-// The remove (requireMailArchiveRemover: an LCA admin by role, never the President seat or the Treasurer seat, with the second
+// The remove (requireMailArchiveRemover: an LCA admin by role, never the President seat or the Secretary-Treasurer seat, with the second
 // sign-in step) needs a reason of 10 to 500 characters. It deletes the message's file from the bucket and its row from the
 // database, and writes one 'mail_archive_removed' row to Admin activity with the message's id, the reason and who, never the
 // message's addresses, subject, text or attachments. The order is made so nothing is deleted without a record: the activity

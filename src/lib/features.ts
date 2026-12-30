@@ -483,7 +483,7 @@ const DECLARED = {
    * @louisianachess.org address (kept by the lca-mail-archive Worker, workers/mail-archive), with filters, each message's
    * headers, plain text and attachments (one download each), and a download of the original .eml file; the forwarding
    * addresses in a tab of their own; a row for it in Your tools and in Admin's Email group; and its reads in Admin activity.
-   * For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. Read
+   * For an LCA admin, the President seat's holder and the Secretary-Treasurer seat's holder, the seats with the second sign-in step only while the authenticator switch is on. Read
    * only, except that an LCA admin alone may remove one message with a reason. The server reads the same switch as MAIL_ARCHIVE_ON in functions/utils/mail/switches.ts
    * and test/unit/mail-switches.test.ts holds the two equal. The Worker follows no switch: it is deployed by hand and keeps
    * mail whether or not the page is on. On: the Worker is deployed and its bucket is bound.
@@ -905,7 +905,7 @@ const DECLARED = {
 
   /**
    * Site photos: an Admin page at /admin/site-photos where an LCA admin, the holder of the President seat or the holder of
-   * the Media manager seat (each with the second sign-in step) chooses the photos the site shows in named places, the home
+   * the Media manager seat (the seats asked for the second sign-in step only while the authenticator switch is on) chooses the photos the site shows in named places, the home
    * page's top first, without a code change. Each place holds up to five photos with a description, a focus point, answers
    * about the people in it and the right to use it, an order or a random pick for each page load, and a measured dark
    * cover that keeps words readable on any photo. Off, no page, no route and no row of Your tools: every page draws its

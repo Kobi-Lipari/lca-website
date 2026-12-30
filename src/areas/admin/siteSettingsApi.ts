@@ -46,3 +46,13 @@ export async function adminSavePageNote(name: string, value: string): Promise<Ad
   })
   return handleResponse(response)
 }
+
+/** Whether the authenticator switch is on, as the public settings answer says; false when it cannot be read. */
+export async function authenticatorSwitchOn(): Promise<boolean> {
+  try {
+    const response = await fetch('/api/site-settings', { cache: 'no-cache' })
+    return response.ok && ((await response.json()) as { seatSecondStep?: boolean }).seatSecondStep === true
+  } catch {
+    return false
+  }
+}

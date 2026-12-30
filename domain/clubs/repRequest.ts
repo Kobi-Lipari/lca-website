@@ -159,10 +159,10 @@ export function adminsDecideRow(name: string, role: string, otherClub: string | 
 }
 
 /**
- * What a club's rep may do besides the club's own page: the member directory, which main already opens to the role
- * (functions/utils/auth.ts DIRECTORY_ROLES), so the question says it before anyone is named.
+ * What a club's rep may do besides the club's own page: look a person up by name, which the role opens
+ * (functions/utils/auth.ts NAME_SEARCH_ROLES), so the question says it before anyone is named.
  */
-export const REP_DIRECTORY_WORDS = 'They will also be able to look up members in the member directory: names, email addresses and US Chess IDs.'
+export const REP_DIRECTORY_WORDS = 'They will also be able to look up one person at a time in the member directory, by name: their US Chess ID and whether their membership is current.'
 
 /** The question Name as rep asks first: what the member will be able to do, the member directory among it. */
 export function nameQuestion(name: string, clubName: string): string {

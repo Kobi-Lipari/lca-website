@@ -29,9 +29,9 @@ const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
 
 export function BylawsPage() {
   usePageMeta('bylaws')
-  const { role } = useAuth()
-  // Admins, the LCA Observer and LCA Officers manage these documents.
-  const isAdmin = canEditGovernance(role)
+  const { role, seats } = useAuth()
+  // Admins, the President and the Secretary - Treasurer manage these documents.
+  const isAdmin = canEditGovernance(role, seats)
   // In the heritage layout, under the new look, a thick-thin rule parts each list of documents from the next, and from the rules.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'amendments'] : null)

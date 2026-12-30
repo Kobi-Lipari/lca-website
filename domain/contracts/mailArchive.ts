@@ -2,7 +2,7 @@
 // The contracts of the mail archive: GET /api/admin/mail-archive (the list, filtered, 25 to a page),
 // GET /api/admin/mail-archive/[id] (one message's headers, plain text and attachments) and DELETE /api/admin/mail-archive/[id]
 // (remove one with a reason). All answer 404 while the mailArchive switch is unset, and let in only an LCA admin, the President
-// seat's holder and the Treasurer seat's holder, each with a second sign-in step; the remove lets in an LCA admin alone. Every
+// seat's holder and the Secretary-Treasurer seat's holder, the seats with the second sign-in step only while the authenticator switch is on; the remove lets in an LCA admin alone. Every
 // answer is written to the Admin activity log. The downloads of the original file (GET /api/admin/mail-archive/[id]/download)
 // and of one attachment (GET /api/admin/mail-archive/[id]/attachment/[index]) answer with the file itself, so they have no
 // contract here.
@@ -51,7 +51,7 @@ export const mailArchiveListResponseSchema = z.strictObject({
   messages: z.array(mailArchiveItemSchema),
   addresses: z.array(z.string()),
   routes: z.array(mailArchiveRouteSchema),
-  /** Whether the reader may change the forwarding addresses: an LCA admin and the President seat's holder may, the Treasurer may only see them. */
+  /** Whether the reader may change the forwarding addresses: an LCA admin and the President seat's holder may, the Secretary-Treasurer may only see them. */
   canEdit: z.boolean(),
 })
 
@@ -116,7 +116,7 @@ export const mailArchiveMessageResponseSchema = z.strictObject({
     attachmentsMore: z.number().int().min(0),
     /** False when the original file is missing or could not be read; the headers then come from the database row. */
     fileRead: z.boolean(),
-    /** Whether the reader may remove this message: an LCA admin may, the President and the Treasurer may not. */
+    /** Whether the reader may remove this message: an LCA admin may, the President and the Secretary-Treasurer may not. */
     canRemove: z.boolean(),
   }),
 })

@@ -349,7 +349,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   )}
                 </div>
               </div>
-              {selectedTicket.ticket.status !== 'resolved' && (
+              {!viewOnly && selectedTicket.ticket.status !== 'resolved' && (
                 <Button type="button" variant="outline" className="mb-3 min-h-11" disabled={marking} onClick={handleMarkAnswered}>
                   Mark answered without email
                 </Button>
@@ -388,6 +388,9 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                 ))}
               </div>
 
+              {viewOnly ? (
+                <p className="text-sm text-muted-foreground">You can read this message but not answer it.</p>
+              ) : (
               <form onSubmit={handleReply} className="space-y-3">
                 <Label htmlFor="adminReply">Reply to member</Label>
                 <Textarea
@@ -409,6 +412,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   ? <p role="alert" className="text-sm text-destructive">The reply may not have been sent. {outcome.error}. Check the messages above before sending again.</p>
                   : <p role="status" className="text-sm text-ok">Reply sent</p>)}
               </form>
+              )}
             </div>
           )}
         </div>

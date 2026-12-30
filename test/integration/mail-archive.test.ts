@@ -15,6 +15,7 @@ import * as downloadRoute from '../../functions/api/admin/mail-archive/[id]/down
 import * as attachmentRoute from '../../functions/api/admin/mail-archive/[id]/attachment/[index]'
 import type { Env } from '../../functions/types'
 import { BROKEN_HEADERS, HTML_ONLY, HTML_PAGE_BYTES, PLAIN, SNEAKY, TEXT_FILE_BYTES, TWO_ATTACHMENTS, WITH_ATTACHMENT } from '../unit/fixtures/mail/emails'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettings'
 import { seedAdmin, seedMember, seedSeat } from './factories'
 import { expectContract, invoke, resetHarness } from './harness'
 
@@ -112,6 +113,12 @@ describe('the switch', () => {
 })
 
 describe('who may read', () => {
+  // The second step is asked of the seats only while the authenticator switch is on (seat-step-switch.test.ts holds both).
+  beforeEach(async () => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.seatSecondStep', '{"value":"on","events":[]}')`).run()
+    clearSiteSettingsCache()
+  })
+
   it('turns away a visitor who is not signed in', async () => {
     const id = await seedMail({ n: 1 })
     expect((await list('')).status).toBe(401)
@@ -157,6 +164,13 @@ describe('who may read', () => {
     expect((await read(id, { as: treasurer })).status).toBe(200)
     expect((await download(id, { as: treasurer })).status).toBe(200)
     expect((await list('', { as: treasurer, aal: 'aal1' })).status).toBe(403)
+  })
+
+  it('lets in the Secretary - Treasurer seat holder under the seat\'s own link name, as the association has it', async () => {
+    const officer = await seedMember()
+    await hold('secretary-treasurer', officer)
+    expect((await list('', { as: officer })).status).toBe(200)
+    expect((await list('', { as: officer, aal: 'aal1' })).status).toBe(403)
   })
 
   it('turns away the holder of another seat, a holder whose term ended and a holder of a retired seat', async () => {
@@ -469,6 +483,12 @@ describe('the download', () => {
 })
 
 describe('one attachment', () => {
+  // The second step is asked of the seats only while the authenticator switch is on (seat-step-switch.test.ts holds both).
+  beforeEach(async () => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.seatSecondStep', '{"value":"on","events":[]}')`).run()
+    clearSiteSettingsCache()
+  })
+
   it('sends one file of the message as a download that a browser can neither show nor run, whatever kind the message says it is', async () => {
     const admin = await seedAdmin()
     const id = await seedMail({ n: 1, attachments: 1, file: TWO_ATTACHMENTS })

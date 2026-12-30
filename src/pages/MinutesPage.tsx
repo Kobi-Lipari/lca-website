@@ -21,9 +21,9 @@ const minutesSections = (): readonly GovernanceSection[] => [
 
 export function MinutesPage() {
   usePageMeta('minutes')
-  const { role } = useAuth()
-  // Admins, the LCA Observer and LCA Officers manage these documents.
-  const canEdit = canEditGovernance(role)
+  const { role, seats } = useAuth()
+  // Admins, the President and the Secretary - Treasurer manage these documents.
+  const canEdit = canEditGovernance(role, seats)
   // In the heritage layout, under the new look, a thick-thin rule parts the minutes from the treasurer's reports.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['minutes', 'treasurer'] : null)

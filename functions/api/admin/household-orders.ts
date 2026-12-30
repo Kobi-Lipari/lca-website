@@ -24,10 +24,8 @@ interface HeldRow {
   payer_name: string | null
 }
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdminView(context.request, context.env)
-  if (isResponse(authed)) return authed
-  const db = context.env.DB
+/** The orders held in review, for this page's answer and the Money page's (./money.ts). */
+export async function loadHeldOrders(db: D1Database): Promise<HouseholdReviewListResponse['orders']> {
   const { results } = await db.prepare(
     `SELECT o.id, o.review_reason, o.total_cents, o.created_at, o.stripe_session_id, o.stripe_payment_intent, o.payer_member_id,
             m.full_name AS payer_name
@@ -65,5 +63,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       canRelease,
     })
   }
+  return orders
+}
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const authed = await requireAdminView(context.request, context.env)
+  if (isResponse(authed)) return authed
+  const orders = await loadHeldOrders(context.env.DB)
   return jsonResponse({ orders } satisfies HouseholdReviewListResponse, 200, { 'Cache-Control': 'private, no-store' })
 }

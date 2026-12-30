@@ -26,7 +26,7 @@ import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 import { removeHolderQuestion, roleChangeQuestion, roleSavedWords, vacateSeatQuestion } from '@/areas/admin/seatWords'
-import { MEMBER_ROLES, ROLE_LABELS, type MemberRole } from '@/areas/admin/roles'
+import { offeredRoles, ROLE_LABELS, type MemberRole } from '@/areas/admin/roles'
 import { useAuth } from '@/contexts/auth-context'
 
 /** A term's start or end as the site writes a date, in Louisiana, read as the UTC that datetime('now') wrote. */
@@ -324,7 +324,7 @@ function RoleLeft({ holder }: { holder: ApiSeatHolder }) {
       <p className="text-ink">{holder.member_name} still has the site role {ROLE_LABELS[role] ?? role}. Ending a seat does not change it.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select className="min-h-11 rounded-md border bg-background px-2 text-sm" aria-label={`Site role for ${holder.member_name}`} value={chosen} onChange={(e) => setChosen(e.target.value as MemberRole)}>
-          {MEMBER_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+          {offeredRoles(role).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
         </select>
         <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy || chosen === role} onClick={change}>Change role</Button>
       </div>

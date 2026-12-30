@@ -97,8 +97,8 @@ const exportedWords = (file: string, name: string) => new RegExp(`export const $
 const guard = (name: string) => between(read(AUTH), `export async function ${name}(`, '\nexport ')
 
 /** N1, for an LCA Observer without the President seat, and N2, for an LCA Officer who holds it, as the block quotes them. */
-const N1 = 'See everything across the LCA. You can email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
-const N2 = 'See everything across the LCA. You can send group email, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+const N1 = 'See everything across the LCA. Changes are made by admins.'
+const N2 = 'See everything across the LCA. You can send group email; other changes are made by admins.'
 
 /** The words the block quotes, in double quotes, each with the file that draws or gives it. */
 const QUOTED: { quote: string; files: string[] }[] = [
@@ -110,7 +110,7 @@ const QUOTED: { quote: string; files: string[] }[] = [
   { quote: 'Group email', files: [ADMIN] },
   { quote: 'Newsletter', files: [NEWSLETTER] },
   {
-    quote: 'See everything across the LCA. You can send group email, email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.',
+    quote: 'See everything across the LCA. You can send group email; other changes are made by admins.',
     files: [ADMIN],
   },
 ]

@@ -105,11 +105,34 @@ export const adminMembersPageResponseSchema = z.strictObject({
   nextOffset: count.nullable(),
 })
 
-export const adminMembersResponseSchema = adminMembersPageResponseSchema.or(adminMembersListResponseSchema)
+/**
+ * GET /api/admin/members?find=: one person looked up by name, by the people who may not read the list. The fewest
+ * letters, and the most people answered.
+ */
+export const MEMBERS_FIND_MIN = 3
+export const MEMBERS_FIND_CAP = 8
+
+export const memberFoundSchema = z.strictObject({
+  id: z.string(),
+  full_name: z.string(),
+  uscf_id: z.string().nullable(),
+  membership_status: z.string(),
+  membership_expiry: z.string().nullable(),
+})
+
+/** `more` is true when more people match than were answered. */
+export const adminMembersFindResponseSchema = z.strictObject({
+  members: z.array(memberFoundSchema),
+  more: z.boolean(),
+})
+
+export const adminMembersResponseSchema = adminMembersPageResponseSchema.or(adminMembersListResponseSchema).or(adminMembersFindResponseSchema)
 
 export type MembersFilter = z.infer<typeof membersFilterSchema>
 export type AdminMembersQuery = z.infer<typeof adminMembersQuerySchema>
 export type AdminMembersPageResponse = z.infer<typeof adminMembersPageResponseSchema>
+export type MemberFound = z.infer<typeof memberFoundSchema>
+export type AdminMembersFindResponse = z.infer<typeof adminMembersFindResponseSchema>
 
 /** GET /api/admin/members/names: one member whose name is a guess to check. */
 export const nameCheckMemberSchema = z.strictObject({

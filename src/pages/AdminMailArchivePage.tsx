@@ -8,7 +8,7 @@
 // its technical details folded away, a button for each attachment, its plain text, a link to download the original .eml file
 // and, for an LCA admin alone, "Remove with a reason". Only text is drawn, never a message's HTML.
 //
-// For an LCA admin, the President seat's holder and the Treasurer seat's holder, each with the second sign-in step. The server
+// For an LCA admin, the President seat's holder and the Secretary-Treasurer seat's holder, the seats with the second sign-in step only while the authenticator switch is on. The server
 // decides who may read and who may remove, writes every list, view, download and removal to Admin activity, and answers 404
 // while the switch is off. The page's place in the address ( ?tab=forwarding, ?message=<id>, and the filters and page ) is its
 // state, so Back returns to the same list.

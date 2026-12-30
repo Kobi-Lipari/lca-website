@@ -15,6 +15,7 @@
 // A list that could not be loaded says so and offers another try; only a
 // refusal from the server (not signed in, not allowed) reads as "no inbox".
 
+import { Link } from 'react-router-dom'
 import { PinnedNote } from '@/components/PinnedNote'
 import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -36,7 +37,7 @@ import {
   type ApiTicketMessage,
 } from '@/lib/api'
 import { ApiError } from '@/lib/http'
-import { useViewOnly } from '@/hooks/useViewOnly'
+import { needsSecondStep } from '@/areas/admin/secondStep'
 import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
 
@@ -67,7 +68,8 @@ export function BoardInboxPage() {
 
   const [tickets, setTickets] = useState<ApiBoardTicket[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
-  const viewOnly = useViewOnly()
+  const [general, setGeneral] = useState(false)
+  const [codeNeeded, setCodeNeeded] = useState(false)
   const [selected, setSelected] = useState<ApiBoardTicket | null>(null)
   const [messages, setMessages] = useState<ApiTicketMessage[]>([])
   const [mode, setMode] = useState<'reply' | 'note'>('reply')
@@ -100,6 +102,7 @@ export function BoardInboxPage() {
     const data = await getBoardTickets()
     setTickets(data.tickets)
     setIsAdmin(!!data.isAdmin)
+    setGeneral(!!data.general)
   }
 
   useEffect(() => {
@@ -109,6 +112,7 @@ export function BoardInboxPage() {
         if (cancelled) return
         setTickets(data.tickets)
         setIsAdmin(!!data.isAdmin)
+        setGeneral(!!data.general)
         // Links in notification emails open the message directly.
         const linked = new URLSearchParams(window.location.search).get('ticket')
         const match = linked ? data.tickets.find((t) => t.id === linked) : undefined
@@ -117,7 +121,8 @@ export function BoardInboxPage() {
       .catch((err: unknown) => {
         if (cancelled) return
         // The server's own refusal is "no inbox"; anything else (no connection, a fault) is a list that did not load.
-        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
+        if (needsSecondStep(err)) setCodeNeeded(true)
+        else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) setDenied(true)
         else setLoadFailed(true)
       })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -128,12 +133,12 @@ export function BoardInboxPage() {
   // no messages needs no filter entry.
   const seatOptions = useMemo(() => {
     const map = new Map<string, string>()
-    tickets.forEach((t) => map.set(t.seat_id, t.seat_role))
+    tickets.forEach((t) => map.set(t.seat_id ?? 'general', t.seat_role))
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]))
   }, [tickets])
 
   const visible = tickets.filter((t) => {
-    if (seatFilter && t.seat_id !== seatFilter) return false
+    if (seatFilter && (t.seat_id ?? 'general') !== seatFilter) return false
     if (onlyUnanswered && !awaitingReply(t)) return false
     return true
   })
@@ -242,6 +247,16 @@ export function BoardInboxPage() {
     )
   }
 
+  if (codeNeeded) {
+    return (
+      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+        <h1 className="text-xl font-bold text-ink">Your code is needed</h1>
+        <p className="mt-2 text-sm text-muted-foreground">The board inbox needs a code from an authenticator app on your phone.</p>
+        <Link to="/account/security" className="mt-2 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">Set up or enter your code</Link>
+      </div>
+    )
+  }
+
   if (denied) {
     return (
       <div className="mx-auto max-w-6xl px-6 py-16 text-center">
@@ -261,7 +276,9 @@ export function BoardInboxPage() {
           <p className="mt-1 text-sm text-white/60">
             {isAdmin
               ? 'Every board seat, so nothing goes unanswered.'
-              : 'Messages sent to the seats you hold, including any received before you took the seat.'}
+              : general
+                ? 'Messages sent to your seats and to the general inbox, including any received before you took the seat.'
+                : 'Messages sent to the seats you hold, including any received before you took the seat.'}
           </p>
         </div>
       </section>
@@ -307,7 +324,7 @@ export function BoardInboxPage() {
                 <option value="">All seats ({tickets.length})</option>
                 {seatOptions.map(([id, role]) => (
                   <option key={id} value={id}>
-                    {role} ({tickets.filter((t) => t.seat_id === id).length})
+                    {role} ({tickets.filter((t) => (t.seat_id ?? 'general') === id).length})
                   </option>
                 ))}
               </select>
@@ -407,11 +424,13 @@ export function BoardInboxPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
+{selected.can_reply !== false && (
                         <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={handleResolve}>
                           <MailOpen className="mr-1.5 size-3.5" />
                           {selected.status === 'resolved' ? 'Reopen' : 'Mark resolved'}
                         </Button>
-{!viewOnly && (
+                        )}
+{selected.can_delete !== false && (
                         <Button
                           type="button"
                           variant="outline"
@@ -453,6 +472,9 @@ export function BoardInboxPage() {
                       )}
                     </div>
 
+                    {selected.can_reply === false ? (
+                      <p className="border-t pt-4 text-sm text-muted-foreground">You can read this message but not answer it.</p>
+                    ) : (
                     <div className="border-t pt-4">
                       <div className="mb-3 inline-flex rounded-lg border p-0.5">
                         <button
@@ -527,6 +549,7 @@ export function BoardInboxPage() {
                           : 'They\u2019ll get this by email and can reply from there.'}
                       </p>
                     </div>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">

@@ -371,7 +371,8 @@ describe('the media manager, with mailLists on', () => {
     // A click of their one tab asks nothing of the newsletter either.
     fireEvent.click(screen.getByRole('tab', { name: 'The LCA newsletter list' }))
     await settle()
-    expect(urls()).toEqual([ASK_URL])
+    // Beside it, only the public settings are read, by the strip that asks whether the authenticator switch is on.
+    expect(urls().filter((url) => url !== '/api/site-settings')).toEqual([ASK_URL])
   }, 30_000)
 
   it('shows the route\'s loading line while the question is on the way, with no Admin drawn and nobody sent away, then lets the media manager in', async () => {
@@ -872,7 +873,7 @@ describe('the header\'s badge for an LCA officer who holds the Media manager sea
 
 describe('who sends from Admin since decision 79: an LCA admin, the President seat\'s holder and the media manager', () => {
   const PRESIDENT = 'president'
-  const N1 = 'See everything across the LCA. You can email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+  const N1 = 'See everything across the LCA. Changes are made by admins.'
   const LIST_MAILERS_ONLY = 'Group email is limited to LCA admins, the president and the media manager.'
   /** The Admin addresses a drawing's sidebar links to, in order. */
   const sectionLinks = (markup: string) => [...new Set([...markup.matchAll(/href="(\/admin\/[a-z-]+)"/g)].map((m) => m[1]))]
@@ -977,7 +978,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     const who = person({ role: 'lca_officer', seats: [PRESIDENT] })
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
     expect(email.where).toBe('/admin/email')
-    expect(email.markup).toContain('See everything across the LCA. You can send group email, answer support tickets and manage the bylaws and minutes; other changes are made by admins.')
+    expect(email.markup).toContain('See everything across the LCA. You can send group email; other changes are made by admins.')
     expect(sectionLinks(email.markup)).toContain('/admin/email')
     expect(sectionLinks(email.markup)).toContain('/admin/members')
     expect(email.markup).toContain('View only')

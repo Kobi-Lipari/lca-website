@@ -10,7 +10,7 @@ beforeEach(resetHarness)
 const get = (as: string, query: string) => invoke(exportGet, { as, path: `/api/admin/members/export?${query}` })
 
 describe('exporting members', () => {
-  it('gives admins and observers a CSV, each address once, and logs it', async () => {
+  it('gives an admin a CSV, each address once, and logs it', async () => {
     const admin = await seedAdmin()
     const observer = await seedMember({ role: 'lca_observer' })
     const parent = await seedMember({ email: 'fam@example.org', fullName: 'Pat Parent' })
@@ -26,7 +26,8 @@ describe('exporting members', () => {
     // A formula typed as a name can't run when the file is opened.
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
 
-    const lapsed = await (await get(observer, 'type=emails&who=lapsed')).response.text()
+    expect((await get(observer, 'type=emails&who=lapsed')).status).toBe(403)
+    const lapsed = await (await get(admin, 'type=emails&who=lapsed')).response.text()
     expect(lapsed).toContain('tricky@example.org')
     expect(lapsed).not.toContain('fam@example.org')
 

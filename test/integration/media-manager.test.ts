@@ -522,13 +522,13 @@ describe('(e) every other part of Admin, refused to the media manager in today\'
 })
 
 describe('(f) the seat holder keeps their own role\'s rights', () => {
-  it('lets a club rep who holds the seat keep their club\'s page, their club\'s events and the members list, and gain the newsletter', async () => {
+  it('lets a club rep who holds the seat keep their club\'s page, their club\'s events and the member lookup, and gain the newsletter', async () => {
     const club = await seedClub({ name: 'Example Chess Club', city: 'Sample City' })
     const rep = await holder({ role: 'club_rep', clubId: club })
     const event = await seedTournament({ name: 'Sample Winter Open', clubId: club })
     expect((await invoke(clubGet, { as: rep.id, params: { id: club } })).status).toBe(200)
     expect((await invoke(manageGet, { as: rep.id, params: { id: event } })).status).toBe(200)
-    expect((await invoke(membersGet, { as: rep.id })).status).toBe(200)
+    expect((await invoke(membersGet, { as: rep.id, path: '/api/admin/members?find=player' })).status).toBe(200)
     expect((await invoke(newsletterGet, { as: rep.id })).status).toBe(200)
     expect(await (await invoke(mediaManagerGet, { as: rep.id, path: '/api/me/media-manager' })).json()).toEqual({ mediaManager: true, secondFactor: true })
 

@@ -26,6 +26,7 @@ export const SETTING_NAMES = [
   'scanPaused',
   'formsPaused',
   'signupsPaused',
+  'seatSecondStep',
 ] as const
 
 export type SettingName = (typeof SETTING_NAMES)[number]
@@ -98,7 +99,7 @@ export interface StoredSetting {
   events: string[]
 }
 
-export type SettingGroup = 'Email' | 'Privacy' | 'Events' | 'Members' | 'News' | 'Pauses'
+export type SettingGroup = 'Email' | 'Privacy' | 'Events' | 'Members' | 'News' | 'Pauses' | 'Sign-in'
 
 export interface SettingWords {
   group: SettingGroup
@@ -173,11 +174,16 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
     label: 'Pause new sign-ups',
     help: 'While paused, nobody can make a new account on the site. People who already have an account sign in as usual, and an admin can still add a member.',
   },
+  seatSecondStep: {
+    group: 'Sign-in',
+    label: 'Authenticator code for board seats and read-only accounts',
+    help: 'Off, board seats and read-only accounts need only their password. On, they also need a six-digit code from an authenticator app: the President for other seats’ messages, the general inbox, board documents, the mail archive and its forwarding addresses, sponsors and site photos; the Secretary - Treasurer for the general inbox, the member list and its download, money, board documents and the mail archive; the Media manager for sponsors and site photos; LCA Observers and Officers for the read-only Admin pages. Anyone without the app sets it up on their phone at Account security, where the site shows each step. A seat’s own messages and sending email need no code. LCA admins always need a code, on or off.',
+  },
 }
 
 /** The value a setting nobody has changed runs with: its build switch's (the pause of email and short names on rosters start off). */
 export function defaultValue(name: SettingName, build: boolean): SettingValue {
-  if (name === 'emailPaused' || isPause(name)) return 'off'
+  if (name === 'emailPaused' || name === 'seatSecondStep' || isPause(name)) return 'off'
   // Children's short names on rosters stay off until an admin turns them on, whatever the build switch says.
   if (name === 'rosterShortNames') return 'off'
   // The Results button on Tournaments stays off until an admin turns it on: there are no results to show yet.

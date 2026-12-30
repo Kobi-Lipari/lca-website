@@ -5,7 +5,7 @@
 //                             the answer is the page again
 //
 // Admin's Site photos page (sitePhotos). An LCA admin, the holder of the President seat or the holder of the Media manager
-// seat, each with the second sign-in step (requireSitePhotosManager). Both answer 404 while SITE_SETTINGS_ON or
+// seat, the seats with the second sign-in step only while the authenticator switch is on (requireSitePhotosManager). Both answer 404 while SITE_SETTINGS_ON or
 // SITE_PHOTOS_ON is unset, before anything else.
 //
 // A value is refused with 400 unless every photo has a description, both boxes (the right to use it, and, for a photo that

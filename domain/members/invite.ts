@@ -6,7 +6,7 @@
 import { isSendableAddress, normalizeAddress } from '../mail/address'
 
 /** Roles an invite may give. An admin is made on the member's own page, never from an invite. */
-export const INVITE_ROLES = ['member', 'lca_auditor', 'lca_officer', 'lca_observer', 'club_rep', 'tournament_director'] as const
+export const INVITE_ROLES = ['member', 'lca_auditor', 'lca_observer', 'club_rep', 'tournament_director'] as const
 export type InviteRole = (typeof INVITE_ROLES)[number]
 
 export interface InviteInput {
