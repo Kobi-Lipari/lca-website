@@ -2,7 +2,7 @@
 //
 // The calls behind Admin's Site photos page (sitePhotos): the page's read, one place saved, the upload of one stored size and
 // the removal of an upload no place uses, for an LCA admin, the President seat's holder or the Media manager seat's holder
-// with the second sign-in step (functions/api/admin/site-photos.ts and site-photos/files.ts).
+// (the second sign-in step for an admin, and for the seats only while the authenticator switch is on; functions/api/admin/site-photos.ts and site-photos/files.ts).
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { AdminSitePhotos } from '@domain/contracts/sitePhotos'
 import type { PhotoType, PhotoWidth, SlotValue } from '@domain/settings/sitePhotos'

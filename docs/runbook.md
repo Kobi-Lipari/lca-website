@@ -217,7 +217,8 @@ Pages**, `lca-mail-archive`, **Logs**; the logs name no address and no subject).
 address, so it is archived once per address.
 
 **The page.** The page is on. It is at `/admin/mail-archive`, in Admin and in Your tools, for LCA admins and the holders of the
-President and Treasurer seats, each with two-factor sign-in. Every list, message and download someone opens, and every change to a
+President and Secretary-Treasurer seats. LCA admins need two-factor sign-in; the seat holders only while the authenticator switch in
+Site settings is on. Every list, message and download someone opens, and every change to a
 forwarding address, is written to the Admin activity log. A message cannot be changed from the page. To hide the page, in one pull
 request change `mailArchive` in `src/lib/features.ts` and `MAIL_ARCHIVE_ON` in `functions/utils/mail/switches.ts` to `false` and set
 the pins in `test/unit/features.test.ts` and `test/unit/mail-switches.test.ts` to match. The Worker follows no switch: it keeps and

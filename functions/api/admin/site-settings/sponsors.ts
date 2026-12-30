@@ -5,7 +5,7 @@
 //                                        the answer is the group again
 //
 // The "Sponsors" group on Admin's Site settings page (sponsors). An LCA admin, the President seat's holder or the Media
-// manager seat's holder, each with the second sign-in step (requireSponsorManager, functions/utils/auth.ts). Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before anything else. A null value
+// manager seat's holder, the seats with the second sign-in step only while the authenticator switch is on (requireSponsorManager, functions/utils/auth.ts). Both answer 404 while SITE_SETTINGS_ON or SPONSORS_ON is unset, before anything else. A null value
 // clears every sponsor, so the home page's panel goes back to the event card alone.
 //
 // A value is refused with 400 unless the seconds are whole numbers in range (event 8 to 20, each sponsor 4 to 12), there

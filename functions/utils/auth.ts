@@ -333,8 +333,9 @@ export const SEAT_SECOND_FACTOR = 'This needs a code from an authenticator app. 
 /**
  * The one check of the authenticator switch (Admin, Site settings, seatSecondStep; off unless an LCA admin turns it
  * on): SEAT_SECOND_FACTOR's 403 while the switch is on and the session has no second factor, else null. A guard asks it
- * only of someone it has admitted by a board seat that opens private information (President, Secretary-Treasurer) or by
- * the LCA Observer or Officer role; never of an LCA admin, whose own rule is stricter, nor for sending email. Read
+ * only of someone it has admitted by a board seat that opens private information (President, Secretary-Treasurer, and the
+ * Media manager for sponsors and site photos) or by the LCA Observer or Officer role; never of an LCA admin, who is always
+ * asked, nor for sending email. No guard asks anyone but an LCA admin for the step without coming here. Read
  * only after the session has been verified.
  */
 export async function seatStepRefusal(request: Request, env: Env): Promise<Response | null> {
@@ -457,14 +458,13 @@ export async function requireListMailer(
   }
 }
 
-/** The 403 a reader of the mail archive gets, with mfaRequired, when the session carries no second factor. */
+/** The 403 a reader of the mail archive gets, with mfaRequired, when the session carries no second factor and one is asked. */
 export const MAIL_ARCHIVE_SECOND_FACTOR = 'Two-factor sign-in is required to read the mail archive. Set it up in your account security settings.'
 
 /**
  * The people who may read the mail archive (the routes under /api/admin/mail-archive): an LCA admin, the holder of the
- * President seat and the holder of the Secretary-Treasurer seat, whatever their roles, the seats read at each request, and each
- * with a second factor for this session. The archive holds everything sent to the association's own addresses, so unlike
- * the mail guards above the seat holders are asked for the second step as an admin is. Anyone else, an observer or officer
+ * President seat and the holder of the Secretary-Treasurer seat, whatever their roles, the seats read at each request. The
+ * admin is asked for a second factor; the seat holders only while the authenticator switch is on (seatStepRefusal). Anyone else, an observer or officer
  * without the seat included, gets 'Forbidden'; an admin reads no seat. Read only: no route behind this guard changes
  * anything but the Admin activity log.
  */
@@ -476,8 +476,8 @@ export async function requireMailArchiveReader(
   if (isResponse(authed)) return authed
   const admin = authed.member.role === 'lca_admin'
   if (!admin && !(await holdsMailArchiveSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  if (hasSecondFactor(request)) return authed
-  return admin ? secondFactorMissing(request)! : jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403)
+  if (admin) return secondFactorMissing(request) ?? authed
+  return (await seatStepRefusal(request, env)) ? jsonResponse({ error: MAIL_ARCHIVE_SECOND_FACTOR, mfaRequired: true }, 403) : authed
 }
 
 /** The 403 a sponsors manager gets, with mfaRequired, when the session carries no second factor. */
@@ -486,8 +486,9 @@ export const SPONSORS_SECOND_FACTOR = 'Two-factor sign-in is required to manage 
 /**
  * The people who may manage the sponsors (the routes under /api/admin/site-settings/sponsors, the logo upload among them): an
  * LCA admin, the holder of the President seat and the holder of the Media manager seat, whatever their roles, the seats read
- * at each request (holdsPresidentSeat, holdsMediaManagerSeat) and each with a second factor for this session. Anyone else, an
- * observer or officer without a seat included, gets 'Forbidden'; an admin reads no seat.
+ * at each request (holdsPresidentSeat, holdsMediaManagerSeat). The admin is asked for a second factor; the seat holders only
+ * while the authenticator switch is on. Anyone else, an observer or officer without a seat included, gets 'Forbidden'; an
+ * admin reads no seat.
  */
 export async function requireSponsorManager(
   request: Request,
@@ -499,8 +500,8 @@ export async function requireSponsorManager(
   if (!admin && !(await holdsPresidentSeat(env.DB, authed.member.id)) && !(await holdsMediaManagerSeat(env.DB, authed.member.id))) {
     return errorResponse('Forbidden', 403)
   }
-  if (hasSecondFactor(request)) return authed
-  return admin ? secondFactorMissing(request)! : jsonResponse({ error: SPONSORS_SECOND_FACTOR, mfaRequired: true }, 403)
+  if (admin) return secondFactorMissing(request) ?? authed
+  return (await seatStepRefusal(request, env)) ? jsonResponse({ error: SPONSORS_SECOND_FACTOR, mfaRequired: true }, 403) : authed
 }
 
 /** The 403 a manager of the site's photos gets, with mfaRequired, when the session carries no second factor. */
@@ -508,8 +509,9 @@ export const SITE_PHOTOS_SECOND_FACTOR = 'Two-factor sign-in is required to mana
 
 /**
  * The people who may manage the site's photos (the routes under /api/admin/site-photos): an LCA admin, the holder of the
- * President seat and the holder of the Media manager seat, whatever their roles, the seats read at each request, and each
- * with a second factor for this session. Anyone else, an observer or officer without a seat included, gets 'Forbidden'.
+ * President seat and the holder of the Media manager seat, whatever their roles, the seats read at each request. The admin
+ * is asked for a second factor; the seat holders only while the authenticator switch is on. Anyone else, an observer or
+ * officer without a seat included, gets 'Forbidden'.
  */
 export async function requireSitePhotosManager(
   request: Request,
@@ -519,8 +521,8 @@ export async function requireSitePhotosManager(
   if (isResponse(authed)) return authed
   const admin = authed.member.role === 'lca_admin'
   if (!admin && !(await holdsSitePhotoSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  if (hasSecondFactor(request)) return authed
-  return admin ? secondFactorMissing(request)! : jsonResponse({ error: SITE_PHOTOS_SECOND_FACTOR, mfaRequired: true }, 403)
+  if (admin) return secondFactorMissing(request) ?? authed
+  return (await seatStepRefusal(request, env)) ? jsonResponse({ error: SITE_PHOTOS_SECOND_FACTOR, mfaRequired: true }, 403) : authed
 }
 
 /** The 403 the Secretary-Treasurer seat's holder gets from a route that changes the mail archive's forwarding addresses, which they may only read. */
@@ -528,7 +530,7 @@ export const MAIL_ARCHIVE_EDIT_ONLY = 'Only an LCA admin or the President can ch
 
 /**
  * The people who may change the mail archive's forwarding addresses (PUT and DELETE /api/admin/mail-archive/routes): an LCA
- * admin or the holder of the President seat, whatever their role, each with a second factor. Everything requireMailArchiveReader
+ * admin or the holder of the President seat, whatever their role, each under the reader's rule for the second step. Everything requireMailArchiveReader
  * says still holds first (the Secretary-Treasurer seat's holder, who may read, gets MAIL_ARCHIVE_EDIT_ONLY; anyone else 'Forbidden').
  */
 export async function requireMailArchiveEditor(

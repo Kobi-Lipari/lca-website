@@ -2,7 +2,7 @@
 //
 // /admin/sponsors (sponsors): the sponsors shown in the home page's panel, with each one's level and show until day, its logo
 // (an uploaded picture or an https address), the random order setting, the two timings and the sponsorship package link. For an
-// LCA admin, the President seat's holder and the Media manager seat's holder, each with the second sign-in step; the server
+// LCA admin, the President seat's holder and the Media manager seat's holder, the seats with the second sign-in step only while the authenticator switch is on; the server
 // decides (requireSponsorManager). The form itself is src/areas/admin/SponsorsSettings.tsx, which saves through
 // /api/admin/site-settings/sponsors and keeps the same rows and log entries as before the page existed.
 import { Link } from 'react-router-dom'

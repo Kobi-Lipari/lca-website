@@ -59,6 +59,12 @@ beforeEach(async () => {
 })
 
 describe('who may manage the sponsors', () => {
+  // The second step is asked of the seats only while the authenticator switch is on (seat-step-switch.test.ts holds both).
+  beforeEach(async () => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('setting.seatSecondStep', '{"value":"on","events":[]}')`).run()
+    clearSiteSettingsCache()
+  })
+
   for (const [what, call] of Object.entries(CALLS)) {
     describe(what, () => {
       it('lets in an LCA admin', async () => {

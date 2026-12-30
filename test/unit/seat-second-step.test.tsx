@@ -8,19 +8,22 @@ import { FEATURES } from '@/lib/features'
 const seat = (slug: string) => [{ slug }]
 
 describe('who the authenticator switch covers', () => {
-  it('is the President, the Secretary - Treasurer and the read-only roles, never an LCA admin', () => {
+  it('is the President, the Secretary - Treasurer, the Media manager and the read-only roles, never an LCA admin', () => {
     expect(switchCovers('member', seat('president'))).toBe(true)
     expect(switchCovers('member', seat('secretary-treasurer'))).toBe(true)
     expect(switchCovers('lca_observer', [])).toBe(true)
     expect(switchCovers('lca_officer', [])).toBe(true)
     expect(switchCovers('lca_admin', seat('president'))).toBe(false)
-    for (const slug of ['vice-president', 'media-manager', 'scholastic-director']) expect(switchCovers('member', seat(slug))).toBe(false)
+    expect(switchCovers('member', seat('media-manager'))).toBe(true)
+    for (const slug of ['vice-president', 'scholastic-director']) expect(switchCovers('member', seat(slug))).toBe(false)
   })
 
-  it('names only what always asks while the switch is off', () => {
-    expect(secondStepOpens('member', seat('president'), false)).toBe('open the mail archive, sponsors and site photos')
-    expect(secondStepOpens('member', seat('secretary-treasurer'), true)).toContain('member list')
+  it('names nothing while the switch is off, and each seat’s own parts while it is on', () => {
+    for (const slug of ['president', 'secretary-treasurer', 'media-manager']) expect(secondStepOpens('member', seat(slug), false), slug).toBeNull()
     expect(secondStepOpens('lca_observer', [], false)).toBeNull()
+    expect(secondStepOpens('member', seat('president'), true)).toContain('mail archive, sponsors and site photos')
+    expect(secondStepOpens('member', seat('secretary-treasurer'), true)).toContain('member list')
+    expect(secondStepOpens('member', seat('media-manager'), true)).toBe('change sponsors and site photos')
     expect(secondStepOpens('member', [], true)).toBeNull()
   })
 })
