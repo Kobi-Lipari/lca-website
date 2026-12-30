@@ -1,7 +1,7 @@
 // functions/api/admin/money.ts
 //
 // GET /api/admin/money: all payments and donations for the Money page, for an LCA admin (with the second sign-in step)
-// and the Secretary-Treasurer seat's holder (functions/utils/admin/moneySeat.ts). Read only.
+// and the President and Secretary-Treasurer seats' holders (functions/utils/admin/moneySeat.ts). Read only.
 //   ?month=2026-12 | all   the month listed and totalled; the newest month with money when not given
 //   &unpaid=1              the list also holds the records that are not paid or failed
 //   &format=csv            the month's records, every status, as a file; written to the admin activity log

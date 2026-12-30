@@ -1,7 +1,7 @@
 // src/pages/AdminMoneyPage.tsx
 //
 // /admin/money: all payments and donations, read only, for an LCA admin (with the second sign-in step) and the
-// Secretary-Treasurer seat's holder; the server decides (functions/api/admin/money.ts). Totals for the month chosen and by
+// President and Secretary-Treasurer seats' holders; the server decides (functions/api/admin/money.ts). Totals for the month chosen and by
 // kind, held and problem card payments, each payment as a card, every month's total, and a CSV download.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'

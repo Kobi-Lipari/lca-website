@@ -431,7 +431,7 @@ function App() {
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
             {/* Money: all payments and donations, read only. The route lets in an LCA admin and, by allowMoneySeat, the
-                Secretary-Treasurer seat's holder; the server decides (the second sign-in step for an admin, and for the seat only while the authenticator switch is on). */}
+                President and Secretary-Treasurer seats' holders; the server decides (the second sign-in step for an admin, and for the seats only while the authenticator switch is on). */}
             <Route path="/admin/money" element={<RoleProtectedRoute roles={['lca_admin']} allowMoneySeat fallbackToToolsHome><AdminMoneyPage /></RoleProtectedRoute>} />
             {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by
                 allowSponsorSeats, the holders of the President and Media manager seats; the server decides (the second sign-in step for an admin, and for the seats only while the authenticator switch is on). */}

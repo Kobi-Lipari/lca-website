@@ -323,8 +323,8 @@ describe('the Money page and the authenticator switch', () => {
   const money = (as: string, query = '', aal?: 'aal1') => invoke(moneyGet as never, { as, aal, path: `/api/admin/money?${query}` })
   const turn = async (value: 'on' | 'off') => invoke(settingsPatch as never, { method: 'PATCH', as: await seedAdmin(), body: { name: 'seatSecondStep', value } })
 
-  it('asks the Secretary - Treasurer for the code only while the switch is on, the download among it', async () => {
-    const officer = await holder('secretary-treasurer')
+  it.each(['president', 'secretary-treasurer'])('asks the holder of the %s seat for the code only while the switch is on, the download among it', async (slug) => {
+    const officer = await holder(slug)
     for (const query of ['', 'format=csv']) expect((await money(officer, query, 'aal1')).status).toBe(200)
     await turn('on')
     for (const query of ['', 'format=csv']) {
