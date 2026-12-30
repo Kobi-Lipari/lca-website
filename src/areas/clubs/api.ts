@@ -11,7 +11,7 @@
 
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiAdminMember } from '@/areas/membership/api'
-import type { AdminClubResponse, ClubConfirmResponse, ClubPlace, UpdateClubRequest, WorkspaceRegionResponse, RegionAddClubRequest, RegionAddClubResponse } from '@domain/contracts'
+import type { AdminClubResponse, ClubConfirmResponse, ClubPlace, UpdateClubRequest, WorkspaceRegionResponse } from '@domain/contracts'
 import type {
   ClubContactRequest, ClubContactResponse, ClubLinkConfirmResponse, ClubLinkResponse, ClubPageResponse, ClubReplyRequest, ClubReplyResponse, ClubReplySentResponse, MonthlyCheckResponse, ReportClockResponse,
   ClubReportActionRequest, ClubReportActionResponse, ClubSuggestionRequest, ClubSuggestionResponse, OpenSuggestion,
@@ -19,6 +19,7 @@ import type {
   RepDecisionRequest, RepDecisionResponse, RepRequest, RepRequestAsked, RepRequestResponse, RepRequestRow,
   ClubDirectoryItem,
   ClubPhotoRemoveRequest, ClubPhotosResponse, ClubPhotosUpdateRequest,
+  RegionAddClubRequest, RegionAddClubResponse,
 } from '@domain/contracts'
 
 export interface ApiClubDetail {
