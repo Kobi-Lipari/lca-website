@@ -17,8 +17,7 @@ import { Building2, ExternalLink, Search, Trophy, Users } from 'lucide-react'
 
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { MembersTable } from '@/areas/admin/components/MembersTable'
-import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { MemberLookup } from '@/areas/admin/components/MemberLookup'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { useAuth } from '@/contexts/auth-context'
@@ -32,7 +31,7 @@ import {
   type ApiCompletedTournamentLine,
   type ApiTournamentListItem,
 } from '@/lib/api'
-import { ROLE_LABELS, WORKSPACE_ROLES } from '@/areas/admin/roles'
+import { ROLE_LABELS, WORKSPACE_ROLES, holdsScholasticSeat } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
 import { PEOPLE_HEADING, messagesWords } from '@domain/clubs/pageWords'
@@ -44,8 +43,10 @@ type WorkspaceTab = 'club' | 'events' | 'lookup'
 
 export function WorkspacePage() {
   usePageTitle('Workspace')
-  const { role, member, directedTournamentIds } = useAuth()
+  const { role, member, directedTournamentIds, seats } = useAuth()
   const [params, setParams] = useSearchParams()
+  // The Scholastic Director seat opens Events whatever the role.
+  const scholastic = holdsScholasticSeat(seats ?? [])
 
   const isRep = role === 'club_rep'
   const clubId = isRep ? member?.club_id ?? null : null
@@ -53,12 +54,12 @@ export function WorkspacePage() {
   const tabs = useMemo(() => {
     const list: { id: WorkspaceTab; label: string; icon: typeof Users }[] = []
     if (clubId) list.push({ id: 'club', label: 'My club', icon: Building2 })
-    if (role !== 'lca_auditor') list.push({ id: 'events', label: 'Events', icon: Trophy })
+    if (role !== 'lca_auditor' || scholastic) list.push({ id: 'events', label: 'Events', icon: Trophy })
     // Member lookup comes with a role; being assigned to direct an event
     // doesn't include it.
     if (WORKSPACE_ROLES.includes(role)) list.push({ id: 'lookup', label: 'Member lookup', icon: Search })
     return list
-  }, [clubId, role])
+  }, [clubId, role, scholastic])
 
   const requested = params.get('tab') as WorkspaceTab | null
   const tab: WorkspaceTab = tabs.some((t) => t.id === requested) ? requested! : tabs[0].id
@@ -71,14 +72,16 @@ export function WorkspacePage() {
     ? 'Look up a member to check their membership status.'
     : isRep
       ? 'Keep your club page current and run your club’s tournaments.'
-      : 'Run the tournaments you direct.'
+      : scholastic
+        ? 'Create and run LCA scholastic events.'
+        : 'Run the tournaments you direct.'
 
   return (
     <div>
       <PageHero
         title="Workspace"
         subtitle={subtitle}
-        badges={<span className="rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/80">{WORKSPACE_ROLES.includes(role) ? ROLE_LABELS[role] : 'Event director'}</span>}
+        badges={<span className="rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-white/80">{WORKSPACE_ROLES.includes(role) ? ROLE_LABELS[role] : scholastic ? 'Scholastic Director' : 'Event director'}</span>}
         size="compact"
       />
 
@@ -117,9 +120,10 @@ export function WorkspacePage() {
             clubId={clubId}
             memberId={member?.id ?? null}
             directedTournamentIds={directedTournamentIds}
+            scholastic={scholastic}
           />
         )}
-        {tab === 'lookup' && <LookupPanel noEmail={isRep} />}
+        {tab === 'lookup' && <MemberLookup />}
       </section>
     </div>
   )
@@ -252,11 +256,13 @@ function listPhrase(items: string[]): string {
 
 // ── Events ───────────────────────────────────────────────────────────────────
 
-function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
+function EventsPanel({ role, clubId, memberId, directedTournamentIds, scholastic }: {
   role: string
   clubId: string | null
   memberId: string | null
   directedTournamentIds: string[]
+  /** Holds the Scholastic Director seat. */
+  scholastic: boolean
 }) {
   const [tournaments, setTournaments] = useState<ApiTournamentListItem[] | null>(null)
   const [completedLines, setCompletedLines] = useState<ApiCompletedTournamentLine[]>([])
@@ -296,7 +302,8 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   // events are kept by the same rule.
   const keep = (t: { id: string; club_id: string | null; created_by?: string | null }) =>
     (role === 'club_rep' && !!clubId && t.club_id === clubId) || directed.has(t.id) ||
-    (standing && !!memberId && t.created_by === memberId)
+    (standing && !!memberId && t.created_by === memberId) ||
+    (scholastic && !!memberId && t.created_by === memberId && !t.club_id)
   const completed = useCompletedPages(completedLines.filter(keep), readCompleted)
 
   if (error) return <p className="text-sm text-destructive">{error}</p>
@@ -305,7 +312,9 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   const mine = tournaments.filter(keep)
 
   const ownClub = (t: ApiTournamentListItem) => role === 'club_rep' && !!clubId && t.club_id === clubId
-  const creates = FEATURES.standingDirectors && creation?.canCreate === true
+  // A club's rep creates their club's events, so the seat adds nothing to their New tournament.
+  const seatCreates = scholastic && role !== 'club_rep'
+  const creates = seatCreates || (FEATURES.standingDirectors && creation?.canCreate === true)
 
   return (
     <TournamentList
@@ -313,29 +322,10 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
       completed={completed}
       canCreate={(role === 'club_rep' && !!clubId && !!memberId) || creates}
       canAssignDirectors={ownClub}
+      scholasticOnly={seatCreates}
       emptyHint={role === 'club_rep'
         ? 'Create your club’s first tournament to get started.'
         : creates ? undefined : 'Events you’re assigned to direct will appear here.'}
     />
-  )
-}
-
-// ── Member lookup ────────────────────────────────────────────────────────────
-
-/** The member lookup, read a page at a time, with "Show more" (the paging plan's third part). */
-function LookupPanel({ noEmail }: { noEmail: boolean }) {
-  const list = useMembersPage()
-  // A first page that could not be read says so in place of the table; a search that could not be read says so above
-  // it, and the search box stays.
-  if (!list.asked) {
-    return list.error
-      ? <p className="text-sm text-destructive">{list.error}</p>
-      : <p className="text-muted-foreground" role="status">Loading…</p>
-  }
-  return (
-    <>
-      {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
-      <MembersTable members={list.rows} page={list} lookup noEmail={noEmail} />
-    </>
   )
 }

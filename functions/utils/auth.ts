@@ -735,24 +735,26 @@ export async function requireTournamentView(
 }
 
 /** Roles that may read the member directory, besides lca_admin. */
-const DIRECTORY_ROLES: MemberRole[] = ['lca_auditor', 'lca_officer', 'lca_observer', 'club_rep', 'tournament_director']
+const DIRECTORY_ROLES: MemberRole[] = ['lca_officer', 'lca_observer']
 
 /**
- * Read access to the member directory.
+ * Roles that look one person up by name (GET /api/admin/members?find=) and no longer read the list. To put a role
+ * back on the full list, move it up to DIRECTORY_ROLES.
+ */
+export const NAME_SEARCH_ROLES: MemberRole[] = ['lca_auditor', 'club_rep', 'tournament_director']
+
+/**
+ * Read access to the member directory: the whole list, a page at a time, and the lookup by email.
  *
- * lca_auditor exists for exactly this and nothing else: checking whether the
- * person at the registration desk is a current member. club_rep and
- * tournament_director are included because they sit above auditor —
- * raising someone's role must never take away something the lower role
- * could do.
+ * LCA admins and the two view-only roles alone. The auditor, a club's rep and the tournament_director role look a
+ * person up by name instead (requireNameSearch below).
  *
  * lca_admin keeps the full requireAdmin treatment, MFA included.
  *
  * MFA is deliberately NOT required of the other roles. It guards the admin
  * endpoints because those change roles, delete accounts and send mail to
- * every member; this one returns a read-only slice, and requiring every
- * volunteer to enrol in TOTP before they can look someone up would cost more
- * than it buys. Every write to a member still goes through requireAdmin.
+ * every member; this one is read only. Every write to a member still goes
+ * through requireAdmin.
  */
 export async function requireMemberDirectory(
   request: Request,
@@ -771,7 +773,8 @@ export async function requireMemberDirectory(
 
 /**
  * The member list: requireMemberDirectory, and the Secretary-Treasurer seat's holder whatever their role. `seat` says
- * the seat is what let them in. Only an LCA admin is asked for a second factor, by requireMemberDirectory.
+ * the seat is what let them in. Only an LCA admin is asked for a second factor, by requireMemberDirectory, and the
+ * seat's holder while the authenticator switch is on.
  */
 export async function requireMemberList(
   request: Request,
@@ -780,25 +783,24 @@ export async function requireMemberList(
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
   if (authed.member.role !== 'lca_admin' && (await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) {
-    const refusal = await seatStepRefusal(request, env)
-    if (!refusal) return { ...authed, seat: true }
-    // Still a role that reads the list anyway (a club's rep, a director, an auditor) is answered as that role.
-    if (isObserver(authed.member) || !DIRECTORY_ROLES.includes(authed.member.role as MemberRole)) return refusal
+    return (await seatStepRefusal(request, env)) ?? { ...authed, seat: true }
   }
   const listed = await requireMemberDirectory(request, env)
   return listed instanceof Response ? listed : { ...listed, seat: false }
 }
 
-/** Downloading the member list: an LCA admin, with a second factor, and the Secretary-Treasurer seat's holder. */
-export async function requireMemberExport(
+/**
+ * Who may look one person up by name: the roles in NAME_SEARCH_ROLES, and everyone who may read the member list, who
+ * could read the same from it.
+ */
+export async function requireNameSearch(
   request: Request,
   env: Env,
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (authed instanceof Response) return authed
-  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
-  if (!(await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
-  return (await seatStepRefusal(request, env)) ?? authed
+  if (NAME_SEARCH_ROLES.includes(authed.member.role as MemberRole)) return authed
+  return requireMemberList(request, env)
 }
 
 export async function requireClubRep(
@@ -815,6 +817,18 @@ export async function requireClubRep(
   if (await canManageClub(env.DB, authed.member, clubId)) return adminStepMissing(request, authed.member) ?? authed
 
   return errorResponse('Forbidden', 403)
+}
+
+/** Downloading the member list: an LCA admin, with a second factor, and the Secretary-Treasurer seat's holder. */
+export async function requireMemberExport(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (authed instanceof Response) return authed
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (!(await holdsSecretaryTreasurerSeat(env.DB, authed.member.id))) return errorResponse('Forbidden', 403)
+  return (await seatStepRefusal(request, env)) ?? authed
 }
 
 export async function requireTournamentManager(

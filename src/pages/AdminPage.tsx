@@ -311,15 +311,15 @@ export function AdminPage() {
           : viewOnly
             ? mailing
               ? role === 'lca_observer'
-                ? 'See everything across the LCA. You can send group email, email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
-                : 'See everything across the LCA. You can send group email, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+                ? 'See everything across the LCA. You can send group email; other changes are made by admins.'
+                : 'See everything across the LCA. You can send group email; other changes are made by admins.'
               : viewOnlyMediaManager
                 ? writesPosts
-                  ? 'See everything across the LCA. You can send the LCA newsletter, write News posts and site banners, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
-                  : 'See everything across the LCA. You can send the LCA newsletter, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+                  ? 'See everything across the LCA. You can send the LCA newsletter, write News posts and site banners; other changes are made by admins.'
+                  : 'See everything across the LCA. You can send the LCA newsletter; other changes are made by admins.'
                 : role === 'lca_observer'
-                  ? 'See everything across the LCA. You can email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
-                  : 'See everything across the LCA. You can answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+                  ? 'See everything across the LCA. Changes are made by admins.'
+                  : 'See everything across the LCA. Changes are made by admins.'
             : 'Manage members, clubs, tournaments and communications across the LCA.'}
         badges={viewOnly ? <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs text-white/85">{writesPosts ? VIEW_ONLY_BUT_MEDIA : viewOnlyMediaManager ? VIEW_ONLY_BUT_NEWSLETTER : 'View only'}</span> : undefined}
         size="compact"

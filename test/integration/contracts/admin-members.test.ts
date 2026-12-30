@@ -2,8 +2,7 @@
 // GET /api/admin/members keeps its contract (domain/contracts/members.ts), in both its forms: today's whole list,
 // unchanged, and a page asked for with filter, q, limit and offset (the paging plan's first part). A page's members,
 // counts and order are the ones the Members tab works out from the whole list in the browser today
-// (src/areas/admin/components/MembersTable.tsx), its search finds a member past row 500, and a reader who is not an
-// admin is sent the same six columns as before. Every name and address is made up.
+// (src/areas/admin/components/MembersTable.tsx), its search finds a member past row 500, and a director is refused it. Every name and address is made up.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { env } from 'cloudflare:test'
 import { contracts } from '../../../domain/contracts'
@@ -143,11 +142,9 @@ describe('a page holds what the Members tab works out today', () => {
     expect((await invoke(membersGet, { as: admin, path: `/api/admin/members?emails=${many}` })).status).toBe(400)
   })
 
-  it('sends a reader who is not an admin the same six columns as before, and an admin the whole row', async () => {
+  it('refuses a director the pages, and sends an admin the whole row', async () => {
     const six = ['email', 'full_name', 'id', 'membership_expiry', 'membership_status', 'uscf_id']
-    const forDirector = await page(director, 'filter=all&limit=5')
-    expect(forDirector.members).toHaveLength(5)
-    for (const m of forDirector.members) expect(Object.keys(m).sort()).toEqual(six)
+    expect((await invoke(membersGet, { as: director, path: '/api/admin/members?filter=all&limit=5' })).status).toBe(403)
     const forAdmin = await page(admin, 'filter=all&limit=5')
     for (const m of forAdmin.members) expect(Object.keys(m)).toEqual(expect.arrayContaining([...six, 'role', 'club_id', 'club_name']))
     const member = await seedMember()

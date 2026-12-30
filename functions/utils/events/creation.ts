@@ -16,10 +16,11 @@
 // through its module, whatever rolesOn is. Nothing here reads a setting of
 // the environment.
 
-import { regionAlone, type CreationGrant, type CreationPerson } from '../../../domain/events/creation'
+import { regionAlone, scholasticSeatEvent, type CreationEvent, type CreationGrant, type CreationPerson } from '../../../domain/events/creation'
 import type { MemberRow } from '../../types'
 import { getRegionalClubIds } from '../admin/permissions'
 import { holdsPresidentSeat } from '../admin/presidentSeat'
+import { holdsScholasticSeat } from '../admin/scholasticSeat'
 import { REGION_EVENTS_ON } from '../clubs/pages'
 
 /**
@@ -102,6 +103,25 @@ export async function creationPerson(db: D1Database, member: GrantMember, rolesO
   if (!REGION_EVENTS_ON) return { grant: await creationGrant(db, member, rolesOn), memberId: member.id, repClubId }
   const regionClubIds = await regionClubIdsOf(db, member)
   return { grant: await grantOf(db, member, rolesOn, async () => regionClubIds), memberId: member.id, repClubId, regionClubIds }
+}
+
+/**
+ * The person with their Scholastic Director seat read beside them, for the two places the seat bears on: a create and
+ * a save that raises a fee. An LCA admin already may do everything the seat gives and a guest holds nothing, so
+ * neither costs a read.
+ */
+export async function withScholasticSeat(db: D1Database, member: GrantMember, person: CreationPerson): Promise<CreationPerson> {
+  if (member.role === 'lca_admin' || member.role === 'guest') return person
+  return (await holdsScholasticSeat(db, member.id)) ? { ...person, scholasticDirector: true } : person
+}
+
+/**
+ * Whether the event is one the member made through the Scholastic Director seat, which stays free. Read only for an
+ * LCA-run event the member created, so no other save costs anything.
+ */
+export async function keptFreeBySeat(db: D1Database, member: GrantMember, event: CreationEvent, rolesOn: boolean): Promise<boolean> {
+  if (event.clubId !== null || event.createdBy !== member.id || member.role === 'lca_admin') return false
+  return scholasticSeatEvent(await withScholasticSeat(db, member, await creationPerson(db, member, rolesOn)), event)
 }
 
 /**

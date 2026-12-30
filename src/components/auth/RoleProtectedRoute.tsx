@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/contexts/auth-context'
 import { MediaManagerAnswerContext } from '@/areas/admin/mediaManagerAnswer'
-import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
+import { canManageClub, holdsMailArchiveSeat, holdsPresidentSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole, holdsScholasticSeat } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
@@ -190,7 +190,10 @@ export function RoleProtectedRoute({
   const letInAsPresident = !!allowMediaManager && holdsPresidentSeat(seats)
   const letInAsArchiveSeat = (!!allowMailArchive && holdsMailArchiveSeat(seats)) || (!!allowSponsorSeats && holdsSponsorSeat(seats))
   const letInAsPhotosSeat = !!allowSitePhotos && holdsSitePhotosSeat(seats)
-  if (roles && !roles.includes(role) && !(allowDirectors && isDirector) && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat && !letInAsPhotosSeat) {
+  // Where a director is let in, so is the Scholastic Director seat's holder, who may not direct an event yet; an
+  // event's own page still asks for that event (requireTournamentAccess, above).
+  const letInAsScholastic = !!allowDirectors && holdsScholasticSeat(seats ?? [])
+  if (roles && !roles.includes(role) && !(allowDirectors && isDirector) && !letInAsScholastic && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat && !letInAsPhotosSeat) {
     if (askManager && eventManager.asking) return <StillLoading />
     // The media manager is let in by the server's answer, never by a guess: until it comes, nothing of the page is drawn
     // and nobody is sent away, and anyone it does not name is sent where today's rule sends them.

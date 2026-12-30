@@ -76,10 +76,10 @@ describe('changing a member\'s role', () => {
 
   it('saves on yes and says so', async () => {
     await draw()
-    choose('Role for Player One', 'lca_officer')
+    choose('Role for Player One', 'lca_observer')
     press('Change role')
-    await waitFor(() => expect(api.adminUpdateMemberRole).toHaveBeenCalledWith(MEMBER.id, 'lca_officer'))
-    expect(await screen.findByText('Player One is now LCA Officer. Saved.')).toBeTruthy()
+    await waitFor(() => expect(api.adminUpdateMemberRole).toHaveBeenCalledWith(MEMBER.id, 'lca_observer'))
+    expect(await screen.findByText('Player One is now LCA Observer. Saved.')).toBeTruthy()
   })
 
   it('asks strongly before your own admin access is taken away', async () => {

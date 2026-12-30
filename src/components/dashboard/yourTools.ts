@@ -36,6 +36,8 @@ export interface ToolsHolder {
   readonly treasurerSeat?: boolean
   /** Holds a regional representative's seat, whether or not their region has a club yet. */
   readonly regionalSeat?: boolean
+  /** Holds the Scholastic Director seat (holdsScholasticSeat). */
+  readonly scholasticSeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
   /** The events the person directs. */
@@ -117,8 +119,14 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
         ? { id: 'admin', name: navLabel('adminViewOnly'), line: 'See members, events and clubs.', href: '/admin' }
         : { id: 'admin', name: 'Admin panel', line: 'Members, events, clubs and the site’s settings.', href: '/admin' },
     )
-  } else if (WORKSPACE_ROLES.includes(role) || holder.directedTournaments.length > 0) {
+  } else if (WORKSPACE_ROLES.includes(role) || holder.directedTournaments.length > 0 || holder.scholasticSeat) {
     rows.push({ id: 'workspace', name: 'Workspace', line: 'Your LCA work, in one place.', href: '/workspace' })
+  }
+
+  // The Scholastic Director's events are in the Workspace, which the Workspace row above reaches; a view-only role has
+  // the Admin row instead, so it gets a row of its own. An LCA admin makes them in Admin.
+  if (holder.scholasticSeat && role !== 'lca_admin' && canAccessAdmin(role)) {
+    rows.push({ id: 'scholastic-events', name: 'Scholastic events', line: 'Create and run LCA scholastic events. Free events for now.', href: '/workspace?tab=events' })
   }
 
   if (isLcaSender(holder, features)) {

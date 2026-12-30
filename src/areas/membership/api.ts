@@ -115,10 +115,9 @@ export async function requestPayoutAccount(tournamentId?: string | null): Promis
 }
 
 /**
- * What GET /api/admin/members returns. A tournament_director receives only
- * the fields their read-only view renders (id, name, email, US Chess id,
- * membership status and expiry), so everything an admin alone can see is
- * optional here, and the members table reads those only under isAdmin.
+ * What GET /api/admin/members returns as a list or a page. Everything an admin
+ * alone can see is optional here, and the members table reads those only under
+ * isAdmin.
  */
 export interface ApiAdminMember
   extends Pick<ApiMember, 'id' | 'email' | 'full_name' | 'uscf_id' | 'membership_status' | 'membership_expiry'> {
@@ -218,6 +217,26 @@ export async function adminFindMembers(find: {
     headers: await authHeaders(),
   })
   return handleResponse<ApiAdminMembersPage>(response)
+}
+
+/**
+ * One person looked up by name (GET /api/admin/members?find=): the few who match, with their US Chess ID and
+ * membership, and no address; `more` when more match than were answered. Children are never answered.
+ */
+export async function adminLookUpByName(name: string): Promise<{ members: ApiMemberFound[]; more: boolean }> {
+  const response = await fetch(`/api/admin/members?${new URLSearchParams({ find: name })}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
+/** One person as the name lookup answers them: the server's shape, memberFoundSchema in domain/contracts/members.ts. */
+export interface ApiMemberFound {
+  id: string
+  full_name: string
+  uscf_id: string | null
+  membership_status: string
+  membership_expiry: string | null
 }
 
 /** Sets a member's name: one line, which the server splits, or the two parts, which it keeps as confirmed. */
