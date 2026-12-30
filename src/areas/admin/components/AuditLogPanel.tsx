@@ -22,7 +22,7 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'payment_change', label: 'Payments' },
   { value: 'club_edit,officer_add,officer_remove', label: 'Club edits' },
   { value: 'seat_assign,seat_end,seat_regions,seat_reactivate', label: 'Board seats' },
-  { value: 'members_export', label: 'Member exports' },
+  { value: 'members_export', label: 'Member exports' }, { value: 'money_export', label: 'Payment record downloads' },
   { value: 'document_add,document_edit,document_remove', label: 'Bylaws & minutes' },
   { value: 'group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed', label: 'Group email' },
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
@@ -103,7 +103,7 @@ const ACTION_META: Record<
   tournament_approved: { label: 'Approved and published event', icon: Globe, className: 'bg-ok-100 text-ok' },
   tournament_changes_asked: { label: 'Asked for changes to event', icon: Pencil, className: 'bg-info-100 text-info-800' },
   seat_assign: { label: 'Board seat filled', icon: UserPlus, className: 'bg-info-100 text-info-800' },
-  members_export: { label: 'Exported members', icon: Download, className: 'bg-lca-gold/20 text-gold-ink-badge' },
+  members_export: { label: 'Exported members', icon: Download, className: 'bg-lca-gold/20 text-gold-ink-badge' }, money_export: { label: 'Downloaded payment records', icon: Download, className: 'bg-info-100 text-info-800' },
   seat_end: { label: 'Board seat ended', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
   seat_regions: { label: 'Seat regions changed', icon: Building2, className: 'bg-info-100 text-info-800' },
   seat_reactivate: { label: 'Board seat brought back', icon: RotateCcw, className: 'bg-muted text-muted-foreground' },

@@ -30,6 +30,7 @@ const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m 
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
+const AdminMoneyPage = lazy(() => import('@/pages/AdminMoneyPage').then(m => ({ default: m.AdminMoneyPage })))
 const AdminSponsorsPage = lazy(() => import('@/pages/AdminSponsorsPage').then(m => ({ default: m.AdminSponsorsPage })))
 const AdminMailArchivePage = lazy(() => import('@/pages/AdminMailArchivePage').then(m => ({ default: m.AdminMailArchivePage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
@@ -423,6 +424,9 @@ function App() {
                 allowMailArchive, the holders of the President and Treasurer seats; the server decides, with the second sign-in step.
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
+            {/* Money: all payments and donations, read only. The route lets in an LCA admin and, by allowMoneySeat, the
+                Secretary-Treasurer seat's holder; the server decides, and asks the second sign-in step of an admin alone. */}
+            <Route path="/admin/money" element={<RoleProtectedRoute roles={['lca_admin']} allowMoneySeat fallbackToToolsHome><AdminMoneyPage /></RoleProtectedRoute>} />
             {/* Sponsors (sponsors): the sponsor entries, their logos and the package link. The route lets in an LCA admin and, by
                 allowSponsorSeats, the holders of the President and Media manager seats; the server decides, with the second sign-in step. */}
             {FEATURES.sponsors && <Route path="/admin/sponsors" element={<RoleProtectedRoute roles={['lca_admin']} allowSponsorSeats fallbackToToolsHome><AdminSponsorsPage /></RoleProtectedRoute>} />}

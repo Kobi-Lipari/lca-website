@@ -1,0 +1,35 @@
+// functions/utils/admin/moneySeat.ts
+//
+// Who may see the association's money (GET /api/admin/money): an LCA admin, with the second sign-in step as everywhere,
+// and the holder of the Secretary-Treasurer seat whatever their role, who is not asked for it (the owner's decision: the
+// second step is for LCA admins alone). The seat is the grant, read at each request and never remembered, so it ends the
+// moment the term ends or the seat is marked inactive. Read only: nothing behind this guard changes a payment.
+
+import type { Env } from '../../types'
+import { adminStepMissing, isResponse, requireAuthedMember, type AuthedMember } from '../auth'
+import { errorResponse } from '../response'
+
+/** The seat's link name, as migration 0025 gives the Secretary-Treasurer seat. */
+export const MONEY_SEAT = 'secretary-treasurer'
+
+/** Whether the member holds the Secretary-Treasurer seat now: the one place the seat is read for money. */
+export async function holdsMoneySeat(db: D1Database, memberId: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 AS held
+         FROM board_seat_assignments a
+         JOIN board_members s ON s.id = a.seat_id
+        WHERE a.member_id = ? AND a.ended_at IS NULL AND s.is_active = 1 AND s.slug = ?
+        LIMIT 1`,
+    )
+    .bind(memberId, MONEY_SEAT)
+    .first<{ held: number }>()
+  return row !== null
+}
+
+export async function requireMoneyReader(request: Request, env: Env): Promise<AuthedMember | Response> {
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin') return adminStepMissing(request, authed.member) ?? authed
+  return (await holdsMoneySeat(env.DB, authed.member.id)) ? authed : errorResponse('Forbidden', 403)
+}

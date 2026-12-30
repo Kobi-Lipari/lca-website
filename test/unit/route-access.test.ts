@@ -61,7 +61,7 @@ const OPEN: Record<string, string> = {
 }
 
 // The request-signing and spam checks are not access checks, so they are not counted.
-const GUARD_FILES = ['functions/utils/auth.ts', 'functions/utils/events/manualAuth.ts']
+const GUARD_FILES = ['functions/utils/auth.ts', 'functions/utils/events/manualAuth.ts', 'functions/utils/admin/moneySeat.ts']
 const checks = [...GUARD_FILES.map((f) => readFileSync(join(ROOT, f), 'utf8')).join('\n').matchAll(/export (?:async )?function (require\w+)/g)].map((m) => m[1])
 const CALLS = new RegExp(`\\b(${checks.join('|')})\\(`)
 

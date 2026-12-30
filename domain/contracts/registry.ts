@@ -218,6 +218,7 @@ import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './insta
 import { eventModeResponseSchema } from './eventMode'
 import { checkInCardRequestSchema, checkInCardResponseSchema, memberCardResponseSchema } from './memberCard'
 import { memberPaymentReceiptResponseSchema, memberPaymentsResponseSchema } from './memberPayments'
+import { moneyResponseSchema } from './money'
 import { searchQuerySchema, searchResponseSchema } from './search'
 import {
   eventScannedGamesResponseSchema,
@@ -705,6 +706,10 @@ export const contracts = {
   },
   'admin/household-orders/[id]/release': {
     POST: { response: householdReviewActionResponseSchema },
+  },
+  // All payments and donations for the Money page; with ?format=csv the same records as a file.
+  'admin/money': {
+    GET: { response: moneyResponseSchema },
   },
   'admin/payments-attention': {
     GET: { response: paymentsAttentionResponseSchema },
