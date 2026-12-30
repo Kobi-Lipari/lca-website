@@ -102,9 +102,10 @@ const READERS = [GUARD, 'src/components/layout/headerParts.ts', 'src/areas/admin
  * Notify buttons. Then the new scanner (WS15, scanner2), which shows its loading line while the member is read and
  * only then chooses between the capture and the members-only card.
  * Then My card, which tells a member still on the way (Loading your card) from a read that ended with nothing
- * (Try again).
+ * (Try again). Then the phone header's My card button, which holds its room while the member is read and is offered
+ * with a read that ended with nothing, and the card it opens, which tells the two apart as My card does.
  */
-const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts', 'src/areas/scanner/components/NewScanner.tsx', 'src/pages/MyCardPage.tsx']
+const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts', 'src/areas/scanner/components/NewScanner.tsx', 'src/pages/MyCardPage.tsx', 'src/components/layout/FamilyHeader.tsx', 'src/components/layout/MyCardDialog.tsx']
 
 /** A test file's cases as vitest counts them: each plain `it(` and each row of an `it.each` table, named or written in place. */
 function casesIn(file: string): number {
