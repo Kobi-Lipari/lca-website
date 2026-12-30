@@ -256,7 +256,7 @@ const SAVING_WORDS = 'Saving. The form is read only until the save is done.'
 type LogoOutcome = { saved: true } | { saved: false; text: string }
 
 export function ClubEditor({
-  club, places, own, isAdmin, showAdminFields, viewOnly, onSaved, onPublished,
+  club, places, own, isAdmin, showAdminFields, canRename = false, viewOnly, onSaved, onPublished,
 }: {
   club: ApiClubListing
   places: ApiClubPlace[]
@@ -266,6 +266,8 @@ export function ClubEditor({
   isAdmin: boolean
   /** Draws those three fields: for an LCA admin, and for an observer, who sees them as the rest, unchangeable. */
   showAdminFields: boolean
+  /** A representative whose regional seat covers the club, who may correct its name though not its region or address. */
+  canRename?: boolean
   viewOnly: boolean
   onSaved: (club: ApiClubListing, places: ApiClubPlace[]) => void
   /** Save and publish went through. A logo saved on its own does not call it. */
@@ -438,6 +440,7 @@ export function ClubEditor({
     const found = editorProblems(values, {
       admin: isAdmin, hadSlug: Boolean(club.slug), hasPoint: pointTouched && point !== null, hasPoint2: second && point2 !== null,
       cityChanged: values.city !== start.city,
+      renamed: canRename && values.name !== start.name,
     }).filter(([field]) => !(keepTodaysWhere && field === 'placeName'))
     if (found.length > 0) {
       setErrors(Object.fromEntries(found))
@@ -484,6 +487,8 @@ export function ClubEditor({
       body.region = values.region || null
       const slug = values.slug.trim()
       if (slug !== '' && slug !== club.slug) body.slug = slug
+    } else if (canRename && values.name !== start.name) {
+      body.name = values.name.trim()
     }
     // The rest of the listing, each field only when it differs from what was stored.
     if (values.city !== start.city) body.city = values.city
@@ -553,8 +558,9 @@ export function ClubEditor({
   // The colour the page has: a changed swatch, else the stored one, which may be none or the default gold.
   const colour = values.color.toLowerCase() !== start.color.toLowerCase() ? values.color : club.color
 
+  const helpWords = { own, emailHidden: FEATURES.clubEmailHidden, pagesOn: clubPagesOn(), showAdmin: showAdminFields, canRename }
   return (
-    <EditorHelpWords value={{ own, emailHidden: FEATURES.clubEmailHidden, pagesOn: clubPagesOn(), showAdmin: showAdminFields }}>
+    <EditorHelpWords value={helpWords}>
     {/* From lg up the row stretches the form's column to the preview strip's height, and the form is a column the box fills up to its bound (BOX). */}
     <div className={cn('mx-auto flex max-w-6xl flex-col gap-8 lg:flex-row lg:items-stretch', CLEAR_OF_HEADER, CLEAR_OF_SAVE_BAR)} onKeyDown={noteTab} onPointerDown={forgetTab} onFocus={focusMoved}>
       <form onSubmit={save} noValidate className="w-full min-w-0 max-w-2xl space-y-4 lg:flex lg:flex-1 lg:flex-col">
@@ -613,6 +619,7 @@ export function ClubEditor({
                   errors={errors}
                   waiting={busy}
                   showAdminFields={showAdminFields}
+                  canRename={canRename}
                   own={own}
                   address={todaysAddress}
                   logo={logo}

@@ -249,10 +249,10 @@ describe('the club editor: the five basics', () => {
     expect(field(CONTACT).value).toBe('')
   })
 
-  it('draws the admin\'s three fields for an LCA admin and an observer alone, and shuts the whole form for an observer', async () => {
+  it('draws the admin\'s three fields for an LCA admin and an observer alone, the name for the region\'s representative too, and shuts the whole form for an observer', async () => {
     for (const person of ['rep', 'representative'] as const) {
       const form = await openEditor(person)
-      expect(within(form).queryByLabelText('Club name'), person).toBeNull()
+      expect(within(form).queryByLabelText('Club name') !== null, person).toBe(person === 'representative')
       expect(within(form).queryByLabelText('Page address'), person).toBeNull()
       cleanup()
     }
@@ -988,15 +988,20 @@ describe('the club editor: the rest of the listing, in the one call (WS09 step 8
     expect(patches()).toHaveLength(3)
   })
 
-  it('shows the name, the region and the page\'s address to the club\'s rep and the region\'s representative as words LCA admins keep, never as a box, and sends none of them', async () => {
+  it('shows the name, the region and the page\'s address to the club\'s rep and the region\'s representative as words LCA admins keep, the name a box for the representative alone, and sends none unchanged', async () => {
     for (const person of ['rep', 'representative'] as const) {
       const form = await openEditor(person)
       const named = within(form).getByRole('group', { name: 'Name and address' })
       expect(within(named).queryByRole('combobox'), person).toBeNull()
-      expect(within(named).queryByLabelText('Club name'), person).toBeNull()
       expect(within(named).queryByLabelText('Page address'), person).toBeNull()
-      expect(within(named).getAllByText('Kept by LCA admins'), person).toHaveLength(3)
-      expect(within(named).getByText('Example Chess Club')).toBeTruthy()
+      if (person === 'rep') {
+        expect(within(named).queryByLabelText('Club name'), person).toBeNull()
+        expect(within(named).getAllByText('Kept by LCA admins'), person).toHaveLength(3)
+        expect(within(named).getByText('Example Chess Club')).toBeTruthy()
+      } else {
+        expect((within(named).getByLabelText('Club name') as HTMLInputElement).value).toBe('Example Chess Club')
+        expect(within(named).getAllByText('Kept by LCA admins'), person).toHaveLength(2)
+      }
       expect(within(named).getByText('Lafayette / South Central')).toBeTruthy()
       // The page's address is a link to the page that works today.
       expect(within(named).getByRole('link').getAttribute('href')).toBe(`/clubs/${ID}`)
@@ -1006,6 +1011,13 @@ describe('the club editor: the rest of the listing, in the one call (WS09 step 8
       cleanup()
       seen = []
     }
+    // The representative's corrected name is sent, and still neither the region nor the address.
+    await openEditor('representative')
+    type('Club name', 'Example Chess Society')
+    press()
+    await saved()
+    expect(patches()[0]).toHaveProperty('name', 'Example Chess Society')
+    for (const key of ['region', 'slug']) expect(patches()[0], key).not.toHaveProperty(key)
   })
 
   it('saves the colour from today\'s swatch in the one call, and uploads a logo at once through today\'s endpoint, never as an address', async () => {

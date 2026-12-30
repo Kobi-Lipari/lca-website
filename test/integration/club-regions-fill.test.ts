@@ -190,11 +190,11 @@ describe('a regional seat holder on the real clubs', () => {
     expect(row).toEqual({ description: 'We meet on Tuesdays', region: 'North Louisiana', name: club.club.name })
   })
 
-  it('cannot rename a club, move it to another region or blank its region', async () => {
+  it('cannot move a club to another region or blank its region', async () => {
     const holder = await seedMember()
     await seat(holder, ['North Louisiana'])
     const before = await env.DB.prepare('SELECT name, region FROM clubs WHERE id = ?').bind('monroe').first()
-    for (const body of [{ name: 'Example Renamed Club' }, { region: 'Bayou Region' }, { region: '' }, { region: null }]) {
+    for (const body of [{ region: 'Bayou Region' }, { region: '' }, { region: null }]) {
       const res = await invoke(adminClubPatch, { method: 'PATCH', as: holder, aal: 'aal1', params: { id: 'monroe' }, body })
       expect(res.status, JSON.stringify(body)).toBe(403)
     }

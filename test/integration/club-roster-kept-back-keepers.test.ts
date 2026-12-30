@@ -145,9 +145,8 @@ describe('with CLUB_KEEPERS_ON set, the roster stays back from a region\'s repre
     expect(placed.status).toBe(200)
     expect(Object.keys(await placed.json<Record<string, unknown>>())).toEqual(['places'])
 
-    // What only an LCA admin changes stays refused, and nothing is written.
+    // What only an LCA admin changes stays refused, and nothing is written. The name is the seat's to correct (seat-rights.test.ts).
     for (const [change, words] of [
-      [{ name: 'Another Name' }, 'Only LCA admins can rename a club'],
       [{ region: 'North Louisiana' }, 'Only LCA admins can change a club\'s region'],
       [{ imageUrl: 'https://example.org/logo.png' }, 'Upload a new image instead of setting its URL'],
       [{ slug: `moved-${clubId}` }, 'Only LCA admins can change a club\'s page address'],

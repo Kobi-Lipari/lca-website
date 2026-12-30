@@ -279,6 +279,7 @@ export function YourClubPage() {
                 own={ownsIt}
                 isAdmin={role === 'lca_admin'}
                 showAdminFields={role === 'lca_admin'}
+                canRename={regionalClubIds.includes(club.id)}
                 viewOnly={false}
                 onPublished={() => { void fix.saved() }}
                 onSaved={(saved, places) => {

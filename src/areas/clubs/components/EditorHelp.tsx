@@ -48,7 +48,7 @@ function colorWords(pagesOn: boolean): string {
 }
 
 /** Each field and what it is for, in the form's order, then the previews. */
-function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdmin: boolean): Array<[string, string]> {
+function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdmin: boolean, canRename = false): Array<[string, string]> {
   // "Your club" only to the club's own rep; anyone else who keeps the club reads "the club's".
   const clubs = own ? 'your club\'s' : 'the club\'s'
   return [
@@ -73,7 +73,7 @@ function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdm
     ],
     [
       'Name and address',
-      `The city shows under ${clubs} name and helps people find a club near them. The page's web address stays the same if the club is renamed, so old links keep working.${showAdmin ? '' : ' To change the name, the region or the web address, ask an LCA admin.'}`,
+      `The city shows under ${clubs} name and helps people find a club near them. The page's web address stays the same if the club is renamed, so old links keep working.${showAdmin ? '' : canRename ? ' To change the region or the web address, ask an LCA admin.' : ' To change the name, the region or the web address, ask an LCA admin.'}`,
     ],
     ...(showAdmin
       ? [['Club name, region and page address', 'Only LCA admins can change these. The region decides which regional representative manages the club.'] as [string, string]]
@@ -121,12 +121,12 @@ const PART_OF: Record<string, EditorPart> = {
 }
 
 /** The entries one part's mark holds. */
-function entriesFor(part: EditorPart, { own, emailHidden, pagesOn, showAdmin }: EditorWords): HelpEntry[] {
+function entriesFor(part: EditorPart, { own, emailHidden, pagesOn, showAdmin, canRename }: EditorWords & { canRename?: boolean }): HelpEntry[] {
   if (part === 'photos') return [['Cover and photos', photosWords(own)]]
   if (part === 'photoCaption') return [['Description', CAPTION_WORDS]]
   if (part === 'logo') return [['Logo and club color', LOGO_WORDS]]
   if (part === 'color') return [['Logo and club color', colorWords(pagesOn)]]
-  return sentences(own, emailHidden, pagesOn, showAdmin).filter(([term]) => PART_OF[term] === part)
+  return sentences(own, emailHidden, pagesOn, showAdmin, canRename).filter(([term]) => PART_OF[term] === part)
 }
 
 /** Each mark's name after "Help: ": the entry's term, or the control's own label where the entry is shared. */

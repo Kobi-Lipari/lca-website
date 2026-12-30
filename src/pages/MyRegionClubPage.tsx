@@ -519,6 +519,7 @@ function ClubInRegion({ id }: { id: string }) {
                 own={ownRep}
                 isAdmin={isAdmin}
                 showAdminFields={isAdmin}
+                canRename={regionalClubIds.includes(club.id)}
                 viewOnly={false}
                 onPublished={() => { void fix.saved() }}
                 onSaved={(saved, places) => {

@@ -27,6 +27,7 @@ import { onRequestGet as announceGet, onRequestPost as announcePost } from '../.
 import { onRequestGet as ratingReport } from '../../functions/api/admin/tournaments/[id]/rating-report'
 import { onRequestPatch as rolePatch } from '../../functions/api/admin/members/[id]/role'
 import { onRequestGet as moneyGet } from '../../functions/api/admin/money'
+import { onRequestPatch as clubPatch } from '../../functions/api/admin/clubs/[id]'
 import { onRequestPost as regionPost } from '../../functions/api/workspace/region'
 
 beforeEach(async () => {
@@ -349,5 +350,36 @@ describe('a regional representative adds a club', () => {
     expect((await add(rep, 'Lafayette / South Central', `Sample One ${role}`)).status).toBe(201)
     await invoke(settingsPatch as never, { method: 'PATCH', as: await seedAdmin(), body: { name: 'seatSecondStep', value: 'on' } })
     expect((await add(rep, 'Lafayette / South Central', `Sample Two ${role}`)).status).toBe(201)
+  })
+})
+
+describe('a regional representative corrects a club\'s name', () => {
+  const rename = (as: string, id: string, name: string) => invoke(clubPatch as never, { method: 'PATCH', as, aal: 'aal1', params: { id }, body: { name } })
+  const club = async (id: string) => (await env.DB.prepare('SELECT name, slug FROM clubs WHERE id = ?').bind(id).first<{ name: string; slug: string | null }>())!
+
+  it('in a region their own seat covers, keeping the page address and recording it, and nowhere else', async () => {
+    const rep = await seedMember()
+    const seatId = await seedSeat({ slug: 'sample-rep' }, [rep])
+    await env.DB.prepare("UPDATE board_members SET category = 'regional_rep' WHERE id = ?").bind(seatId).run()
+    await env.DB.prepare("INSERT INTO seat_regions (seat_id, region) VALUES (?, 'Sample North')").bind(seatId).run()
+    const inside = await seedClub({ name: 'Sample Chess Clbu' })
+    const outside = await seedClub({ name: 'Other Sample Club' })
+    await env.DB.prepare("UPDATE clubs SET region = 'Sample North' WHERE id = ?").bind(inside).run()
+    await env.DB.prepare("UPDATE clubs SET region = 'Sample South' WHERE id = ?").bind(outside).run()
+    const before = await club(inside)
+
+    expect((await rename(rep, inside, '  Sample Chess Club ')).status).toBe(200)
+    expect(await club(inside)).toEqual({ name: 'Sample Chess Club', slug: before.slug })
+    const row = await env.DB.prepare("SELECT detail FROM admin_audit_log WHERE action = 'club_edit' AND actor_id = ?").bind(rep).first<{ detail: string }>()
+    expect(JSON.parse(row!.detail)).toMatchObject({ club_id: inside, fields: ['name'], name_before: 'Sample Chess Clbu' })
+
+    expect((await rename(rep, inside, 'x'.repeat(101))).status).toBe(400)
+    expect((await rename(rep, inside, '   ')).status).toBe(400)
+    expect([401, 403]).toContain((await rename(rep, outside, 'Renamed')).status)
+    expect([401, 403]).toContain((await rename(await seedMember(), inside, 'Renamed')).status)
+    const clubRep = await seedMember({ role: 'club_rep', clubId: inside })
+    expect((await rename(clubRep, inside, 'Renamed')).status).toBe(403)
+    expect((await club(inside)).name).toBe('Sample Chess Club')
+    expect((await club(outside)).name).toBe('Other Sample Club')
   })
 })
