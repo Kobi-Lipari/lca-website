@@ -659,10 +659,35 @@ export type MonthlyCheckResponse = z.infer<typeof monthlyCheckResponseSchema>
 export type UpdateClubRequest = z.infer<typeof updateClubRequestSchema>
 export type ClubPlacesRequest = z.infer<typeof clubPlacesRequestSchema>
 export type AdminClubResponse = z.infer<typeof adminClubResponseSchema>
+// ── A regional representative adds a club: POST /api/workspace/region.
+// Only in a region of one of their own active seats. `where` is the club's
+// first place and `when` its statement of how it meets; both may be left for
+// later. A club that looks like one already listed (the same name or town) is
+// refused 409 with `similar`, until the body says `addAnyway`.
+
+export const regionAddClubRequestSchema = z.looseObject({
+  name: z.string(),
+  city: z.string(),
+  region: z.string(),
+  where: z.string().max(CLUB_PLACE_LIMITS.name).nullable().optional(),
+  when: z.string().max(CLUB_TEXT_LIMITS.howWeMeetText).nullable().optional(),
+  point: clubPlacePointSchema.nullable().optional(),
+  addAnyway: z.boolean().optional(),
+})
+
+const listedClub = { id: z.string(), name: z.string(), city: z.string(), region: z.string().nullable() }
+
+export const similarClubSchema = z.strictObject(listedClub)
+
+export const regionAddClubResponseSchema = z.strictObject({ club: z.strictObject(listedClub) })
+
 export type ClubPlace = z.infer<typeof clubPlaceSchema>
 export type ClubConfirmResponse = z.infer<typeof clubConfirmResponseSchema>
 export type WorkspaceRegionResponse = z.infer<typeof workspaceRegionResponseSchema>
 export type RegionClub = z.infer<typeof regionClubSchema>
+export type RegionAddClubRequest = z.infer<typeof regionAddClubRequestSchema>
+export type RegionAddClubResponse = z.infer<typeof regionAddClubResponseSchema>
+export type SimilarClub = z.infer<typeof similarClubSchema>
 export type ClubEventRights = z.infer<typeof clubEventRightsSchema>
 
 // ── One club post's last day to show: PATCH /api/admin/clubs/[id]/news/[newsId]
