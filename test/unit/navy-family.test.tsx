@@ -10,7 +10,7 @@
 // and the Menu sheet in the same outfit, the sections as rows with Champions
 // after News, Donate and Contact under them and the affiliate line.
 import './holdLookOff'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -38,6 +38,8 @@ const { Footer } = await import('@/components/layout/Footer')
 const { MobileMenu } = await import('@/components/layout/MobileMenu')
 const { DECLARED_SWITCHES } = await import('@/lib/features')
 const { ruledLinks } = await import('@/components/layout/mastheadParts')
+const { DockContext, createDockBars } = await import('@/components/layout/dockParts')
+const { navLabel } = await import('@/lib/nav')
 
 const visitor = {
   user: null, session: null, member: null, role: 'member', seats: [], managedClubs: [], isBoardMember: false,
@@ -178,6 +180,95 @@ describe('the navy header, with navyFamily on', () => {
     expect(header.querySelector('[data-slot="family-name"]')?.textContent).toBe('The Louisiana Chess Association')
     expect(within(header).getByRole('link', { name: /^Join/ })).toBeTruthy()
     expect(within(header).getByRole('button', { name: 'Menu' })).toBeTruthy()
+  })
+})
+
+describe('the phone bar\'s right side for someone signed in, with no Menu button there', () => {
+  const dock = { sheet: { open: false }, isSheetOpen: () => false, sheetId: 'menu-sheet', openSheet: () => {}, returnFocus: () => null, tabBar: true, bars: createDockBars() } as unknown as NonNullable<React.ContextType<typeof DockContext>>
+  const SIZES = ['h-11', 'px-2.5', 'text-[13px]', 'min-[375px]:px-3', 'min-[375px]:text-sm', 'font-semibold']
+  const signedIn = (more: Record<string, unknown>) => ({ ...visitor, user: { id: 'fx-m-phone' }, refreshMember: async () => {}, ...more }) as unknown as AuthContextValue
+  const member = (status: string) => signedIn({ member: { id: 'fx-m-phone', full_name: 'Sample Member', uscf_id: '00000000', membership_status: status, membership_expiry: '2030-01-31' } })
+
+  function phone(auth: AuthContextValue) {
+    flags.navyFamily = true
+    return render(
+      <AuthContext.Provider value={auth}>
+        <DockContext.Provider value={dock}>
+          <MemoryRouter initialEntries={['/tournaments']}><Navbar /></MemoryRouter>
+        </DockContext.Provider>
+      </AuthContext.Provider>,
+    ).container.querySelector<HTMLElement>('[data-slot="family-header"]')!
+  }
+
+  it('is Join alone signed out', () => {
+    const header = phone(visitor)
+    const join = within(header).getByRole('link', { name: /^Join/ })
+    for (const size of SIZES) expect(join.className).toContain(size)
+    expect(header.querySelector('[data-slot="join-space"], [data-slot="my-card-button"]')).toBeNull()
+  })
+
+  it('is My card for a member, at Join\'s size and width, with Join\'s words unseen and unread under its own', () => {
+    const header = phone(member('active'))
+    const button = within(header).getByRole('button', { name: 'My card' })
+    for (const size of SIZES) expect(button.className).toContain(size)
+    const room = button.querySelector('[aria-hidden="true"]')!
+    expect(room.textContent).toBe(navLabel('joinLca'))
+    expect(room.className).toContain('invisible')
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(within(header).queryByRole('link', { name: /^Join/ })).toBeNull()
+    expect(within(header).queryByRole('button', { name: 'Menu' })).toBeNull()
+  })
+
+  it('opens the card with the way on to My LCA, and Close and Escape give the focus back to the button', async () => {
+    const header = phone(member('active'))
+    const button = within(header).getByRole('button', { name: 'My card' })
+    for (const close of ['Close', 'Escape']) {
+      fireEvent.click(button)
+      const dialog = await screen.findByRole('dialog', { name: 'My card' })
+      expect(dialog.querySelector('[data-slot="member-card"]')?.textContent).toContain('Sample Member')
+      expect(within(dialog).getByRole('link', { name: 'Go to My LCA' }).getAttribute('href')).toBe('/dashboard')
+      if (close === 'Close') fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+      else fireEvent.keyDown(dialog, { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(document.activeElement).toBe(button))
+    }
+  })
+
+  it('closes the card on Go to My LCA without pulling the focus back to the button', async () => {
+    const header = phone(member('active'))
+    const button = within(header).getByRole('button', { name: 'My card' })
+    fireEvent.click(button)
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Go to My LCA' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await new Promise((done) => setTimeout(done, 20))
+    expect(document.activeElement).not.toBe(button)
+  })
+
+  it('says so and offers to try again where the account could not be read', async () => {
+    const again = vi.fn(async () => {})
+    const header = phone(signedIn({ member: null, memberLoading: false, refreshMember: again }))
+    fireEvent.click(within(header).getByRole('button', { name: 'My card' }))
+    const dialog = await screen.findByRole('dialog', { name: 'My card' })
+    expect(within(dialog).getByRole('alert').textContent).toContain('could not be loaded')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Try again' }))
+    expect(again).toHaveBeenCalled()
+    expect(within(dialog).getByRole('link', { name: 'Go to My LCA' })).toBeTruthy()
+  })
+
+  it('holds the room alone, unseen and unread, while the account is on its way', () => {
+    const header = phone(signedIn({ member: null, memberLoading: true }))
+    const space = header.querySelector<HTMLElement>('[data-slot="join-space"]')!
+    for (const size of SIZES) expect(space.className).toContain(size)
+    expect(space.className).toContain('invisible')
+    expect(space.getAttribute('aria-hidden')).toBe('true')
+    expect(space.querySelector('a, button, [tabindex]')).toBeNull()
+    expect(header.querySelector('[data-slot="my-card-button"]')).toBeNull()
+  })
+
+  it.each([['expired', /^Renew/], ['none', /^Join/]])('keeps the link for a member whose membership is %s, and draws no card button', (status, words) => {
+    const header = phone(member(status))
+    expect(within(header).getByRole('link', { name: words })).toBeTruthy()
+    expect(header.querySelector('[data-slot="join-space"], [data-slot="my-card-button"]')).toBeNull()
   })
 })
 

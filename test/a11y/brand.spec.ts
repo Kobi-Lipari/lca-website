@@ -276,7 +276,8 @@ test.describe('/about', () => {
     for (const width of [1280, 390]) {
       await openAbout(page, width)
       await expect(page.locator('[data-slot="lca-logo-mat"], [data-slot="lca-logo"]')).toHaveCount(0)
-      await expect(page.locator('main img')).toHaveCount(0)
+      // The one picture is the clipping of the founding notice, a source the page prints; a logo would be another.
+      await expect(page.locator('main img:not([src="/press/founding-notice-1910.webp"])')).toHaveCount(0)
       expect(await scrollsSideways(page), String(width)).toBe(false)
     }
   })

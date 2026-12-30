@@ -37,6 +37,9 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { ABOUT_TODAY, FOOTER_TODAY, NAVBAR_TODAY, markup } from './fixtures/brand-today'
 
+/** Any picture on About but the one it prints as a source, the clipping of the founding notice: a logo would be another. */
+const NOT_THE_CLIPPING = 'img:not([src="/press/founding-notice-1910.webp"])'
+
 const flags = vi.hoisted(() => ({ newLook: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
@@ -133,7 +136,7 @@ describe('newLook off: today\'s markup, to the attribute', () => {
     expect(footer.querySelectorAll('img')).toHaveLength(1)
     expect(footer.querySelector('[data-slot="lca-logo"]')).toBeNull()
     const about = drawn('about', false)
-    expect(about.querySelector('img, [data-slot="lca-logo-mat"]')).toBeNull()
+    expect(about.querySelector(`${NOT_THE_CLIPPING}, [data-slot="lca-logo-mat"]`)).toBeNull()
     for (const side of [header, footer]) expect(side.querySelector('img')?.getAttribute('src')).toBe(lcaLogo)
   })
 })
@@ -238,7 +241,7 @@ describe('newLook on: the official logo in the footer', () => {
 describe('newLook on: no logo on /about', () => {
   it('draws no logo and no frame at the head of the page\'s words, so the page is today\'s', () => {
     const on = drawn('about', true)
-    expect(on.querySelector('img, [data-slot="lca-logo-mat"]')).toBeNull()
+    expect(on.querySelector(`${NOT_THE_CLIPPING}, [data-slot="lca-logo-mat"]`)).toBeNull()
     expect(on.innerHTML).toBe(markup(ABOUT_TODAY))
   })
 })

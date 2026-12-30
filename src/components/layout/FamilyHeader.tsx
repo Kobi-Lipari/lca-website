@@ -41,6 +41,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { useReflowFallback, useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { BAR_CHAMPIONS_LABEL, headerUtilities, navEntry, navLabel, pathIsUnder, searchOn, sectionFor } from '@/lib/nav'
 import { FEATURES } from '@/lib/features'
+import { useSiteEventSetting } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 
 /** The donation dialog, fetched the first time Donate is pressed. */
@@ -48,6 +49,9 @@ const DonateDialog = lazy(() => import('@/components/DonateButton').then((m) => 
 
 /** The Menu sheet, fetched the first time Menu is pressed. */
 const MobileMenu = lazy(() => import('@/components/layout/MobileMenu').then((m) => ({ default: m.MobileMenu })))
+
+/** The member's card over the page, fetched the first time My card is pressed. */
+const MyCardDialog = lazy(() => import('@/components/layout/MyCardDialog').then((m) => ({ default: m.MyCardDialog })))
 
 /** No bar, for the height of a header that does not stay at the top: nothing is written. */
 const NO_BAR: RefObject<HTMLElement | null> = { current: null }
@@ -164,6 +168,12 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
   const donation = useOnDemandPart()
   const ownSheet = useOnDemandPart()
   const [menuHeld, setMenuHeld] = useState(false)
+  const card = useOnDemandPart()
+  const cardRef = useRef<HTMLButtonElement>(null)
+  /** The page the card was opened on, and the one drawn now: the focus goes back to My card only on the same page. */
+  const cardOpenedOn = useRef('')
+  const pageNow = useRef(location.pathname)
+  const cardOn = useSiteEventSetting('eventDayCard', null)
   const sheet = dock?.sheet ?? ownSheet
   const sheetId = dock?.sheetId ?? ownSheetId
 
@@ -171,6 +181,10 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
   // phone's bar in the reflow fallback.
   useHeaderHeight(tall || (form === 'phone' && reflow) ? NO_BAR : headerRef)
   useClosedOnPageChange(ownSheet)
+  useClosedOnPageChange(card)
+  useLayoutEffect(() => {
+    pageNow.current = location.pathname
+  }, [location.pathname])
   const nameFits = useNameFits(rowRef, wordsRef, !tall && form !== 'phone')
   // The desktop form has no Menu button to come back to, so the window widening into it closes the header's own sheet.
   if (form === 'desktop' && ownSheet.open) ownSheet.setOpen(false)
@@ -280,6 +294,13 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
     </button>
   ) : null
 
+  // The phone bar's right side, where neither Join, Renew nor Menu is drawn: a member gets My card, as does someone whose
+  // account could not be read (the card says so and offers to try again). While the account is on its way, or with no card
+  // to show, the room alone is held.
+  const nothingRight = !joinButton && !menu
+  const offerCard = nothingRight && signedIn && cardOn && (auth.member ? auth.member.membership_status === 'active' : !auth.memberLoading)
+  const backFromCard = (): HTMLElement | null => (pageNow.current === cardOpenedOn.current ? cardRef.current : null)
+
   return (
     <header
       ref={headerRef}
@@ -301,6 +322,31 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
           <div className="flex min-w-11 items-center justify-end gap-2">
             {joinButton}
             {menu}
+            {/* My card, or nothing, takes Join's own width, so the mark and the name stand where they do signed out. */}
+            {offerCard ? (
+              <Button
+                ref={cardRef}
+                type="button"
+                variant="gold"
+                data-slot="my-card-button"
+                aria-haspopup="dialog"
+                aria-expanded={card.open}
+                className={cn('font-semibold', PHONE_JOIN)}
+                onClick={() => {
+                  cardOpenedOn.current = location.pathname
+                  card.show()
+                }}
+              >
+                <span className="grid justify-items-center">
+                  <span aria-hidden="true" className="invisible col-start-1 row-start-1">{navLabel('joinLca')}</span>
+                  <span className="col-start-1 row-start-1">My card</span>
+                </span>
+              </Button>
+            ) : nothingRight && (
+              <span aria-hidden="true" data-slot="join-space" className={cn('invisible inline-flex items-center font-semibold', PHONE_JOIN)}>
+                {navLabel('joinLca')}
+              </span>
+            )}
           </div>
         </div>
       ) : tall ? (
@@ -338,6 +384,11 @@ export function FamilyHeader({ size = 'bar', folded = false }: FamilyHeaderProps
             returnFocus={backFromSheet}
             onDonate={() => openDonate(menuRef.current)}
           />
+        </OnDemand>
+      )}
+      {card.drawn && (
+        <OnDemand notice="Your card could not be loaded. Reload the page to try again." onFailed={() => card.setOpen(false)} returnFocus={backFromCard} tries={card.tries}>
+          <MyCardDialog open={card.open} onOpenChange={card.setOpen} returnFocus={backFromCard} />
         </OnDemand>
       )}
       {donate.href === null && donation.drawn && (
