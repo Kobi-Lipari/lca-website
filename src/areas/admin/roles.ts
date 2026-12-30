@@ -21,6 +21,11 @@ export const MEMBER_ROLES: MemberRole[] = [
   'lca_admin',
 ]
 
+/** The roles offered for a new choice: LCA Officer is retired, and is shown only on an account that already has it. */
+export function offeredRoles(current?: MemberRole): MemberRole[] {
+  return MEMBER_ROLES.filter((role) => role !== 'lca_officer' || current === 'lca_officer')
+}
+
 export const ROLE_LABELS: Record<MemberRole, string> = {
   member: 'Member',
   lca_auditor: 'LCA Auditor',
@@ -56,10 +61,8 @@ export function resolveRole(
 }
 
 /**
- * lca_observer and lca_officer (treasurer, secretary and other officers) see
- * the admin panel in view-only mode. Both can answer support tickets and
- * manage bylaws and minutes; only the observer emails a tournament's
- * entrants. Group email is for an LCA admin and the President seat's holder
+ * lca_observer and lca_officer see the admin panel and change nothing. Group
+ * email is for an LCA admin and the President seat's holder
  * (holdsPresidentSeat below), and the newsletter for the media manager too.
  * Mirrors OBSERVER_ROLES in functions/utils/auth.ts.
  */
@@ -79,7 +82,7 @@ export function isViewOnlyAdmin(role: MemberRole): boolean {
 
 /** Emailing a tournament's entrants. */
 export function canUseMailing(role: MemberRole): boolean {
-  return role === 'lca_admin' || role === 'lca_observer'
+  return role === 'lca_admin'
 }
 
 /**
@@ -93,12 +96,20 @@ export function holdsPresidentSeat(seats: ReadonlyArray<{ slug: string }>): bool
 }
 
 /**
- * Whether the session's seats include the President seat or the Treasurer seat, by their slugs, as the server's guard for
+ * Whether the session's seats include the Scholastic Director seat: its holder creates and runs LCA scholastic events
+ * from the Workspace, free ones for now. The server reads the seat again at each request, so this only draws the page.
+ */
+export function holdsScholasticSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'scholastic-director')
+}
+
+/**
+ * Whether the session's seats include the President seat or the Secretary-Treasurer seat, by their slugs, as the server's guard for
  * the mail archive reads them (functions/utils/admin/mailArchiveSeats.ts): with an LCA admin, they are the people who may read
  * it, whatever their role. The server reads the seats again at each request, so this only draws the page and its links.
  */
 export function holdsMailArchiveSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
-  return seats.some((s) => s.slug === 'president' || s.slug === 'treasurer')
+  return seats.some((s) => s.slug === 'president' || s.slug === 'secretary-treasurer' || s.slug === 'treasurer')
 }
 
 /**
@@ -144,9 +155,17 @@ export function mediaManagerMayCall(secondFactor: boolean): boolean {
   return !MEDIA_MANAGER_NEEDS_SECOND_FACTOR || secondFactor
 }
 
-/** Adding, editing and removing bylaws, rules, minutes and treasurer's reports. */
-export function canEditGovernance(role: MemberRole): boolean {
-  return role === 'lca_admin' || OBSERVER_ROLES.includes(role)
+/** Whether the session's seats include the Secretary - Treasurer seat, as the server reads it (functions/utils/admin/seatRights.ts). */
+export function holdsSecretaryTreasurerSeat(seats: ReadonlyArray<{ slug: string }>): boolean {
+  return seats.some((s) => s.slug === 'secretary-treasurer' || s.slug === 'treasurer')
+}
+
+/**
+ * Adding, editing and removing bylaws, rules, minutes and treasurer's reports: an LCA admin, the President and the
+ * Secretary - Treasurer. The server decides again at each save.
+ */
+export function canEditGovernance(role: MemberRole, seats: ReadonlyArray<{ slug: string }> = []): boolean {
+  return role === 'lca_admin' || holdsPresidentSeat(seats) || holdsSecretaryTreasurerSeat(seats)
 }
 
 /**

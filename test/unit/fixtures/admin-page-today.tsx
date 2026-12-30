@@ -54,7 +54,7 @@ import {
   type ApiTournamentCreation,
   type ApiTournamentListItem,
 } from '@/lib/api'
-import { canUseMailing, type MemberRole } from '@/areas/admin/roles'
+import { type MemberRole } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
@@ -108,7 +108,8 @@ export function AdminPageToday() {
   const viewOnly = useViewOnly()
   const { role } = useAuth()
   // LCA Officers get everything an Observer does except the mailing tools.
-  const mailing = canUseMailing(role)
+  // As the copy's own day had it: an LCA Observer sent group email (the helper it read has since changed).
+  const mailing = role === 'lca_admin' || role === 'lca_observer'
   // Two changes to this copy since 5e7a23c. The list names Newsletter, a row that opens the newsletter's own page
   // (/admin/newsletter), for everyone who sees Group email, with mailPage on. And the list names Annual meeting, the section where the meeting's join
   // details are filled in (Admin, Communications, before Support tickets), for an LCA admin and the President seat's
@@ -134,8 +135,8 @@ export function AdminPageToday() {
         title="Admin panel"
         subtitle={viewOnly
           ? mailing
-            ? 'See everything across the LCA. You can send group email, email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
-            : 'See everything across the LCA. You can answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+            ? 'See everything across the LCA. You can send group email; other changes are made by admins.'
+            : 'See everything across the LCA. Changes are made by admins.'
           : 'Manage members, clubs, tournaments and communications across the LCA.'}
         badges={viewOnly ? <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs text-white/85">View only</span> : undefined}
         size="compact"

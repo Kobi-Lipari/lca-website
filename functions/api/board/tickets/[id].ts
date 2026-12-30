@@ -1,6 +1,7 @@
 // functions/api/board/tickets/[id].ts
 import type { Env } from '../../../types'
-import { isResponse, requireSeatAccess } from '../../../utils/auth'
+import { isResponse, requireSeatAccess, type SeatAccess } from '../../../utils/auth'
+import { ticketRights } from '../../../utils/admin/ticketRights'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import {
   errorResponse,
@@ -33,16 +34,11 @@ interface TicketRow {
  * Loads a ticket only if the caller can read it. Checking the ticket's seat
  * against the caller's seat list (rather than trusting a seat id from the
  * request) is what stops one board member reading another's inbox by guessing
- * ticket ids.
- *
- * Admins pass on any ticket, including general inquiries with no seat — they
- * can already read everything through /admin/support, and letting them log
- * notes here means one code path for the paste box instead of two.
+ * ticket ids. A message sent to no seat is the general inbox's.
  */
 async function loadAccessibleTicket(
   ctx: Parameters<PagesFunction<Env>>[0],
-  seatIds: string[],
-  isAdmin: boolean,
+  access: SeatAccess,
 ): Promise<TicketRow | Response> {
   const { id } = ctx.params as { id: string }
 
@@ -57,19 +53,20 @@ async function loadAccessibleTicket(
     .first<TicketRow>()
 
   if (!ticket) return errorResponse('Not found', 404)
-  if (isAdmin) return ticket
-  if (!ticket.seat_id || !seatIds.includes(ticket.seat_id)) {
-    return errorResponse('Forbidden', 403)
-  }
-
-  return ticket
+  if (access.isAdmin) return ticket
+  const readable = ticket.seat_id ? access.seatIds.includes(ticket.seat_id) : access.general
+  return readable ? ticket : errorResponse('Forbidden', 403)
 }
+
+/** The 403 for a message the caller reads but may not answer, and for one they may not delete. */
+export const READ_ONLY_TICKET = 'You can read this message but not answer it.'
+export const DELETE_NOT_YOURS = 'Only the holder of the seat it was sent to, or an LCA admin, can delete this message.'
 
 export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   const access = await requireSeatAccess(ctx.request, ctx.env)
   if (isResponse(access)) return access
 
-  const ticket = await loadAccessibleTicket(ctx, access.seatIds, access.isAdmin)
+  const ticket = await loadAccessibleTicket(ctx, access)
   if (isResponse(ticket)) return ticket
 
   // Ordered by when things actually happened, not when they were typed, so a
@@ -91,7 +88,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
     .bind(ticket.id)
     .all()
 
-  return jsonResponse({ ticket, messages: messages.results ?? [] })
+  return jsonResponse({ ticket: { ...ticket, ...ticketRights(access, ticket.seat_id) }, messages: messages.results ?? [] })
 }
 
 interface PostBody {
@@ -116,8 +113,10 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const access = await requireSeatAccess(ctx.request, ctx.env)
   if (isResponse(access)) return access
 
-  const ticket = await loadAccessibleTicket(ctx, access.seatIds, access.isAdmin)
+  const ticket = await loadAccessibleTicket(ctx, access)
   if (isResponse(ticket)) return ticket
+
+  if (!ticketRights(access, ticket.seat_id).can_reply) return errorResponse(READ_ONLY_TICKET, 403)
 
   const body = await parseJsonBody<PostBody>(ctx.request)
   if (!body?.body?.trim()) return errorResponse('body is required', 400)
@@ -181,7 +180,8 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
     ...(helpReplyTo(ctx.env, ticket.id) ? { replyTo: helpReplyTo(ctx.env, ticket.id) } : {}),
   })
 
-  if (access.isObserver) {
+  // An answer from someone who does not hold the seat it was sent to is written down, the general inbox's among them.
+  if (!access.isAdmin && !(ticket.seat_id && access.deleteSeatIds.includes(ticket.seat_id))) {
     await recordAdminAction(ctx.env.DB, access.member, {
       action: 'ticket_reply',
       targetLabel: `${ticket.seat_role ?? 'General'}: "${ticket.subject}"`,
@@ -196,8 +196,10 @@ export const onRequestPatch: PagesFunction<Env> = async (ctx) => {
   const access = await requireSeatAccess(ctx.request, ctx.env)
   if (isResponse(access)) return access
 
-  const ticket = await loadAccessibleTicket(ctx, access.seatIds, access.isAdmin)
+  const ticket = await loadAccessibleTicket(ctx, access)
   if (isResponse(ticket)) return ticket
+
+  if (!ticketRights(access, ticket.seat_id).can_reply) return errorResponse(READ_ONLY_TICKET, 403)
 
   const body = await parseJsonBody<{ status?: string }>(ctx.request)
   const allowed = ['open', 'in_progress', 'resolved']
@@ -236,10 +238,9 @@ export const onRequestPatch: PagesFunction<Env> = async (ctx) => {
 export const onRequestDelete: PagesFunction<Env> = async (ctx) => {
   const access = await requireSeatAccess(ctx.request, ctx.env)
   if (isResponse(access)) return access
-  if (access.isObserver) return errorResponse('Observers can read and reply, but not delete', 403)
-
-  const ticket = await loadAccessibleTicket(ctx, access.seatIds, access.isAdmin)
+  const ticket = await loadAccessibleTicket(ctx, access)
   if (isResponse(ticket)) return ticket
+  if (!ticketRights(access, ticket.seat_id).can_delete) return errorResponse(DELETE_NOT_YOURS, 403)
 
   await ctx.env.DB.batch([
     ctx.env.DB.prepare('DELETE FROM support_messages WHERE ticket_id = ?').bind(ticket.id),

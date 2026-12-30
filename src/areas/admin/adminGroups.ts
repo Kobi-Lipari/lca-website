@@ -18,7 +18,7 @@ export interface HomeGroup { label: string; items: HomeItem[] }
 
 /**
  * The groups. `emailLabel` is the mail section's name today (it follows mailOnePage). `archive` adds the Mail archive row to
- * the Email group (mailArchive on, for an LCA admin or a holder of the President or Treasurer seat), which has an address of its own.
+ * the Email group (mailArchive on, for an LCA admin or a holder of the President or Secretary-Treasurer seat), which has an address of its own.
  * `sponsors` adds the Sponsors row to the Content group (sponsors on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  * `photos` adds the Site photos row to the Site group (sitePhotos on, for an LCA admin or a holder of the President or Media manager seat), also with an address of its own.
  * `meeting` adds the Annual meeting row to the Content group, for who edits the meeting's details (an LCA admin, or the holder of the President or Media manager seat); its address is /admin/meeting, as before the grouped sidebar.

@@ -28,7 +28,7 @@ import { Link } from 'react-router-dom'
 import { Wrench } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
-import { canAccessAdmin, holdsMailArchiveSeat, holdsMoneySeat, holdsPresidentSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
+import { canAccessAdmin, holdsMailArchiveSeat, holdsMoneySeat, holdsPresidentSeat, holdsScholasticSeat, holdsSecretaryTreasurerSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { getMyAnnounceRequests, getOpenAnnounceRequests } from '@/areas/admin/api'
 import { FEATURES } from '@/lib/features'
@@ -71,13 +71,16 @@ function useToolsHolder(): ToolsHolder {
     clubId: member?.club_id ?? null,
     isBoardMember,
     president: holdsPresidentSeat(seats),
+    treasurerSeat: holdsSecretaryTreasurerSeat(seats),
     archiveSeat: holdsMailArchiveSeat(seats),
+    scholasticSeat: holdsScholasticSeat(seats),
     sponsorSeat: holdsSponsorSeat(seats),
     photosSeat: holdsSitePhotosSeat(seats),
     moneySeat: holdsMoneySeat(seats),
     mediaManager: mayBeMediaManager && mediaManager.mediaManager,
     directedTournaments,
     managedClubs: managedClubs.length,
+    regionalSeat: seats.some((s) => s.category === 'regional_rep'),
   }
 }
 

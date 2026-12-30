@@ -274,8 +274,12 @@ export interface ApiBoardTicket {
   email: string
   subject: string
   status: 'open' | 'in_progress' | 'resolved'
-  seat_id: string
+  /** Null for the general inbox: a message sent to no seat. */
+  seat_id: string | null
   seat_role: string
+  /** What the signed-in person may do with it, as the server decides. */
+  can_reply?: boolean
+  can_delete?: boolean
   created_at: string
   updated_at: string
   message_count: number
@@ -295,6 +299,7 @@ export async function getBoardTickets(status?: string): Promise<{
   tickets: ApiBoardTicket[]
   seatIds: string[]
   isAdmin?: boolean
+  general?: boolean
 }> {
   const url = status
     ? `/api/board/tickets?status=${encodeURIComponent(status)}`

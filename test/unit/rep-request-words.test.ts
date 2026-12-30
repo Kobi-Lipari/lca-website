@@ -108,7 +108,7 @@ describe('the words of Ask to be its named rep', () => {
   })
 
   it('the question before Name as rep names the member directory straight after its first sentence, in each of its three forms', async () => {
-    const directory = `They will also be able to look up members in the member directory: names, email addresses and US Chess IDs.`
+    const directory = `They will also be able to look up one person at a time in the member directory, by name: their US Chess ID and whether their membership is current.`
     const first = 'Player One will be able to edit Example Knights Club\'s page, create its events and set their fees.'
     expect(words.nameQuestion('Player One', 'Example Knights Club')).toBe(`${first} ${directory}`)
     // The three forms as the rows are built: a plain member, a plain member on another club's roster, and a member who

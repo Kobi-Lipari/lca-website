@@ -2,7 +2,7 @@
 import type { Env, TournamentRow } from '../types'
 import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
 import { tournamentsListQuerySchema } from '../../domain/contracts/events'
-import { isObserver, requireAuthedMember, isResponse, steppedMember } from '../utils/auth'
+import { isObserver, requireAuthedMember, isResponse, steppedMember, seatSteppedMember } from '../utils/auth'
 import { getDb } from '../db/client'
 import { loadSectionsFor, toTournamentResponse } from '../utils/events/sectionsRepo'
 import { loadSchedulesFor } from '../utils/events/schedulesRepo'
@@ -24,7 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     if (!isResponse(authed)) {
       viewer = {
         // An LCA admin's role counts only with the second step, here as on the admin routes.
-        role: steppedMember(context.request, authed.member).role,
+        role: (await seatSteppedMember(context.request, context.env, steppedMember(context.request, authed.member))).role,
         id: authed.member.id,
         clubId: authed.member.club_id ?? null,
       }

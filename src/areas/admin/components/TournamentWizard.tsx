@@ -725,7 +725,7 @@ function StepReview({ w, onBack, onCreate, onSend, creating, error, unsent, fixe
  * row the create wrote: its guard admits a standing director only to an
  * event they direct, and it lifts view-only for the president only on one.
  */
-export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, onCancel }: {
+export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, scholasticOnly, onCancel }: {
   /** Tournaments offered under "From an existing tournament". */
   templates: ApiTournamentListItem[]
   /** The completed events the list holds but has not read in full: offered too, and read when one is chosen. */
@@ -734,6 +734,8 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
   clubs?: ApiClubListItem[]
   /** The club the event is for, shown in words and sent with the create; no other club can be picked or sent. */
   fixedClub?: WizardFixedClub
+  /** The Scholastic Director's event: said under the step bar, and read as a director's after it is made. */
+  scholasticOnly?: boolean
   onCancel: () => void
 }) {
   const navigate = useNavigate()
@@ -821,7 +823,7 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
       // while it runs, and the page is drawn once more after it, at its own
       // address, since the router moves inside a transition; so it waits for
       // the switch: with it off a create is followed by no request.
-      if (FEATURES.standingDirectors) await refreshMember()
+      if (FEATURES.standingDirectors || scholasticOnly) await refreshMember()
       if (send) {
         try {
           await moveTournamentApproval(String(result.id), { action: 'submit' })
@@ -849,6 +851,12 @@ export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, o
         <button type="button" onClick={onCancel} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
       </div>
       {step !== 'template' && <StepBar current={step} />}
+      {scholasticOnly && (
+        <p className="border-b border-border px-5 py-3 text-sm text-muted-foreground">
+          Scholastic events are free for now, so every fee is $0. Say it is scholastic in the name or a section name,
+          for example Scholastic, Youth or K-8.
+        </p>
+      )}
       {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
       {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={() => { void handleCreate() }} creating={creating} />}
       {step === 'sections' && (

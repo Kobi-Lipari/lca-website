@@ -25,6 +25,7 @@ import { TypeSwitches } from '@/components/TypeSwitches'
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
 import { clubPagesOn } from '@/areas/clubs/switches'
+import { SeatSecondStepNotice } from '@/components/SeatSecondStepNotice'
 const AboutPage = lazy(() => import('@/pages/AboutPage').then(m => ({ default: m.AboutPage })))
 const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m => ({ default: m.AnnualMeetingPage })))
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
@@ -35,6 +36,7 @@ const AdminSponsorsPage = lazy(() => import('@/pages/AdminSponsorsPage').then(m 
 const AdminMailArchivePage = lazy(() => import('@/pages/AdminMailArchivePage').then(m => ({ default: m.AdminMailArchivePage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
+const BoardMembersPage = lazy(() => import('@/pages/BoardMembersPage').then(m => ({ default: m.BoardMembersPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
 const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
@@ -276,6 +278,8 @@ function App() {
       <ImpersonationBanner />
       <AnnouncementBanner />
       {adminFrame ? <AdminBar /> : <Navbar />}
+      {/* A board seat or read-only account the authenticator switch asks, told how to set the code up. */}
+      <SeatSecondStepNotice />
       <DonateOnAddress />
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
         {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
@@ -387,6 +391,8 @@ function App() {
               inbox" state for signed-in members who hold none.
             */}
             <Route path="/board/inbox" element={<ProtectedRoute><BoardInboxPage /></ProtectedRoute>} />
+            {/* The member list and its download, for the Secretary - Treasurer seat's holder whatever their role, or an LCA admin; the server decides. */}
+            <Route path="/board/members" element={<ProtectedRoute><BoardMembersPage /></ProtectedRoute>} />
             {/* ── Club reps, directors, auditors ── */}
             <Route path="/workspace" element={<RoleProtectedRoute roles={WORKSPACE_ROLES} allowDirectors><WorkspacePage /></RoleProtectedRoute>} />
             {/* My region, for a holder of an active regional seat whatever their role, or an LCA admin (WS09 step 11); with clubKeepers off it sends everyone to the dashboard. */}
@@ -421,7 +427,7 @@ function App() {
  <Route path="/admin/household-orders" element={<RoleProtectedRoute roles={['lca_admin']}><AdminHouseholdOrdersPage /></RoleProtectedRoute>} />
  <Route path="/admin/payments" element={<RoleProtectedRoute roles={['lca_admin']}><AdminPaymentsPage /></RoleProtectedRoute>} />
             {/* The mail archive (mailArchive): every message sent to an LCA address, read only. The route lets in an LCA admin and, by
-                allowMailArchive, the holders of the President and Treasurer seats; the server decides, with the second sign-in step.
+                allowMailArchive, the holders of the President and Secretary-Treasurer seats; the server decides, with the second sign-in step.
                 With the switch off this address reaches /admin/:section, which sends an unknown section to /admin. */}
             {FEATURES.mailArchive && <Route path="/admin/mail-archive" element={<RoleProtectedRoute roles={['lca_admin']} allowMailArchive fallbackToToolsHome><AdminMailArchivePage /></RoleProtectedRoute>} />}
             {/* Money: all payments and donations, read only. The route lets in an LCA admin and, by allowMoneySeat, the

@@ -8,6 +8,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Download } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { holdsSecretaryTreasurerSeat } from '@/areas/admin/roles'
+import { useAuth } from '@/contexts/auth-context'
+import { useViewOnly } from '@/hooks/useViewOnly'
 import { adminExportEmailList, adminExportMembers, type MemberExportOptions } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -18,6 +21,10 @@ const WHO: Array<[MemberExportOptions['who'], string]> = [
 ]
 
 export function MembersExportMenu() {
+  // The server gives the download to an LCA admin and the Secretary - Treasurer alone, so a role that only reads is
+  // shown no button, unless the seat is theirs.
+  const viewOnly = useViewOnly()
+  const { seats } = useAuth()
   const [open, setOpen] = useState(false)
   const [opts, setOpts] = useState<MemberExportOptions>({ type: 'emails', who: 'all', children: false })
   const [busy, setBusy] = useState(false)
@@ -66,6 +73,8 @@ export function MembersExportMenu() {
       setBusy(false)
     }
   }
+
+  if (viewOnly && !holdsSecretaryTreasurerSeat(seats ?? [])) return null
 
   const option = (active: boolean) => cn(
     'flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm',

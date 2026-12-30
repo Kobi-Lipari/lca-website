@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/contexts/auth-context'
 import { MediaManagerAnswerContext } from '@/areas/admin/mediaManagerAnswer'
-import { canManageClub, holdsMailArchiveSeat, holdsMoneySeat, holdsPresidentSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
+import { canManageClub, holdsMailArchiveSeat, holdsMoneySeat, holdsPresidentSeat, holdsScholasticSeat, holdsSitePhotosSeat, holdsSponsorSeat, isViewOnlyAdmin, keepsAnyClub, toolsHomeFor, type MemberRole } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
@@ -46,7 +46,7 @@ interface RoleProtectedRouteProps {
    */
   allowMediaManager?: boolean
   /**
-   * Also lets in the holder of the President seat or the Treasurer seat, whatever their role, as the mail archive's routes do
+   * Also lets in the holder of the President seat or the Secretary-Treasurer seat, whatever their role, as the mail archive's routes do
    * (mailArchive). The server reads the seat again at each request and decides.
    */
   allowMailArchive?: boolean
@@ -193,8 +193,11 @@ export function RoleProtectedRoute({
   const letInAsPresident = !!allowMediaManager && holdsPresidentSeat(seats)
   const letInAsArchiveSeat = (!!allowMailArchive && holdsMailArchiveSeat(seats)) || (!!allowSponsorSeats && holdsSponsorSeat(seats))
   const letInAsPhotosSeat = !!allowSitePhotos && holdsSitePhotosSeat(seats)
+  // Where a director is let in, so is the Scholastic Director seat's holder, who may not direct an event yet; an
+  // event's own page still asks for that event (requireTournamentAccess, above).
+  const letInAsScholastic = !!allowDirectors && holdsScholasticSeat(seats ?? [])
   const letInAsMoneySeat = !!allowMoneySeat && holdsMoneySeat(seats)
-  if (roles && !roles.includes(role) && !letInAsMoneySeat && !(allowDirectors && isDirector) && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat && !letInAsPhotosSeat) {
+  if (roles && !roles.includes(role) && !letInAsMoneySeat && !(allowDirectors && isDirector) && !letInAsScholastic && !letInAsManager && !letInAsPresident && !letInAsArchiveSeat && !letInAsPhotosSeat) {
     if (askManager && eventManager.asking) return <StillLoading />
     // The media manager is let in by the server's answer, never by a guess: until it comes, nothing of the page is drawn
     // and nobody is sent away, and anyone it does not name is sent where today's rule sends them.

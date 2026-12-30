@@ -43,6 +43,11 @@ export interface CreationPerson {
    * REGION_EVENTS_ON is unset, so a seat gives nothing until then.
    */
   regionClubIds?: readonly string[]
+  /**
+   * Holds the Scholastic Director seat: creates LCA-run scholastic events,
+   * free ones alone for now. Left out for everyone else.
+   */
+  scholasticDirector?: boolean
 }
 
 /** The event a rule asks about: its club, null for an LCA-run event, and its creator. */
@@ -64,6 +69,19 @@ export const FEES_NEED_PAYOUT_ACCOUNT = 'Entry fees need a payout account first.
 
 /** The refusal of a create that names a club, for a standing director or the president. */
 export const LCA_RUN_ONLY = "Standing directors and the president create LCA-run events, not a club's."
+
+/** The refusal of a fee on an event the Scholastic Director created through the seat. */
+export const SCHOLASTIC_FREE_ONLY = 'Events the Scholastic Director creates are free for now. Set every fee to $0, or ask an LCA admin.'
+
+/**
+ * Whether the person's standing on the event is the Scholastic Director seat
+ * alone: an LCA-run event they created, and no grant that may charge (an LCA
+ * admin, the president or a standing director). Such an event stays free.
+ */
+export function scholasticSeatEvent(person: CreationPerson, event: CreationEvent): boolean {
+  return !!person.scholasticDirector && event.clubId === null && event.createdBy === person.memberId &&
+    person.grant !== 'admin' && person.grant !== 'president' && person.grant !== 'standing_director'
+}
 
 /** D24's list: the grants that may set an entry fee above $0 once CREATION_ROLES_ON is set. */
 const MAY_CHARGE: ReadonlySet<CreationGrant> = new Set<CreationGrant>(['admin', 'president', 'standing_director', 'club_rep'])
@@ -95,14 +113,16 @@ export function regionAlone(person: CreationPerson, clubId: string | null): bool
  * and a standing director create LCA-run events only (Q37 for the standing
  * director, and for the president the table's membership row: their events
  * are LCA-run). A regional representative creates for a club their seats
- * keep (regionClubIds), in both states, and never an LCA-run event. Anyone
- * else may not, nor, with rolesOn false, the president and the standing
+ * keep (regionClubIds), in both states, and never an LCA-run event. The
+ * holder of the Scholastic Director seat creates LCA-run events, in both
+ * states. Anyone else may not, nor, with rolesOn false, the president and the standing
  * director.
  */
 export function canCreate(person: CreationPerson, clubId: string | null, rolesOn: boolean): boolean {
   if (person.grant === 'admin') return true
   if (repsClub(person, clubId)) return true
   if (inRegion(person, clubId)) return true
+  if (person.scholasticDirector && clubId === null) return true
   if (rolesOn && (person.grant === 'president' || person.grant === 'standing_director')) return clubId === null
   return false
 }
@@ -125,6 +145,7 @@ export function canCreate(person: CreationPerson, clubId: string | null, rolesOn
  */
 export function canChargeFees(person: CreationPerson, event: CreationEvent, rolesOn: boolean): boolean {
   if (regionAlone(person, event.clubId)) return false
+  if (scholasticSeatEvent(person, event)) return false
   if (event.needsLcaApproval === 1 && person.grant !== 'admin' && !repsClub(person, event.clubId)) return false
   if (!rolesOn) return true
   return MAY_CHARGE.has(person.grant)

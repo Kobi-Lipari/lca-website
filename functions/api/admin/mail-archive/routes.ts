@@ -6,7 +6,7 @@
 // The "Forwarding addresses" section of Admin's Mail archive page (mailArchive): the rows of mail_archive_routes, which the
 // lca-mail-archive Worker reads for each message to know which people an LCA address is passed on to (the shared inbox always
 // gets a copy, and an address with no row goes there alone). An LCA admin or the President seat's holder, each with the second
-// sign-in step (requireMailArchiveEditor); the Treasurer may read the rows (GET /api/admin/mail-archive) but not change them.
+// sign-in step (requireMailArchiveEditor); the Secretary-Treasurer may read the rows (GET /api/admin/mail-archive) but not change them.
 // Both answer 404 while MAIL_ARCHIVE_ON is unset, before anything else.
 //
 // A save is refused with 400 for an address that is not a plain name at @louisianachess.org, no people or more than 5, a person

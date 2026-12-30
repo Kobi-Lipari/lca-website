@@ -1,7 +1,7 @@
 // test/integration/officer-regions.test.ts
 //
 // LCA Officer: everything an LCA Observer can do except the mailing tools.
-// Governance documents: admins, observers and officers manage them.
+// Governance documents: admins, the President and the Secretary - Treasurer manage them, and no role that only reads.
 // Regional representatives: holding a regional seat lets a member manage
 // every club in the regions that seat covers, and nothing else.
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -27,13 +27,14 @@ beforeEach(resetHarness)
 const officer = () => seedMember({ role: 'lca_officer' })
 
 describe('LCA Officer', () => {
-  it('is a role an admin can grant', async () => {
+  it('is a role nobody new is given, and an account that has it keeps it', async () => {
     const admin = await seedAdmin()
     const target = await seedMember()
-    const res = await invoke(rolePatch, { method: 'PATCH', as: admin, params: { id: target }, body: { role: 'lca_officer' } })
-    expect(res.status).toBe(200)
+    const grant = (id: string) => invoke(rolePatch, { method: 'PATCH', as: admin, params: { id }, body: { role: 'lca_officer' } })
+    expect((await grant(target)).status).toBe(400)
     const row = await env.DB.prepare('SELECT role FROM members WHERE id = ?').bind(target).first<{ role: string }>()
-    expect(row?.role).toBe('lca_officer')
+    expect(row?.role).toBe('member')
+    expect((await grant(await officer())).status).toBe(200)
   })
 
   it('sees what an observer sees, without 2FA', async () => {
@@ -49,14 +50,14 @@ describe('LCA Officer', () => {
     expect((await invoke(clubGet, { as: who, aal: 'aal1', params: { id: clubId } })).status).toBe(200)
   })
 
-  it('answers support tickets', async () => {
+  it('does not answer support tickets', async () => {
     const who = await officer()
     const created = await invoke(supportPost, {
       method: 'POST', body: { name: 'A', email: 'a@example.org', subject: 'Question', body: 'Hi' },
     })
     const { ticketId } = await created.json<{ ticketId: string }>()
     const reply = await invoke(ticketReply, { method: 'POST', as: who, params: { id: ticketId }, body: { body: 'Happy to help.' } })
-    expect(reply.status).toBe(201)
+    expect(reply.status).toBe(403)
   })
 
   it('cannot use the mailing tools', async () => {
@@ -88,28 +89,16 @@ describe('LCA Officer', () => {
 
 describe('bylaws and minutes', () => {
   for (const role of ['lca_observer', 'lca_officer']) {
-    it(`${role} can add, edit and remove documents, and it is logged`, async () => {
+    it(`${role} cannot add, edit or remove documents`, async () => {
       const who = await seedMember({ role })
+      const admin = await seedAdmin()
       const added = await invoke(docPost, {
-        method: 'POST', as: who, aal: 'aal1',
-        body: { category: 'minutes', title: 'September board meeting', content: '<p>Notes</p>', year: 2026 },
+        method: 'POST', as: admin, body: { category: 'minutes', title: 'September board meeting', content: '<p>Notes</p>', year: 2026 },
       })
-      expect(added.status).toBe(201)
       const { document } = await added.json<{ document: { id: string } }>()
-
-      const edited = await invoke(docPut, {
-        method: 'PUT', as: who, aal: 'aal1', params: { id: document.id },
-        body: { category: 'minutes', title: 'September board meeting (approved)', content: '<p>Notes</p>' },
-      })
-      expect(edited.status).toBe(200)
-
-      const removed = await invoke(docDelete, { method: 'DELETE', as: who, aal: 'aal1', params: { id: document.id } })
-      expect(removed.status).toBe(200)
-
-      const { results } = await env.DB.prepare(
-        `SELECT action FROM admin_audit_log WHERE actor_id = ? ORDER BY rowid`,
-      ).bind(who).all<{ action: string }>()
-      expect((results ?? []).map((r) => r.action)).toEqual(['document_add', 'document_edit', 'document_remove'])
+      expect((await invoke(docPost, { method: 'POST', as: who, body: { category: 'minutes', title: 'Nope' } })).status).toBe(403)
+      expect((await invoke(docPut, { method: 'PUT', as: who, params: { id: document.id }, body: { category: 'minutes', title: 'Nope' } })).status).toBe(403)
+      expect((await invoke(docDelete, { method: 'DELETE', as: who, params: { id: document.id } })).status).toBe(403)
     })
   }
 

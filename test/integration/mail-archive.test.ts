@@ -159,6 +159,13 @@ describe('who may read', () => {
     expect((await list('', { as: treasurer, aal: 'aal1' })).status).toBe(403)
   })
 
+  it('lets in the Secretary - Treasurer seat holder under the seat\'s own link name, as the association has it', async () => {
+    const officer = await seedMember()
+    await hold('secretary-treasurer', officer)
+    expect((await list('', { as: officer })).status).toBe(200)
+    expect((await list('', { as: officer, aal: 'aal1' })).status).toBe(403)
+  })
+
   it('turns away the holder of another seat, a holder whose term ended and a holder of a retired seat', async () => {
     const other = await seedMember()
     await hold('secretary', other)

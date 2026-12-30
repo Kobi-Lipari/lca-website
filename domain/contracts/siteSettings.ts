@@ -13,7 +13,7 @@ const anyValue = z.enum([...new Set([...SWITCH_VALUES, ...PER_EVENT_VALUES])] as
 /** One setting as the page draws it. */
 export const siteSettingSchema = z.strictObject({
   name: settingName,
-  group: z.enum(['Email', 'Privacy', 'Events', 'Members', 'News', 'Pauses']),
+  group: z.enum(['Email', 'Privacy', 'Events', 'Members', 'News', 'Pauses', 'Sign-in']),
   label: z.string(),
   help: z.string(),
   kind: z.enum(['switch', 'perEvent']),
@@ -126,6 +126,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   sponsors: publicSponsorsSchema.optional(),
   /** The sponsorship package PDF's https address for the Become a sponsor page; left out while sponsors is off and when none is set. */
   sponsorPackage: z.string().optional(),
+  /** Set while board seats and read-only accounts are asked for an authenticator code; left out while they are not. */
+  seatSecondStep: z.literal(true).optional(),
   /** What the sign-up pages say while new sign-ups are paused (sitePauses); left out while they are open. */
   signupsPaused: z.string().min(1).optional(),
   /** The page notes, each empty when not set. */
