@@ -7,8 +7,8 @@ import { FEES_NEED_PAYOUT_ACCOUNT, SCHOLASTIC_FREE_ONLY } from '../../domain/eve
 import { onRequestPost as createTournament, SCHOLASTIC_WORDS_NEEDED } from '../../functions/api/admin/tournaments'
 import { onRequestPatch as patchTournament } from '../../functions/api/admin/tournaments/[id]'
 import { onRequestGet as directorsGet } from '../../functions/api/admin/tournaments/[id]/directors'
-import { seedClub, seedMember } from './factories'
-import { invoke, resetHarness } from './harness'
+import { seedAdmin, seedClub, seedMember } from './factories'
+import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 
 let director: string
 let member: string
@@ -52,6 +52,26 @@ describe('the Scholastic Director seat', () => {
     expect(await env.DB.prepare('SELECT member_id FROM tournament_directors WHERE tournament_id = ?').bind(id).first()).toEqual({ member_id: director })
     expect((await patch(id, { isVisible: true, description: 'Made-up words.' })).status).toBe(200)
     expect((await invoke(directorsGet, { as: director, params: { id } })).status).toBe(200)
+  })
+
+  it('tells each LCA admin once when the event is first published, and no one for an admin\'s own publish', async () => {
+    const admin = await seedAdmin()
+    const told = () => emailOutbox.filter((m) => m.subject.startsWith('Scholastic event published: '))
+    const admins = await env.DB.prepare("SELECT COUNT(DISTINCT lower(email)) AS n FROM members WHERE role = 'lca_admin'").first<{ n: number }>()
+
+    const id = await createdId()
+    expect(told()).toHaveLength(0)
+    for (const body of [{ isVisible: true }, { description: 'Made-up words.' }, { isVisible: false }, { isVisible: true }]) {
+      expect((await patch(id, body)).status).toBe(200)
+    }
+    await flushWaitUntil()
+    expect(told()).toHaveLength(admins!.n)
+
+    const byAdmin = await createdId()
+    emailOutbox.length = 0
+    expect((await invoke(patchTournament, { method: 'PATCH', as: admin, params: { id: byAdmin }, body: { isVisible: true } })).status).toBe(200)
+    await flushWaitUntil()
+    expect(told()).toHaveLength(0)
   })
 
   it('takes scholastic words from a section name too', async () => {

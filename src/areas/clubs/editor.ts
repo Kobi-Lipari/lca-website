@@ -145,8 +145,8 @@ export function tooLongWords(max: number, length: number): string {
  */
 export function editorProblems(
   values: EditorValues,
-  { admin, hadSlug, hasPoint, hasPoint2 = false, cityChanged = false }: {
-    admin: boolean; hadSlug: boolean; hasPoint: boolean; hasPoint2?: boolean; cityChanged?: boolean
+  { admin, hadSlug, hasPoint, hasPoint2 = false, cityChanged = false, renamed = false }: {
+    admin: boolean; renamed?: boolean; hadSlug: boolean; hasPoint: boolean; hasPoint2?: boolean; cityChanged?: boolean
   },
 ): Array<[EditorField, string]> {
   const problems: Array<[EditorField, string]> = []
@@ -169,6 +169,12 @@ export function editorProblems(
   const email = values.contactEmail.trim()
   if (email.length > EDITOR_LIMITS.contactEmail) problems.push(['contactEmail', tooLongWords(EDITOR_LIMITS.contactEmail, email.length)])
   else if (email !== '' && !EMAIL_FORM.test(email)) problems.push(['contactEmail', 'Enter the whole email address, such as name@example.org.'])
+  // A regional representative's correction keeps the create's limit of 100.
+  if (!admin && renamed) {
+    const name = values.name.trim()
+    if (name === '') problems.push(['name', 'The club needs a name.'])
+    else if (name.length > 100) problems.push(['name', tooLongWords(100, name.length)])
+  }
   if (admin) {
     if (values.name.trim() === '') problems.push(['name', 'The club needs a name.'])
     else length('name')

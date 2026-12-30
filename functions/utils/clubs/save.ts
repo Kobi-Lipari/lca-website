@@ -173,8 +173,10 @@ const NOTICE_IN_THE_HOUR = `SELECT 1 FROM admin_audit_log
  * says whether this save's notice goes, decided in the same statement that
  * writes it, and the statement answers that back.
  */
-function auditRow(db: D1Database, saver: MemberRow, label: string, clubId: string, fields: string[], mayNotify: boolean): D1PreparedStatement {
+function auditRow(db: D1Database, saver: MemberRow, label: string, clubId: string, fields: string[], mayNotify: boolean, nameBefore?: string): D1PreparedStatement {
   const detail = (notice: boolean) => JSON.stringify({ club_id: clubId, fields, notice })
+  // A rename keeps the old name in the row, since the label is the new one.
+  const row = (notice: boolean) => (nameBefore ? JSON.stringify({ ...JSON.parse(detail(notice)), name_before: nameBefore }) : detail(notice))
   return db
     .prepare(
       `INSERT INTO admin_audit_log
@@ -192,8 +194,8 @@ function auditRow(db: D1Database, saver: MemberRow, label: string, clubId: strin
       mayNotify ? 1 : 0,
       saver.id,
       clubId,
-      detail(true),
-      detail(false),
+      row(true),
+      row(false),
       clubId,
     )
 }
@@ -277,7 +279,7 @@ export async function saveListing(db: D1Database, save: ListingSave): Promise<Sa
   if (changed.length > 0) {
     // When the save writes the region, the notice is decided on the region it leaves the club in.
     const region = 'region' in next ? (typeof next.region === 'string' ? next.region : null) : undefined
-    statements.push(auditRow(db, save.saver, label, save.clubId, changed, await noticeMayGo(db, save.clubId, save.saver.id, changed, region)))
+    statements.push(auditRow(db, save.saver, label, save.clubId, changed, await noticeMayGo(db, save.clubId, save.saver.id, changed, region), changed.includes('name') ? String(save.existing.name) : undefined))
   }
 
   let results: D1Result[]

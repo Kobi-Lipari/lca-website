@@ -27,6 +27,7 @@ import {
 } from '../../../utils/events/schedulesRepo'
 import { CREATION_ROLES_ON, creationPerson, draftedInRegion, keptFreeBySeat } from '../../../utils/events/creation'
 import { sendPublishedReviewNotice } from '../../../utils/events/publishedReview'
+import { tellAdminsOfScholasticPublish } from '../../../utils/events/scholasticPublished'
 import { WAITING_FOR_APPROVAL, mayList } from '../../../../domain/events/approval'
 import { SECTIONS_CHANGED_MESSAGE, type TierTournament } from '../../../../domain/events/sections'
 import { SCHEDULE_FORMS_MESSAGE, SCHEDULES_CHANGED_MESSAGE } from '../../../../domain/events/schedules'
@@ -339,6 +340,14 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     'SELECT * FROM tournaments WHERE id = ?',
   ).bind(tournamentId).first<TournamentRow>()
   if (!tournament) return errorResponse('Tournament not found', 404)
+
+  // The LCA admins hear of a scholastic event the Scholastic Director publishes (utils/events/scholasticPublished.ts).
+  if (isVisible && !existing.isVisible) {
+    await tellAdminsOfScholasticPublish(context, authResult.member, {
+      id: tournamentId, name: tournament.name, date: tournament.date, endDate: tournament.end_date ?? null,
+      clubId: tournament.club_id ?? null, sections: await loadSections(db, tournamentId),
+    })
+  }
 
   return jsonResponse({
     tournament: toTournamentResponse(tournament, await loadSections(db, tournamentId), await loadSchedules(db, tournamentId)),

@@ -50,7 +50,7 @@ interface RoleProtectedRouteProps {
    * (mailArchive). The server reads the seat again at each request and decides.
    */
   allowMailArchive?: boolean
-  /** Also lets in the holder of the Secretary-Treasurer seat, whatever their role, for the Money page. The server decides. */
+  /** Also lets in the holders of the President and Secretary-Treasurer seats, whatever their role, for the Money page. The server decides. */
   allowMoneySeat?: boolean
   /**
    * Also lets in the holder of the President seat or the Media manager seat, whatever their role, as the sponsors' routes do

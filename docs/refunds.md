@@ -10,6 +10,10 @@ Status: proposal, waiting for a decision. Nothing here is built.
 - New with this change: the admin page **Card payments to check** (`/admin/payments`) lists unconfirmed checkouts, charges that did not settle an entry, and paid entries that were withdrawn or removed, so those rows no longer depend on the email being read.
 - Chargebacks (disputes) are not seen by the site at all.
 
+## Recorded since this note
+
+The webhook records each refund Stripe reports, and the Money page and its CSV show them. The webhook endpoint in Stripe must send `refund.created`, `refund.updated` and `refund.failed`, besides `charge.refunded` and the dispute events.
+
 ## What has to be decided first
 
 1. **Refund policy.** Until when does a withdrawal get money back (for example, until registration closes, or until round 1 is paired)? Is a part kept to cover Stripe's fee, which Stripe does not return on a refund?

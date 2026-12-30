@@ -1,7 +1,7 @@
 // src/pages/AdminMoneyPage.tsx
 //
 // /admin/money: all payments and donations, read only, for an LCA admin (with the second sign-in step) and the
-// Secretary-Treasurer seat's holder; the server decides (functions/api/admin/money.ts). Totals for the month chosen and by
+// President and Secretary-Treasurer seats' holders; the server decides (functions/api/admin/money.ts). Totals for the month chosen and by
 // kind, held and problem card payments, each payment as a card, every month's total, and a CSV download.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -142,7 +142,7 @@ export function AdminMoneyPage() {
             <h2 id="totals-heading" className="text-lg font-semibold text-ink">Totals, {monthWords(data.month)}</h2>
             <dl className="space-y-1">
               <Line label="Received" cents={data.totals.receivedCents} />
-              <Line label="Marked refunded" cents={data.totals.refundedCents} />
+              <Line label="Refunded" cents={data.totals.refundedCents} />
               <Line label="Net" cents={data.totals.netCents} strong />
             </dl>
             {data.totals.byKind.length > 0 && (
@@ -154,7 +154,7 @@ export function AdminMoneyPage() {
               </>
             )}
             <p className="text-sm text-muted-foreground">
-              The only refunds the site keeps are entries marked refunded. Part refunds, disputes on part of a charge, and refunds of memberships, gifts or extra charges are not recorded here. Check Stripe for those.
+              Refunds made in Stripe are shown from when the site began recording them. Earlier ones show only for entries marked refunded. Disputes show only where they marked an entry refunded. Check Stripe for the rest.
             </p>
           </section>
 

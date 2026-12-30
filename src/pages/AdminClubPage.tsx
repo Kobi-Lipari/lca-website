@@ -36,7 +36,7 @@ type ClubTab = 'details' | 'news' | 'roster' | 'people' | 'tournaments'
 
 export function AdminClubPage() {
   const { id } = useParams<{ id: string }>()
-  const { role, member } = useAuth()
+  const { role, member, managedClubs } = useAuth()
   const isAdmin = role === 'lca_admin'
   const toolsHome = toolsHomeFor(role)
   // Regional representatives reach this page through their board seat, not a
@@ -510,7 +510,7 @@ export function AdminClubPage() {
               places={places}
               own={role === 'club_rep' && !!member?.club_id && member.club_id === club.id}
               isAdmin={isAdmin}
-              showAdminFields={isAdmin || isViewOnlyAdmin(role)}
+              showAdminFields={isAdmin || isViewOnlyAdmin(role)} canRename={!isViewOnlyAdmin(role) && managedClubs.some((c) => c.id === club.id)}
               viewOnly={isViewOnlyAdmin(role)}
               onPublished={() => { void fix.saved() }} onSaved={(saved, savedPlaces) => {
                 setClub(saved)

@@ -228,7 +228,7 @@ function KeptWords({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function EditorRest({
-  values, errors, waiting, showAdminFields, own, address, logo, logoShut, noColour, photos, onChange, onLogo,
+  values, errors, waiting, showAdminFields, canRename = false, own, address, logo, logoShut, noColour, photos, onChange, onLogo,
 }: {
   values: EditorValues
   errors: Partial<Record<FieldName, string>>
@@ -238,6 +238,8 @@ export function EditorRest({
   own: boolean
   /** Draws the club's name, its region and its page address as boxes: for an LCA admin, and for an observer, shut. */
   showAdminFields: boolean
+  /** Draws the club's name as a box for the representative whose region covers it. */
+  canRename?: boolean
   /** The page's address on this site, the part from /clubs/ on. */
   address: string
   /** The club's logo, drawn only from its own stored path on this site, or null. */
@@ -301,10 +303,10 @@ export function EditorRest({
       */}
       <fieldset className={`${PART} relative`} aria-labelledby="editor-part-address">
         <legend className={PART_NAME}><span id="editor-part-address">Name and address</span><EditorHelpMark part="nameAndAddress" /></legend>
-        {showAdminFields ? (
+        {showAdminFields || canRename ? (
           <EditorField
             field="name" label="Club name" value={values.name} error={errors.name} readOnly={waiting} onChange={(v) => onChange('name', v)}
-            help={<EditorHelpMark part="adminFields" tight />}
+            help={showAdminFields ? <EditorHelpMark part="adminFields" tight /> : undefined}
           />
         ) : (
           <dl><KeptWords label="Club name" value={values.name} /></dl>

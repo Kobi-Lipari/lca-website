@@ -38,7 +38,7 @@ export interface ToolsHolder {
   readonly regionalSeat?: boolean
   /** Holds the Scholastic Director seat (holdsScholasticSeat). */
   readonly scholasticSeat?: boolean
-  /** Holds the Secretary-Treasurer seat (holdsMoneySeat): with an LCA admin, who may read the payment records. */
+  /** Holds the President seat or the Secretary-Treasurer seat (holdsMoneySeat): with an LCA admin, who may read the payment records. */
   readonly moneySeat?: boolean
   /** The Media manager seat's holder, as useMediaManager answers it for the navigation bar. */
   readonly mediaManager: boolean
@@ -176,7 +176,7 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
     rows.push({ id: 'board-inbox', name: 'Board inbox', line: 'Messages sent to the board, and the answers.', href: '/board/inbox' })
   }
 
-  // Money: an LCA admin, and the Secretary-Treasurer seat's holder whatever their role.
+  // Money: an LCA admin, and the holders of the President and Secretary-Treasurer seats whatever their role.
   if (role === 'lca_admin' || holder.moneySeat) {
     rows.push({ id: 'money', name: 'Money', line: 'Payments and donations, with totals and a download.', href: MONEY_HREF })
   }

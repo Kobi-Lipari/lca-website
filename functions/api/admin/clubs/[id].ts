@@ -53,7 +53,8 @@ import {
 import { sendClubSaveNotice } from '../../../utils/clubs/emails'
 import { openSuggestionsOf } from '../../../utils/clubs/suggestions'
 import { repRequestsFor } from '../../../utils/clubs/repRequests'
-import { canManageClub } from '../../../utils/admin/permissions'
+import { newClubProblem } from '../clubs'
+import { canManageClub, isRegionalRepFor } from '../../../utils/admin/permissions'
 import { isReservedSlug } from '../../../../domain/clubs/slug'
 import {
   todaysClubSaveRequestSchema,
@@ -297,12 +298,18 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }
 
   // A club's name and region decide how it is listed and filtered site-wide,
-  // so those stay with LCA admins. Sending the unchanged value is fine: the
+  // so those stay with LCA admins, except that the holder of an active
+  // regional seat may correct the name of a club in a region the seat covers,
+  // by the create's own name rules; the page's address stays. Sending the unchanged value is fine: the
   // edit form always sends the whole record.
   const isAdmin = authResult.member.role === 'lca_admin'
+  let mayRename = false
   if (!isAdmin) {
     if (body.name !== undefined && body.name !== existing.name) {
-      return errorResponse('Only LCA admins can rename a club', 403)
+      mayRename = authResult.member.role !== 'guest' && await isRegionalRepFor(context.env.DB, authResult.member.id, clubId)
+      if (!mayRename) return errorResponse('Only LCA admins can rename a club', 403)
+      const problem = newClubProblem(body.name.trim(), String(body.city ?? existing.city).trim())
+      if (body.name.trim() && problem) return errorResponse(problem, 400)
     }
     if (body.region !== undefined && (body.region || null) !== (existing.region || null)) {
       return errorResponse('Only LCA admins can change a club\'s region', 403)
@@ -370,7 +377,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   }
 
   if (keepersOn) {
-    const refused = await saveKeepersListing(context, authResult.member, existing, todays, body)
+    const refused = await saveKeepersListing(context, authResult.member, existing, todays, body, mayRename)
     if (refused) return refused
   } else {
     await context.env.DB.prepare(
@@ -445,6 +452,8 @@ async function saveKeepersListing(
   existing: Record<string, unknown>,
   todays: Record<string, unknown>,
   body: UpdateClubRequest,
+  /** A regional representative correcting the name of a club their seat covers. */
+  mayRename: boolean,
 ): Promise<Response | null> {
   const clubId = context.params.id as string
   // Today's columns the body carries, each as today's save reads it; the
@@ -458,6 +467,8 @@ async function saveKeepersListing(
     if (column === 'color' && fields[key] !== null && todays.color !== fields[key]) continue
     next[column] = todays[column]
   }
+  // The name is carried for the region's representative too, who may correct it.
+  if (mayRename && fields.name !== undefined) next.name = todays.name
   for (const [key, column] of KEEPER_TEXT_FIELDS) {
     if (fields[key] !== undefined) next[column] = storedText(fields[key] as string | null)
   }

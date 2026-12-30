@@ -234,7 +234,7 @@ describe('Your tools, with mailOnePage on', () => {
   it('asks for the President seat\'s holder, and never for someone who sends no mail', async () => {
     localStorage.setItem(TOOLS_HELP_KEY, 'seen')
     drawSection(PRESIDENT)
-    expect(rowNames()).toEqual(['email', 'meeting', 'documents', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox'])
+    expect(rowNames()).toEqual(['email', 'meeting', 'documents', 'mail-archive', 'sponsors', 'site-photos', 'board-inbox', 'money'])
     await within(section()).findByRole('link', { name: '2 requests from clubs waiting' })
     cleanup()
     calls = []

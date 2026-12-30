@@ -13,7 +13,7 @@ export function switchCovers(role: MemberRole, seats: ReadonlyArray<{ slug: stri
 /** What the person's code opens, in words that follow "needs it to", or null when nothing asks them for one. */
 export function secondStepOpens(role: MemberRole, seats: ReadonlyArray<{ slug: string }>, switchOn: boolean): string | null {
   if (!switchOn || role === 'lca_admin') return null
-  if (holdsPresidentSeat(seats)) return 'read every seat’s messages, change board documents and open the mail archive, sponsors and site photos'
+  if (holdsPresidentSeat(seats)) return 'read every seat’s messages, change board documents and open money, the mail archive, sponsors and site photos'
   if (holdsSecretaryTreasurerSeat(seats)) return 'open the general inbox, the member list, money, the mail archive and board documents'
   if (isViewOnlyAdmin(role)) return 'open the read-only Admin pages'
   if (holdsSponsorSeat(seats)) return 'change sponsors and site photos'

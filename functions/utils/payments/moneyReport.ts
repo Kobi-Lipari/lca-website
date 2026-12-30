@@ -6,9 +6,11 @@
 // What counts as received is what a member's own Payments list shows (./memberPayments.ts): a payment recorded as
 // completed, and an entry the organizers marked paid or refunded by hand (cash at the event), at the fee its row holds.
 //
-// Refunds: the site keeps one record of a refund, the "refunded" mark on an entry (set by an admin, or by a refund of
-// the whole charge in Stripe: ./moneyReturned.ts). A part refund, a lost part dispute, and a refund of a membership,
-// a gift or an extra charge are emailed to the organizers and stored nowhere, so they cannot be shown here.
+// Refunds come from two records: the "refunded" mark on an entry (set by an admin, or by a refund of the whole charge
+// in Stripe: ./moneyReturned.ts), at the entry's whole fee; and each refund Stripe has reported (./stripeRefunds.ts),
+// for any payment, in full or in part, matched by payment intent. One card payment can cover several records; its
+// refunds go to the marked entries first, then to the others in the order of their record ids, and each says so.
+// A refund counts in the month of the payment it returns. Disputes are not refunds and are not in those rows.
 //
 // The date is when the checkout last began (checkout_at), or when the row was written; the site keeps no time of the
 // charge itself. Days and months are Louisiana's.
@@ -17,6 +19,7 @@ import type { MoneyKind, MoneyPayment, MoneyStatus, MoneySum, MoneyTotals } from
 import { scanDayOfStored } from '../../../domain/scanner/scanDay'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { MEMBERSHIP_WORDS } from './memberPayments'
+import { money } from './settleTournament'
 
 interface Row {
   id: string
@@ -26,6 +29,7 @@ interface Row {
   status: string
   at: string
   has_card: number
+  intent: string | null
   member_id: string | null
   full_name: string | null
   payer_name: string | null
@@ -40,7 +44,7 @@ const SQL = `
   SELECT p.id, p.type, p.reference_id, p.amount, p.status,
          COALESCE(p.checkout_at, p.created_at) AS at,
          (p.stripe_session_id IS NOT NULL OR p.stripe_payment_intent IS NOT NULL) AS has_card,
-         p.member_id, m.full_name, p.payer_name,
+         p.stripe_payment_intent AS intent, p.member_id, m.full_name, p.payer_name,
          r.id AS registration_id, r.payment_status AS entry_status, r.section AS entry_section, r.withdrawn_at,
          t.name AS event_name
     FROM payments p
@@ -82,6 +86,7 @@ function shape(row: Row): MoneyPayment {
     what,
     who: row.full_name?.trim() || row.payer_name?.trim() || (kind === 'donation' && !row.member_id ? 'Not signed in' : 'Removed member'),
     amountCents: Math.round(row.amount * 100),
+    refundedCents: status === 'refunded' ? Math.round(row.amount * 100) : 0,
     status,
     // A row marked paid by hand can still carry a checkout that was begun and left, so its mark is not a card payment.
     card: row.status === 'completed' && !!row.has_card,
@@ -89,33 +94,98 @@ function shape(row: Row): MoneyPayment {
   }
 }
 
+interface OrderLine {
+  /** The note for a record that does not read as received, or null. */
+  note: string | null
+  intent: string | null
+}
+
 /**
- * What a household order says of its records that do not read as received: the card was charged and the order is held,
- * or it was released and the money is to go back. Without the order tables, nothing.
+ * What a household order says of its records: the card payment that paid for them, and, for those that do not read as
+ * received, that the card was charged and the order is held, or that it was released and the money is to go back.
+ * Without the order tables, nothing.
  */
-async function orderNotes(db: D1Database): Promise<Map<string, string>> {
+async function orderLines(db: D1Database): Promise<Map<string, OrderLine>> {
   try {
     const { results } = await db.prepare(
-      `SELECT l.payment_id AS id, o.status FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
-        WHERE l.payment_id IS NOT NULL AND o.status IN ('review', 'released')`,
-    ).all<{ id: string; status: string }>()
-    return new Map((results ?? []).map((r) => [r.id, r.status === 'review'
-      ? 'The card was charged. The order is held for review.'
-      : 'The order was released. Its card payment is to be refunded in Stripe.']))
+      `SELECT l.payment_id AS id, o.status, o.stripe_payment_intent AS intent
+         FROM registration_order_lines l JOIN registration_orders o ON o.id = l.order_id
+        WHERE l.payment_id IS NOT NULL`,
+    ).all<{ id: string; status: string; intent: string | null }>()
+    return new Map((results ?? []).map((r) => [r.id, {
+      intent: r.intent,
+      note: r.status === 'review'
+        ? 'The card was charged. The order is held for review.'
+        : r.status === 'released' ? 'The order was released. Its card payment is to be refunded in Stripe.' : null,
+    }]))
   } catch (err) {
     if (isMissingTableOrColumn(err)) return new Map()
     throw err
   }
 }
 
+/** Cents refunded by card payment. A refund that failed or was canceled sent nothing back. */
+async function refundsByIntent(db: D1Database): Promise<Map<string, number>> {
+  try {
+    const { results } = await db.prepare(
+      `SELECT payment_intent AS intent, SUM(amount_cents) AS cents FROM stripe_refunds
+        WHERE payment_intent IS NOT NULL AND status NOT IN ('failed', 'canceled')
+        GROUP BY payment_intent`,
+    ).all<{ intent: string; cents: number }>()
+    return new Map((results ?? []).map((r) => [r.intent, r.cents]))
+  } catch (err) {
+    if (isMissingTableOrColumn(err)) return new Map()
+    throw err
+  }
+}
+
+const addNote = (p: MoneyPayment, note: string) => { p.note = p.note ? `${p.note} ${note}` : note }
+
+/**
+ * Puts one card payment's refunds on its records. Only a record the card completed takes an amount, so the totals never
+ * give back money they do not count; where none did (a held or released order), each record says what went back.
+ */
+function applyRefund(records: readonly { payment: MoneyPayment; completed: boolean }[], cents: number) {
+  const paid = records.filter((r) => r.completed).map((r) => r.payment)
+    .sort((a, b) => Number(b.status === 'refunded') - Number(a.status === 'refunded') || a.id.localeCompare(b.id))
+  if (paid.length === 0) {
+    for (const { payment } of records) addNote(payment, `Refunded in Stripe on this card payment: ${money(cents)}.`)
+    return
+  }
+  let left = cents
+  for (const p of paid) {
+    const part = Math.min(left, p.amountCents)
+    left -= part
+    // A marked entry already counts its whole fee.
+    if (p.status !== 'refunded') {
+      p.refundedCents = part
+      if (part === p.amountCents) p.status = 'refunded'
+      else if (part > 0) addNote(p, `Refunded in Stripe: ${money(part)}.`)
+    }
+    if (paid.length > 1 && cents < paid.reduce((sum, r) => sum + r.amountCents, 0)) {
+      addNote(p, `Its card payment covered ${paid.length} records and ${money(cents)} was refunded. Stripe does not say which record that was for.`)
+    }
+  }
+}
+
 /** Every payment record above $0, newest first. */
 export async function listMoneyPayments(db: D1Database): Promise<MoneyPayment[]> {
   const { results } = await db.prepare(SQL).all<Row>()
-  const held = await orderNotes(db)
-  return (results ?? []).map((row) => {
+  const orders = await orderLines(db)
+  const refunds = await refundsByIntent(db)
+  const byIntent = new Map<string, { payment: MoneyPayment; completed: boolean }[]>()
+  const payments = (results ?? []).map((row) => {
     const payment = shape(row)
-    return isReceived(payment.status) ? payment : { ...payment, note: held.get(payment.id) ?? null }
+    const order = orders.get(payment.id)
+    if (!isReceived(payment.status)) payment.note = order?.note ?? null
+    const intent = row.intent ?? order?.intent
+    if (intent && refunds.has(intent)) {
+      byIntent.set(intent, [...(byIntent.get(intent) ?? []), { payment, completed: row.status === 'completed' }])
+    }
+    return payment
   })
+  for (const [intent, records] of byIntent) applyRefund(records, refunds.get(intent)!)
+  return payments
 }
 
 const emptySum = (): MoneySum => ({ count: 0, receivedCents: 0, refundedCents: 0, netCents: 0 })
@@ -123,7 +193,7 @@ const emptySum = (): MoneySum => ({ count: 0, receivedCents: 0, refundedCents: 0
 function add(sum: MoneySum, p: MoneyPayment) {
   sum.count += 1
   sum.receivedCents += p.amountCents
-  if (p.status === 'refunded') sum.refundedCents += p.amountCents
+  sum.refundedCents += p.refundedCents
   sum.netCents = sum.receivedCents - sum.refundedCents
 }
 
