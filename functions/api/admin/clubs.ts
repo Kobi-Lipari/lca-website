@@ -1,6 +1,7 @@
 // functions/api/admin/clubs.ts
-// Creating a club is an LCA decision, so it is admin-only. Editing an
-// existing club (including by its own rep) lives at ./clubs/[id].ts.
+// Creating a club anywhere is admin-only. The holder of a regional seat adds
+// one in the seat's own regions from My region (../workspace/region.ts).
+// Editing an existing club (including by its own rep) lives at ./clubs/[id].ts.
 import type { Env } from '../../types'
 import { isResponse, requireAdmin } from '../../utils/auth'
 import {
@@ -25,12 +26,19 @@ interface CreateClubBody {
   contactEmail?: string | null
 }
 
+/** What is wrong with a new club's name and town, in words, or null; the create a regional representative uses asks the same (POST ../workspace/region.ts). */
+export function newClubProblem(name: string | undefined, city: string | undefined): string | null {
+  if (!name || !city) return 'name and city are required'
+  if (name.length > 100 || city.length > 80) return 'Use at most 100 characters for the name and 80 for the city'
+  return null
+}
+
 /**
  * Every address a club holds: its id, its slug and its old slugs. Before
  * migration 0066 has run there is no slug and no old slug, so the ids alone
  * are read, with one log line, and `slugs` is false.
  */
-async function takenAddresses(db: D1Database): Promise<{ taken: string[]; slugs: boolean }> {
+export async function takenAddresses(db: D1Database): Promise<{ taken: string[]; slugs: boolean }> {
   try {
     const { results } = await db.prepare(
       `SELECT id AS taken FROM clubs
@@ -55,11 +63,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body = await parseJsonBody<CreateClubBody>(context.request)
   const name = body?.name?.trim()
   const city = body?.city?.trim()
-  if (!name || !city) {
-    return errorResponse('name and city are required', 400)
-  }
-  if (name.length > 100 || city.length > 80) {
-    return errorResponse('Use at most 100 characters for the name and 80 for the city', 400)
+  const problem = newClubProblem(name, city)
+  if (problem || !name || !city) {
+    return errorResponse(problem ?? 'name and city are required', 400)
   }
   if (body?.contactEmail && !EMAIL_ADDRESS.test(body.contactEmail)) {
     return errorResponse('Contact email is not a valid address', 400)

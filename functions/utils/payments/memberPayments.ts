@@ -58,7 +58,7 @@ export interface MemberPayment {
   eventId: string | null
 }
 
-const MEMBERSHIP_WORDS: Readonly<Record<string, string>> = {
+export const MEMBERSHIP_WORDS: Readonly<Record<string, string>> = {
   adult: 'Adult membership',
   scholastic: 'Scholastic membership',
   family: 'Family membership',

@@ -26,6 +26,8 @@ import { onRequestPatch as supportPatch, onRequestPost as supportPost } from '..
 import { onRequestGet as announceGet, onRequestPost as announcePost } from '../../functions/api/admin/tournaments/[id]/announce'
 import { onRequestGet as ratingReport } from '../../functions/api/admin/tournaments/[id]/rating-report'
 import { onRequestPatch as rolePatch } from '../../functions/api/admin/members/[id]/role'
+import { onRequestGet as moneyGet } from '../../functions/api/admin/money'
+import { onRequestPost as regionPost } from '../../functions/api/workspace/region'
 
 beforeEach(async () => {
   resetHarness()
@@ -314,5 +316,38 @@ describe('LCA Officer is retired', () => {
     const target = await seedMember()
     const res = await invoke(rolePatch as never, { method: 'PATCH', as: admin, params: { id: target }, body: { role: 'lca_officer' } })
     expect(res.status).toBe(400)
+  })
+})
+
+describe('the Money page and the authenticator switch', () => {
+  const money = (as: string, query = '', aal?: 'aal1') => invoke(moneyGet as never, { as, aal, path: `/api/admin/money?${query}` })
+  const turn = async (value: 'on' | 'off') => invoke(settingsPatch as never, { method: 'PATCH', as: await seedAdmin(), body: { name: 'seatSecondStep', value } })
+
+  it('asks the Secretary - Treasurer for the code only while the switch is on, the download among it', async () => {
+    const officer = await holder('secretary-treasurer')
+    for (const query of ['', 'format=csv']) expect((await money(officer, query, 'aal1')).status).toBe(200)
+    await turn('on')
+    for (const query of ['', 'format=csv']) {
+      const refused = await money(officer, query, 'aal1')
+      expect(refused.status).toBe(403)
+      expect(await refused.response.json()).toMatchObject({ mfaRequired: true })
+      expect((await money(officer, query)).status).toBe(200)
+    }
+    await turn('off')
+    expect((await money(officer, '', 'aal1')).status).toBe(200)
+  })
+})
+
+describe('a regional representative adds a club', () => {
+  const add = (as: string, region: string, name: string) => invoke(regionPost as never, { method: 'POST', as, aal: 'aal1', body: { name, city: `${name} Town`, region, addAnyway: true } })
+
+  it.each(['member', 'lca_observer'])('by the seat, whatever the account (%s), switch on or off', async (role) => {
+    const rep = await seedMember({ role })
+    const seatId = await seedSeat({ slug: `region-${crypto.randomUUID().slice(0, 8)}` }, [rep])
+    await env.DB.prepare(`UPDATE board_members SET category = 'regional_rep' WHERE id = ?`).bind(seatId).run()
+    await env.DB.prepare('INSERT INTO seat_regions (seat_id, region) VALUES (?, ?)').bind(seatId, 'Lafayette / South Central').run()
+    expect((await add(rep, 'Lafayette / South Central', `Sample One ${role}`)).status).toBe(201)
+    await invoke(settingsPatch as never, { method: 'PATCH', as: await seedAdmin(), body: { name: 'seatSecondStep', value: 'on' } })
+    expect((await add(rep, 'Lafayette / South Central', `Sample Two ${role}`)).status).toBe(201)
   })
 })

@@ -113,6 +113,8 @@ export type AdminAction =
   | 'board_bio_self_removed'
   // Member data leaving the site.
   | 'members_export'
+  // The Money page's records downloaded (functions/api/admin/money.ts): the month and the count alone.
+  | 'money_export'
   // Admin's "Add past members" (decision 103): one line per run, whose id
   // comes from the run's id and whose detail holds the run's counts summed by
   // the server (functions/utils/admin/pastMembers.ts). Never an address.
