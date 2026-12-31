@@ -30,7 +30,6 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Louisiana Chess Association","alternateName":"LCA","url":"https://www.louisianachess.org/"}</script>
   </head>
   <body>
     <!-- Shown until the scripts arrive, then replaced by the app: the name, a loading line and plain links. -->
@@ -48,5 +47,11 @@
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- The site's name for search engines, as microdata: no script, and outside #root so it stays. -->
+    <div hidden itemscope itemtype="https://schema.org/WebSite">
+      <meta itemprop="name" content="Louisiana Chess Association" />
+      <meta itemprop="alternateName" content="LCA" />
+      <link itemprop="url" href="https://www.louisianachess.org/" />
+    </div>
   </body>
 </html>
