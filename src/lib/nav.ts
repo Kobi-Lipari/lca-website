@@ -693,7 +693,7 @@ const MORE_ROWS: readonly NavId[] = ['donate', 'becomeSponsor', 'contact', 'webs
  * The rows of each section's second level, before the live check: the
  * section's own page first, then its pages. Scholastic, News and Membership
  * have none, so their tiles go straight to their pages, and so does About's,
- * to Governance (decision 125), so its list is empty too.
+ * to About LCA, so its list is empty too.
  */
 const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   tournaments: [
@@ -716,12 +716,12 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
 
 /**
  * The page a tile with no second level goes to, when it is not the section's
- * own entry: About, a menu with no page of its own, goes straight to
- * Governance (decision 125), whose side tabs reach the rest of the section.
+ * own entry: About, a menu with no page of its own, goes to the About page,
+ * which its tile is named for and whose tabs reach the rest of the section.
  */
-const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'governance' }
+const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'aboutLca' }
 
-/** The entry a section's tile links to: the section itself, but About, which links to Governance. */
+/** The entry a section's tile links to: the section itself, but About, which links to About LCA. */
 export function tileEntry(section: SectionId, features: Features = FEATURES): NavEntry {
   return navEntry(TILE_LINKS[section] ?? section, features)
 }

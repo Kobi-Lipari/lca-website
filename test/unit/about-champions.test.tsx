@@ -65,18 +65,18 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('the tab row', () => {
-  it('holds six tabs with the switch on and five with it off', () => {
-    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
+  it('holds seven tabs with the switch on and six with it off', () => {
+    expect(aboutTabs().map((t) => t.label)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting', 'State champions'])
     expect(tabOf('/about/champions')?.id).toBe('champions')
     flags.aboutChampions = false
-    expect(aboutTabs()).toHaveLength(5)
+    expect(aboutTabs()).toHaveLength(6)
     expect(tabOf('/about/champions')?.id).toBe('about')
     flags.aboutChampions = true
   })
   it('marks the Champions tab with aria-current and says Last updated', async () => {
     await page()
     const row = screen.getByRole('navigation', { name: 'About' })
-    expect(row.querySelectorAll('a')).toHaveLength(6)
+    expect(row.querySelectorAll('a')).toHaveLength(7)
     expect(row.querySelector('[aria-current="page"]')!.textContent).toBe('State champions')
     expect(document.querySelector('[data-slot="last-updated"]')!.textContent).toBe('Last updated Mon, Sep 7, 2026')
   })

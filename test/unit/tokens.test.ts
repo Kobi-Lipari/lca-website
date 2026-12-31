@@ -490,6 +490,8 @@ describe('a printed page takes the light look (step 24)', () => {
         ':root[data-look="new"].dark input[type="radio"]:not(:checked):not(:disabled)',
         ':root[data-look="new"].dark input[type="checkbox"]:not(:checked):not(:disabled):not(:indeterminate)',
       ],
+      // A membership card's unpicked circle is an empty outline.
+      [':root[data-look="new"].dark input[type="radio"][data-tier-radio]:not(:checked):not(:disabled)'],
     ])
     // No other rule of the new look names .dark or the live look, and only a screen-only rule sets a dark colour scheme.
     for (const rule of rules.filter((r) => r.within !== SCREEN_ONLY)) {

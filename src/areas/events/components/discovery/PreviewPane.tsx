@@ -21,7 +21,7 @@ import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { eventIcs } from '@/lib/eventCalendar'
 import { venueAndCity } from '@domain/events/publicName'
 import { OrganizerSiteButton } from '../OrganizerSiteButton'
-import { eventKey, eventPath, fillPercent, placeOf, priceWords, ratingWords, registeredWords, typeWords } from './eventsView'
+import { eventKey, eventPath, fillPercent, placeOf, formatWords, priceWords, ratingWords, registeredWords } from './eventsView'
 import { EventStatus } from './EventStatus'
 
 interface PreviewPaneProps {
@@ -130,7 +130,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
           <Fact term="When">{dates}</Fact>
           <Fact term="Where">{venueAndCity(row.venue, placeOf(row)) || 'Not listed yet'}</Fact>
           <Fact term="Organizer">{row.organizer ?? 'Not listed yet'}</Fact>
-          <Fact term="Type">{typeWords(row)}{row.rating_system ? ` · ${ratingWords(row.rating_system)}` : ''}</Fact>
+          <Fact term="Type">{formatWords(row, ratingWords)}</Fact>
           {row.eligibility && <Fact term="Open to">{row.eligibility}</Fact>}
           {price && <Fact term="Entry">{price}</Fact>}
           {registered && (

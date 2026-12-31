@@ -108,9 +108,9 @@ export interface HonourPortrait {
   photoUrl: string | null
 }
 
-/** A champion's name as the honour roll prints it: "Nicholas Matta, FM" when the row's note says FIDE Master. */
+/** A champion's name as the honour roll prints it, the title first as State champions writes it: "FM Nicholas Matta" when the row's note says FIDE Master. */
 export function honourName(row: Pick<ApiChampion, 'champion' | 'notes'>): string {
-  return row.notes?.trim() === 'FIDE Master' ? `${row.champion}, FM` : row.champion
+  return row.notes?.trim() === 'FIDE Master' ? `FM ${row.champion}` : row.champion
 }
 
 /** The state champions on record, newest first. */

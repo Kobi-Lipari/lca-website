@@ -88,7 +88,7 @@ describe('HomeTopV2', () => {
     expect(within(panel).getByText('Also that weekend')).toBeTruthy()
     const rows = within(within(panel).getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
     expect(rows).toEqual(['Fixture Blitz NightSun, Jan 17', 'Fixture ScholasticSun, Jan 17'])
-    expect(within(panel).getByRole('link', { name: /See the event/ }).getAttribute('href')).toBe('https://example.org/x')
+    expect(within(panel).getByRole('link', { name: /See the event/ }).getAttribute('href')).toBe('/tournaments/p/open')
     expect(within(panel).getByRole('link', { name: 'All 4 events →' }).getAttribute('href')).toBe(navEntry('tournaments').href)
   })
 

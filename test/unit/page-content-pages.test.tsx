@@ -130,7 +130,7 @@ describe('Contact', () => {
     expect(screen.queryByTestId('response-time')).toBeNull()
     expect(screen.queryByText('Mailing address')).toBeNull()
     const board = screen.getByRole('link', { name: 'Contact a board member or regional representative' })
-    expect(board.getAttribute('href')).toBe('/governance/board')
+    expect(board.getAttribute('href')).toBe('/about/board')
   })
 
   it('shows the response time under "Send a message" and the mailing address, line by line, once the owner fills them', async () => {

@@ -34,7 +34,7 @@ export function SharePreview({
   const stored = ownLogo(logo)
   const cover = photo ? photoSrc(photo.url) : null
   const initials = clubInitials(name)
-  const description = clubPageDescription(about, statement)
+  const description = clubPageDescription(about, statement, city)
   return (
     <section aria-labelledby="preview-share-title" className="space-y-2">
       <h3 id="preview-share-title" className="text-sm font-semibold text-ink">{own ? 'When someone shares your page' : 'When someone shares the club\'s page'}</h3>

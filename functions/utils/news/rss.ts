@@ -1,10 +1,11 @@
 // functions/utils/news/rss.ts
 //
-// The RSS 2.0 file for /news/rss.xml: the site's own stories and the Facebook
-// posts that were given a page of their own, newest first. A hidden post and a
-// mirrored post with no page are never in it. Built as text here so a test can
+// The RSS 2.0 file for /news/rss.xml: the posts News lists, newest first. A
+// story or a promoted post links to its page here; a mirrored Facebook post
+// with none links to Facebook, as its row on News does. A hidden post is never
+// in it. Built as text here so a test can
 // read it without a server.
-import { pagePostWhere } from './readers'
+import { listablePostWhere, pagePostWhere } from './readers'
 import { WEEKDAYS, MONTHS } from '../../../domain/format/date'
 
 export interface FeedItem {
@@ -13,6 +14,8 @@ export interface FeedItem {
   summary: string
   published_at: string | null
   created_at: string
+  /** Where the post is, when it has no page here: its Facebook address. */
+  facebook_url?: string | null
 }
 
 /** Characters XML cannot carry as text, written as entities; control characters dropped. */
@@ -39,7 +42,7 @@ export function rfc822(day: string): string {
 export function buildRss(origin: string, items: readonly FeedItem[]): string {
   const newest = items.map((i) => (i.published_at ?? i.created_at).slice(0, 10)).sort().reverse()[0]
   const body = items.map((i) => {
-    const link = `${origin}/news/${encodeURIComponent(i.slug)}`
+    const link = i.facebook_url ?? `${origin}/news/${encodeURIComponent(i.slug)}`
     const day = (i.published_at ?? i.created_at).slice(0, 10)
     return [
       '    <item>',
@@ -68,11 +71,13 @@ export function buildRss(origin: string, items: readonly FeedItem[]): string {
   ].filter((line): line is string => line !== null).join('\n')
 }
 
-/** The newest posts that have a page, as the feed carries them. */
+/** The newest posts News lists, as the feed carries them. */
 export async function readFeedItems(db: D1Database, limit = 30): Promise<FeedItem[]> {
   const { results } = await db.prepare(
-    `SELECT slug, title, summary, published_at, created_at FROM lca_posts
-      WHERE ${pagePostWhere()}
+    `SELECT slug, title, summary, published_at, created_at,
+            CASE WHEN ${pagePostWhere()} THEN NULL ELSE facebook_url END AS facebook_url
+       FROM lca_posts
+      WHERE ${listablePostWhere()} AND ((${pagePostWhere()}) OR facebook_url LIKE 'https://%')
       ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT ?`,
   ).bind(limit).all<FeedItem>()
   return results ?? []

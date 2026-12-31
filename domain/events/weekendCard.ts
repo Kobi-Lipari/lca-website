@@ -61,11 +61,11 @@ export function weekendWindow(now: Date): WeekendWindow {
   return { fri, sat: addDays(fri, 1), sun: addDays(fri, 2) }
 }
 
-/** "Dec 12 and 13", or "Jul 31 and Aug 1" when the two days are in different months. */
+/** "Dec 11 to 13", the Friday to Sunday the card reads, or "Jul 31 to Aug 2" when it runs into the next month. */
 export function weekendDaysWords(win: WeekendWindow): string {
-  const [, sm, sd] = win.sat.split('-').map(Number)
+  const [, fm, fd] = win.fri.split('-').map(Number)
   const [, um, ud] = win.sun.split('-').map(Number)
-  return sm === um ? `${SHORT_MONTHS[sm - 1]} ${sd} and ${ud}` : `${SHORT_MONTHS[sm - 1]} ${sd} and ${SHORT_MONTHS[um - 1]} ${ud}`
+  return fm === um ? `${SHORT_MONTHS[fm - 1]} ${fd} to ${ud}` : `${SHORT_MONTHS[fm - 1]} ${fd} to ${SHORT_MONTHS[um - 1]} ${ud}`
 }
 
 /** An event's first and last day: the date part of its start, and of its end when that is not before the start. */

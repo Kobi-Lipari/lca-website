@@ -85,7 +85,7 @@ test.describe('what each situation says', () => {
 
   test('a weekend with no tournament says so, lists the clubs that meet and the next tournament', async ({ page }) => {
     await open(page, 'free', 1440, 'light')
-    await expect(page.getByRole('heading', { level: 3, name: 'No tournaments on Dec 12 and 13, but clubs meet' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 3, name: 'No tournaments on Dec 11 to 13, but clubs meet' })).toBeVisible()
     await expect(page.getByText('Tonight, 7:00 PM')).toBeVisible()
     await expect(page.getByText('Sat, 10:00 AM').first()).toBeVisible()
     await expect(page.getByText('Next tournament: Sat, Jan 16, 2027 in New Orleans')).toBeVisible()

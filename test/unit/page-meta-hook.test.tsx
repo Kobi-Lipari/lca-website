@@ -33,7 +33,7 @@ describe('usePageMeta', () => {
     const seen = new Set<string>()
     for (const key of Object.keys(PAGES) as PageKey[]) {
       const { unmount } = render(<Page page={key} />)
-      expect(document.title, key).toBe(`${PAGES[key].name} | Louisiana Chess Association`)
+      expect(document.title, key).toBe(key === 'home' ? 'Louisiana Chess Association' : `${PAGES[key].name} | Louisiana Chess Association`)
       expect(description(), key).toBe(PAGES[key].description)
       seen.add(description() ?? '')
       unmount()

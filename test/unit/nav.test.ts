@@ -373,10 +373,10 @@ describe('sections, the header and the sheet', () => {
     }
     // Scholastic, News and Membership have no rows: their tiles go straight to their pages.
     for (const section of ['scholastic', 'news', 'membership']) expect(rows(ALL_ON, section), section).toEqual([])
-    // The tiles with no level link to their own page, About's to Governance (decision 125), with newAbout off and on.
+    // The tiles with no level link to their own page, About's to About LCA, with newAbout off and on.
     for (const features of [ALL_OFF, withOn('newAbout'), ALL_ON]) {
-      expect(tileEntry('about', features).href).toBe(navEntry('governance', features).href)
-      expect(tileEntry('about', features).label).toBe('Governance')
+      expect(tileEntry('about', features).href).toBe('/about')
+      expect(tileEntry('about', features).label).toBe('About LCA')
       for (const section of ['tournaments', 'clubs', 'scholastic', 'news', 'membership'] as const) expect(tileEntry(section, features).id).toBe(section)
     }
     // "All of" is built from the entry of the level's own page, its section's title, not stored as a second label.

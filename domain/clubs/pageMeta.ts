@@ -86,7 +86,8 @@ function cutAtWord(text: string, room: number): string {
 
 /**
  * The page's description: About's opening, then the meeting statement, as
- * plain text of at most PAGE_DESCRIPTION_MAX characters. About gets a full
+ * plain text of at most PAGE_DESCRIPTION_MAX characters. With no About, a
+ * statement follows the club's town, when it is given. About gets a full
  * stop when it ends without one, so the two read as two sentences.
  *
  * When the two do not fit together, the statement is kept whole and About is
@@ -100,9 +101,11 @@ function cutAtWord(text: string, room: number): string {
  * word alone is longer than the limit gives no description, rather than half
  * a word.
  */
-export function clubPageDescription(about: string | null | undefined, statement: string | null | undefined): string {
-  const opening = plainText(about)
+export function clubPageDescription(about: string | null | undefined, statement: string | null | undefined, city?: string | null): string {
   const meets = plainText(statement)
+  const town = plainText(city)
+  // With no About, the meeting line alone would not say where the club is.
+  const opening = plainText(about) || (meets && town ? `Chess club in ${town}, ${townState(town).name}` : '')
   const first = opening && meets && !/[.!?…]$/.test(opening) ? `${opening}.` : opening
   const whole = [first, meets].filter(Boolean).join(' ')
   if (whole.length <= PAGE_DESCRIPTION_MAX) return whole

@@ -14,7 +14,8 @@ import { GovLayout } from '@/areas/governance/components/GovLayout'
 // On since the governance tidy-up's switch-on; held off here, so the page is as it was. test/unit/governance-tidy.test.tsx holds it with it on.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, governanceTidy: false } }
+  // newAbout is held off too: with it on, /meeting draws the About page's tabs (test/unit/about-strip.test.tsx) and not this row.
+  return { ...real, FEATURES: { ...real.FEATURES, governanceTidy: false, newAbout: false } }
 })
 
 const scrolled: Array<{ text: string; options: unknown }> = []
@@ -24,7 +25,7 @@ function Page() {
   const navigate = useNavigate()
   return (
     <GovLayout title="Annual meeting" subtitle="Open to all">
-      <button type="button" onClick={() => navigate('/about/champions')}>Go to champions</button>
+      <button type="button" onClick={() => navigate('/champions')}>Go to champions</button>
     </GovLayout>
   )
 }

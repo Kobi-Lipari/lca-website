@@ -310,7 +310,7 @@ export function ContactPage() {
                 <div>
                   <p className="font-medium text-foreground">Board and regions</p>
                   <p className="text-muted-foreground">
-                    <Link to="/governance/board" className="inline-flex min-h-11 items-center text-ink underline underline-offset-2 hover:no-underline">Contact a board member or regional representative</Link>
+                    <Link to={FEATURES.newAbout ? '/about/board' : '/governance/board'} className="inline-flex min-h-11 items-center text-ink underline underline-offset-2 hover:no-underline">Contact a board member or regional representative</Link>
                   </p>
                 </div>
               </div>

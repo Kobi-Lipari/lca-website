@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { GlossaryLink } from '@/areas/glossary'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
+import type { Article } from '@/areas/governance/articleHeadings'
 import { FEATURES } from '@/lib/features'
 import { ChangeLog } from '@/areas/governance/components/ChangeLog'
 import { useAmendments } from '@/areas/governance/useLastUpdated'
@@ -53,7 +54,10 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
   const [rulesCount, setRulesCount] = useState<number | undefined>(undefined)
   const onCounts = useCallback((counts: Partial<Record<string, number>>) => setRulesCount(counts.rules), [])
   const hasLog = !(Array.isArray(amendments) && amendments.length === 0)
-  const shownItems = items().filter((item) => (item.id !== 'change-log' || hasLog) && (item.id !== 'rules' || isAdmin || rulesCount !== 0))
+  const [articles, setArticles] = useState<Article[]>([])
+  const shownItems = items()
+    .filter((item) => (item.id !== 'change-log' || hasLog) && (item.id !== 'rules' || isAdmin || rulesCount !== 0))
+    .flatMap((item) => (item.id === 'bylaws' ? [item, ...articles.map((a) => ({ ...a, sub: true }))] : [item]))
   const [pdf, setPdf] = useState<{ href: string; label: string } | null>(null)
   useEffect(() => {
     let live = true
@@ -73,7 +77,7 @@ export function BylawsReader({ isAdmin }: { isAdmin: boolean }) {
         <div className="min-h-[48rem] space-y-8">
           {FEATURES.governanceTidy ? (
             <>
-              <CurrentBylaws />
+              <CurrentBylaws onArticles={setArticles} />
               <GovernanceSections sections={TIDY_SECTIONS} isAdmin={isAdmin} layout="preview" idOf={(category) => category} between={ornaments ? <ThickThinRule /> : null} hideEmpty onCounts={onCounts} />
               {isAdmin && (
                 <section aria-labelledby="manage-bylaws" className="space-y-3 rounded-xl border border-dashed p-4">

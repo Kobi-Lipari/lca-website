@@ -62,7 +62,7 @@ export const PAGES = {
   champions: {
     name: 'State champions',
     path: '/champions',
-    description: "Louisiana's state champions since 1915 and the scholastic section champions since 2009, with the championships coming up. Browse by year.",
+    description: "Louisiana's state champions since 1915 and the scholastic section champions since 2009, listed with the titles they won. Browse by year.",
   },
   membership: {
     name: 'Membership',

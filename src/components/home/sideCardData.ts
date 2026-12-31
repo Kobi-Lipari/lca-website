@@ -26,7 +26,7 @@ export interface SideClub {
 }
 
 export interface WeekendData {
-  /** "Dec 12 and 13". */
+  /** "Dec 11 to 13". */
   daysWords: string
   main: UnifiedTournament | null
   others: UnifiedTournament[]

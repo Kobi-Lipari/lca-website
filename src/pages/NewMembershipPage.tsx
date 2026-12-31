@@ -67,7 +67,7 @@ export function NewMembershipPage() {
             <a href="#tiers">See memberships</a>
           </Button>
           <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
-            <a href={user ? '#join-or-renew' : '/login'}>Renew</a>
+            {user ? <a href="#join-or-renew">Renew</a> : <Link to={FEATURES.joinPath ? '/renew' : '/login'}>Renew</Link>}
           </Button>
           <Button asChild variant="outline" className={cn(ACTION_SIZE, ghost)}>
             <a href="#am-i-a-member">Am I a member?</a>

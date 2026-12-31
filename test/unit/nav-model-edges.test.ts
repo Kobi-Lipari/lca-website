@@ -354,17 +354,16 @@ describe('the word Workspace once myLcaRail is on', () => {
 })
 
 describe('the sheet\'s About tile', () => {
-  it('has no level, and goes where the More menu\'s Governance row goes, with newAbout and newNews each off and on', () => {
+  it('has no level, and goes to the About page, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // Governance is the one About page of the More menu the tile reaches; the tabs of its pages reach the rest (decisions 123 and 125).
+      // The tile is named for the About page and opens it; its tabs reach the rest.
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows, pathname).toEqual([])
         expect(about.current, pathname).toBe(pathname !== '/')
-        expect(tileEntry('about', features).href, pathname).toBe(navEntry('governance', features).href)
+        expect(tileEntry('about', features).href, pathname).toBe('/about')
       }
       const menu = aboutMenu().rows.map((id) => navEntry(id, features).href)
-      expect(menu).toContain(tileEntry('about', features).href)
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {
         if ((ABOUT_ROWS as readonly NavId[]).includes(id) && id !== 'contact') expect(menu, id).toContain(navEntry(id, features).href)
       }

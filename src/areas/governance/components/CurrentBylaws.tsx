@@ -4,10 +4,11 @@
 // the amendments as history. Which document is current, and its year, come from the documents themselves
 // (governanceYears.ts); with no year in the data the heading says only "Current bylaws". The download is the
 // document's own PDF and shows only when it has one.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, ExternalLink } from 'lucide-react'
 import { LoadNotice } from '@/components/LoadNotice'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
+import { withArticleHeadings, type Article } from '@/areas/governance/articleHeadings'
 import { splitBylaws, yearOf } from '@/areas/governance/governanceYears'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { safeHtml } from '@/lib/safeHtml'
@@ -17,7 +18,10 @@ function pdfOf(doc: ApiGovernanceDocument): string | null {
   return doc.file_url && /^https:\/\/\S+$/i.test(doc.file_url) ? doc.file_url : null
 }
 
-export function CurrentBylaws() {
+export function CurrentBylaws({ onArticles }: {
+  /** Told the articles of the current bylaws once they are drawn, for the contents. */
+  onArticles?: (articles: Article[]) => void
+}) {
   const hook = useHeritageHook()
   const [state, setState] = useState<{ current: ApiGovernanceDocument | null; history: ApiGovernanceDocument[] } | null>(null)
   const [failed, setFailed] = useState(false)
@@ -30,6 +34,10 @@ export function CurrentBylaws() {
     )
     return () => { live = false }
   }, [attempt])
+
+  const content = state?.current?.content
+  const text = useMemo(() => (content ? withArticleHeadings(safeHtml(content)) : null), [content])
+  useEffect(() => { if (text) onArticles?.(text.articles) }, [text, onArticles])
 
   if (failed) return <LoadNotice alert words="The bylaws could not be loaded. Check your connection and try again." onRetry={() => { setFailed(false); setAttempt((n) => n + 1) }} />
 
@@ -62,7 +70,7 @@ export function CurrentBylaws() {
             </a>
           )}
           {current.content && <p className="mt-4 text-sm text-muted-foreground" data-slot="bylaws-initials">Where the bylaws name the national federation by its older initials, they mean US Chess.</p>}
-          {current.content && <div className="prose prose-sm mt-3 max-w-none" dangerouslySetInnerHTML={{ __html: safeHtml(current.content) }} />}
+          {current.content && <div className="prose prose-sm mt-3 max-w-none" dangerouslySetInnerHTML={{ __html: text?.html ?? '' }} />}
         </section>
       )}
 

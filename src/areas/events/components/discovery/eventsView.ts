@@ -4,6 +4,7 @@
 // its month, and the one adapter that lets the Map and the Calendar's list,
 // which were drawn for the clearinghouse feed's rows, draw the new rows.
 // Plain functions, tested without a browser.
+import { ratingWords as ratedWords } from '../../ratingWords'
 import { RUN_BY_LCA } from '@/lib/eventRowWords'
 import { isLcaOrganizer } from '@domain/events/lcaListing'
 import type { EventRow } from '@domain/contracts'
@@ -74,6 +75,13 @@ export function placeOf(row: Pick<EventRow, 'city' | 'state'>): string {
 
 /** The type in words, "Classical". */
 export const typeWords = (row: Pick<EventRow, 'type'>): string => TYPE_LABELS[row.type]
+
+/** The type and the rating system, "Classical · Dual rated"; the type once where the rating system only repeats it. */
+export function formatWords(row: Pick<EventRow, 'type' | 'rating_system'>, write: (system: string) => string = ratedWords): string {
+  const type = typeWords(row)
+  const system = row.rating_system?.trim()
+  return system && system.toLowerCase() !== type.toLowerCase() ? `${type} · ${write(system)}` : type
+}
 
 /** Where an event's own page is: an LCA event's at /tournaments/:id, a partner's at /tournaments/p/:slug. */
 export function eventPath(row: Pick<EventRow, 'source' | 'id' | 'slug'>): string {

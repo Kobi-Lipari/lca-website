@@ -114,10 +114,13 @@ test('the HTML the server sends holds each page\'s own title, description and ad
     const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] ?? ''
     expect(new URL(canonical).pathname, key).toBe(info.path)
   }
-  // The home page and an address the site does not have are answered as before.
-  for (const path of ['/', '/no-such-page']) {
-    const html = await (await request.get(path)).text()
+  // The home page has the association's name alone and its own address; an address the site does not have answers 404.
+  for (const [path, status] of [['/', 200], ['/no-such-page', 404]] as const) {
+    const response = await request.get(path)
+    expect(response.status(), path).toBe(status)
+    const html = await response.text()
     expect(html, path).toContain('<title>Louisiana Chess Association</title>')
-    expect(html, path).not.toContain('rel="canonical"')
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1]
+    expect(canonical && new URL(canonical).pathname, path).toBe(path === '/' ? '/' : undefined)
   }
 })

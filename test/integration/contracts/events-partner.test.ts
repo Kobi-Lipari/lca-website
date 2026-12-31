@@ -36,6 +36,13 @@ describe('GET /api/events/partner/[slug] contract', () => {
     expect(body.also_near.map((e) => e.id)).toEqual(['gulfport-blitz-2099-12-20'])
   })
 
+  it('lists the events nearest this one\'s own date first, not nearest today', async () => {
+    await seed('gulfport-open-2099-12-05')
+    for (const day of ['2099-03-01', '2099-03-08', '2099-03-15', '2099-03-22', '2099-11-28', '2099-12-12']) await seed(`other-${day}`, { name: `Other ${day}`, start_date: day })
+    const body = await expectContract(await ask('gulfport-open-2099-12-05'), contract.response)
+    expect(body.also_near.map((e) => e.id)).toEqual(['other-2099-11-28', 'other-2099-12-12', 'other-2099-03-22', 'other-2099-03-15'])
+  })
+
   it('answers 404 for an unknown slug and for a listing that is an LCA event itself', async () => {
     await seed('our-own-2099-12-05', { is_lca: 1 })
     expect((await ask('nothing-here')).status).toBe(404)

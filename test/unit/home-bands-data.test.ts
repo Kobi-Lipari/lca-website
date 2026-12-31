@@ -57,7 +57,7 @@ describe('the map', () => {
 describe('honor roll portraits', () => {
   const rows = [champ(2026, 'Dr. Robert Forney'), champ(2025, 'Nicholas Matta', { notes: 'FIDE Master' }), champ(2024, 'Nicholas Matta'), champ(1967, 'Jude Acers'), champ(1923, 'Carlos Torre Repetto'), champ(2025, 'Kid', { kind: 'scholastic', id: 'k' })]
   it('is the newest two state champions, then 1967 and 1923', () => {
-    expect(honourPortraits(rows).map((p) => [p.year, p.name])).toEqual([[2026, 'Dr. Robert Forney'], [2025, 'Nicholas Matta, FM'], [1967, 'Jude Acers'], [1923, 'Carlos Torre Repetto']])
+    expect(honourPortraits(rows).map((p) => [p.year, p.name])).toEqual([[2026, 'Dr. Robert Forney'], [2025, 'FM Nicholas Matta'], [1967, 'Jude Acers'], [1923, 'Carlos Torre Repetto']])
   })
   it('leaves a missing pick out and never invents one', () => {
     expect(honourPortraits(rows.filter((r) => r.year !== 1923))).toHaveLength(3)
@@ -67,7 +67,7 @@ describe('honor roll portraits', () => {
     expect(honourPortraits([champ(1967, 'Jude Acers'), champ(1923, 'Carlos Torre Repetto')]).map((p) => p.year)).toEqual([1967, 1923])
   })
   it('adds FM only for a FIDE Master note', () => {
-    expect(honourName({ champion: 'A', notes: 'FIDE Master' })).toBe('A, FM')
+    expect(honourName({ champion: 'A', notes: 'FIDE Master' })).toBe('FM A')
     expect(honourName({ champion: 'A', notes: null })).toBe('A')
   })
 })

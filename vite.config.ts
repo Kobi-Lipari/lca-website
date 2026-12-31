@@ -4,13 +4,14 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { PREPAINT_SCRIPT } from './src/lib/colorScheme.ts'
+import { MOVED_ADDRESSES_FILE, movedAddresses } from './domain/site/movedAddresses.ts'
 import { HERO_PICTURES, HERO_PRELOAD_FILE, type HeroKind, type HeroPreloadManifest } from './domain/events/heroPicture.ts'
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS (FLAG_OVERRIDE_MODE in src/lib/features.ts). */
 const FLAG_OVERRIDE_MODE = 'a11y'
 
 /** The switches the build itself reads: newLook for the color scheme script, and newNav with it for the viewport tag. */
-export type BuildSwitch = 'newLook' | 'newNav'
+export type BuildSwitch = 'newLook' | 'newNav' | 'newAbout' | 'newMembership' | 'championsPage'
 
 /**
  * Whether a switch is on in this build. src/lib/features.ts cannot be
@@ -183,6 +184,26 @@ export function heroPreloadPlugin(featuresFile = path.resolve(__dirname, 'src/li
   }
 }
 
+/**
+ * Writes MOVED_ADDRESSES_FILE beside the build's pages: the old addresses the server redirects, by this build's switches.
+ * The accessibility test build writes none, since it holds switches off by rules of its own; there the app's redirects are all there is.
+ */
+export function movedAddressesPlugin(featuresFile = path.resolve(__dirname, 'src/lib/features.ts')): Plugin {
+  let moved: Record<string, string> | null = null
+  return {
+    name: 'lca-moved-addresses',
+    configResolved(config) {
+      if (config.mode === FLAG_OVERRIDE_MODE) return
+      const source = readFileSync(featuresFile, 'utf8')
+      const on = (name: BuildSwitch) => switchInBuild(name, source, config.mode, config.env.VITE_FLAGS)
+      moved = movedAddresses({ newAbout: on('newAbout'), newMembership: on('newMembership'), championsPage: on('championsPage'), chrome: on('newNav') && on('newLook') })
+    },
+    generateBundle() {
+      if (moved) this.emitFile({ type: 'asset', fileName: MOVED_ADDRESSES_FILE, source: JSON.stringify(moved) })
+    },
+  }
+}
+
 /** A style sheet with the older .woff source of each font face taken off; the .woff2 before it stays. */
 export function withoutWoff(sheet: string): string {
   return sheet.replace(/,\s*url\(["']?[^"')]+\.woff["']?\)\s*format\(["']woff["']\)/g, '')
@@ -291,6 +312,7 @@ export default defineConfig({
     prepaintPlugin(),
     heroPreloadPlugin(),
     routePreloadPlugin(),
+    movedAddressesPlugin(),
     woff2OnlyPlugin(),
   ],
   build: {

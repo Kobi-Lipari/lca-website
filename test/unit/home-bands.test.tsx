@@ -78,7 +78,7 @@ describe('Champions band', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'State champions' })).toBeTruthy()
     expect(screen.getByText('From 1915 to today')).toBeTruthy()
     const figures = screen.getAllByRole('figure')
-    expect(figures.map((f) => f.textContent)).toEqual(['2026Dr. Robert Forney', '2025Nicholas Matta, FM', '1967Jude Acers', '1923Carlos Torre Repetto'])
+    expect(figures.map((f) => f.textContent)).toEqual(['2026Dr. Robert Forney', '2025FM Nicholas Matta', '1967Jude Acers', '1923Carlos Torre Repetto'])
     const nav = screen.getByRole('navigation', { name: 'State champions by decade' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['2020s', '1960s', '1950s', 'Earlier'])

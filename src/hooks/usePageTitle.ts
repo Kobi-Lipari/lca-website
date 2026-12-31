@@ -48,7 +48,10 @@ export function usePageTitle(title: string, description?: string) {
   }, [title, description])
 }
 
-/** A public page's tab title and meta description, from its entry in src/lib/pageNames.ts. */
+/**
+ * A public page's tab title and meta description, from its entry in src/lib/pageNames.ts. The home page's title is the
+ * association's name alone, the one the server sends it with.
+ */
 export function usePageMeta(key: PageKey, name?: string) {
-  usePageTitle(name ?? PAGES[key].name, PAGES[key].description)
+  usePageTitle(name ?? (key === 'home' ? '' : PAGES[key].name), PAGES[key].description)
 }

@@ -22,7 +22,7 @@ export function SearchPreview({
   /** The page's part after /clubs/: its slug, else its id. */
   address: string
 }) {
-  const description = clubPageDescription(about, statement)
+  const description = clubPageDescription(about, statement, city)
   return (
     <section aria-labelledby="preview-search-title" className="space-y-2">
       <h3 id="preview-search-title" className="text-sm font-semibold text-ink">{own ? 'How your page shows up in a search' : 'How the club\'s page shows up in a search'}</h3>

@@ -44,9 +44,10 @@ export function HouseholdOptimizer() {
   const askSenior = who !== 'children_only'
 
   return (
-    <details className="mt-6 rounded-xl border bg-card p-5">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-ink">
+    <details className="group mt-6 rounded-xl border bg-card p-5">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-base font-semibold text-ink">
         Not sure? Answer two questions
+        <span aria-hidden="true" data-open-mark="" className="text-muted-foreground group-open:rotate-45">+</span>
       </summary>
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <fieldset className="min-w-0">
