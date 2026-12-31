@@ -91,9 +91,9 @@ export function RegisterPage() {
     if (email === '') found.push({ field: 'email', words: 'Enter your email address.' })
     else if (!isEmailAddress(email)) found.push({ field: 'email', words: 'Enter an email address like name@example.com.' })
     if (password === '') found.push({ field: 'password', words: 'Enter a password.' })
-    else if (password.length < 6) found.push({ field: 'password', words: 'Use at least 6 characters.' })
+    else if (password.length < 8) found.push({ field: 'password', words: 'Use at least 8 characters.' })
     if (confirmPassword === '') found.push({ field: 'confirmPassword', words: 'Enter the password again.' })
-    else if (confirmPassword.length < 6) found.push({ field: 'confirmPassword', words: 'Use at least 6 characters.' })
+    else if (confirmPassword.length < 8) found.push({ field: 'confirmPassword', words: 'Use at least 8 characters.' })
     else if (password !== confirmPassword) found.push({ field: 'confirmPassword', words: 'Passwords do not match.' })
     if (uscfIdTyped && !uscfPlayer) {
       found.push({ field: 'uscf-record', words: 'Please select a valid US Chess record from the search results, or clear the US Chess ID field.' })
@@ -298,7 +298,7 @@ export function RegisterPage() {
                     {...invalidProps(problems, 'password')}
                     aria-describedby={problems.some((p) => p.field === 'password') ? `password-rule ${errorId('password')}` : 'password-rule'}
                   />
-                  <p id="password-rule" className="text-sm text-muted-foreground">At least 6 characters.</p>
+                  <p id="password-rule" className="text-sm text-muted-foreground">At least 8 characters.</p>
                   <FieldError field="password" problems={problems} />
                 </div>
 

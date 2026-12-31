@@ -54,14 +54,14 @@ describe('Create account', () => {
     type('Confirm password', 'abd')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(signUp).not.toHaveBeenCalled()
-    expect(screen.getAllByText('Use at least 6 characters.')).toHaveLength(4) // each password field, in the summary and under it
+    expect(screen.getAllByText('Use at least 8 characters.')).toHaveLength(4) // each password field, in the summary and under it
     expect(document.activeElement).toBe(document.getElementById(screen.getAllByRole('link', { name: /Enter your/ })[0].getAttribute('href')!.slice(1)))
   })
 
   it('says passwords that differ do not match', () => {
     drawn(<RegisterPage />)
-    type('Password', 'abcdef')
-    type('Confirm password', 'abcdeg')
+    type('Password', 'abcdefgh')
+    type('Confirm password', 'abcdefgi')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getAllByText('Passwords do not match.')).toHaveLength(2)
     expect(signUp).not.toHaveBeenCalled()
