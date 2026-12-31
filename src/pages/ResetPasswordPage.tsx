@@ -125,8 +125,8 @@ export function ResetPasswordPage() {
       return
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.')
       return
     }
 
@@ -170,7 +170,7 @@ export function ResetPasswordPage() {
                 Choose a new password
               </CardTitle>
               <CardDescription>
-                Your new password must be at least 6 characters.
+                Your new password must be at least 8 characters.
               </CardDescription>
             </CardHeader>
 
@@ -212,7 +212,7 @@ export function ResetPasswordPage() {
                       autoComplete="new-password"
                       className={FIELD_CLASS}
                       required
-                      minLength={6}
+                      minLength={8}
                       disabled={submitting}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -226,7 +226,7 @@ export function ResetPasswordPage() {
                       autoComplete="new-password"
                       className={FIELD_CLASS}
                       required
-                      minLength={6}
+                      minLength={8}
                       disabled={submitting}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
