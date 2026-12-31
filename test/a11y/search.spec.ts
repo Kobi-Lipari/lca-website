@@ -67,6 +67,8 @@ for (const scheme of SCHEMES) {
       await expect(panel(page)).toBeVisible()
       await expect(input(page)).toBeFocused()
       await expectTarget(panel(page).getByRole('button', { name: 'Close search' }), 'Close')
+      // The pointer leaves the panel's place: a row that scrolls under a resting pointer takes the highlight.
+      await page.mouse.move(0, 0)
       await input(page).fill('fixture')
       await expect(page.getByRole('listbox')).toBeVisible()
       await expect(page.getByRole('option').first()).toBeVisible()
