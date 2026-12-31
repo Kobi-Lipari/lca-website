@@ -379,6 +379,13 @@
       "when": 1798684939121,
       "tag": "0053_membership_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1798686554104,
+      "tag": "0054_uscf_name_checks",
+      "breakpoints": true
     }
   ]
 }

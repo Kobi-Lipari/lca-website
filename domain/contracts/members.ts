@@ -170,6 +170,30 @@ export const namesSplitResponseSchema = z.strictObject({
   next: z.string().nullable(),
 })
 
+/** GET /api/admin/members/uscf-names: a member whose name and US Chess's name for their ID do not go together. */
+export const uscfNameMemberSchema = z.strictObject({
+  id: z.string(),
+  fullName: z.string(),
+  email: z.string(),
+  uscfId: z.string(),
+  /** The name US Chess has for the ID, or null when it knows no such ID. */
+  uscfName: z.string().nullable(),
+  /** When the ID was saved, UTC. */
+  savedAt: z.string(),
+  /** The parent whose account the member is a child of, or null. */
+  guardian: z.string().nullable(),
+})
+export const uscfNamesResponseSchema = z.strictObject({ total: count, members: z.array(uscfNameMemberSchema) })
+
+/** POST /api/admin/members/uscf-names: an admin found this member and this ID to go together. */
+export const uscfNameFineRequestSchema = z.object({
+  memberId: z.string('Name the member.').min(1, 'Name the member.').max(200, 'Name the member.'),
+  uscfId: z.string('Give the US Chess ID.').min(1, 'Give the US Chess ID.').max(20, 'Give the US Chess ID.'),
+})
+export const uscfNameFineResponseSchema = z.strictObject({ ok: z.literal(true) })
+
+export type UscfNameMember = z.infer<typeof uscfNameMemberSchema>
+export type UscfNamesResponse = z.infer<typeof uscfNamesResponseSchema>
 export type NameCheckMember = z.infer<typeof nameCheckMemberSchema>
 export type NameChecksResponse = z.infer<typeof nameChecksResponseSchema>
 export type NamesSplitRequest = z.infer<typeof namesSplitRequestSchema>

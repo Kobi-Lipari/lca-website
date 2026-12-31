@@ -449,7 +449,7 @@ describe('the 14 days in the daily run', () => {
         expect.stringMatching(/^daily-emails phase "club report clock" failed: /),
       ])
       for (const address of addresses) expect(mailTo(address), address).toHaveLength(1)
-      expect(ran.some((r) => /SELECT id, uscf_id FROM members/.test(r.sql))).toBe(true)
+      expect(ran.some((r) => /SELECT id, uscf_id, .* AS waits FROM members/.test(r.sql))).toBe(true)
       vi.restoreAllMocks()
       noWaits()
     }

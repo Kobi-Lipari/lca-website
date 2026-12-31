@@ -5,6 +5,7 @@ import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { pausedNow } from '../pauses'
 import { isValidUscfId } from '../uscf'
+import { noteSavedId } from '../membership/uscfNames'
 import { addressChanged, carryChoicesStatements } from '../mail/carryChoices'
 import { normalizeAddress } from '../../../domain/mail/address'
 
@@ -127,6 +128,8 @@ export async function upsertMemberFromAuth(
         .bind(user.id, email, name.fullName, uscfId)
         .run(),
     )
+    // The name US Chess has for the ID is compared with this one: by the page's own lookup soon, or by the nightly run.
+    if (uscfId) await noteSavedId(db, user.id, uscfId)
   }
 
   const member = await getMemberById(db, user.id)

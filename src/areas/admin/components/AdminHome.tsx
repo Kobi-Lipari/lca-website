@@ -42,7 +42,7 @@ const DID: Record<string, string> = {
   name_change: 'changed a name', email_change: 'changed a sign-in email', member_invite: 'invited a member',
   member_invite_resend: 'sent a member a new sign-in link', member_delete: 'deleted a member', member_turn_off: 'turned off an account',
   member_signin_left: 'could not remove a sign-in', members_export: 'exported members', money_export: 'downloaded payment records', members_import: 'added past members',
-  names_split: 'split member names', member_card_checkin: 'checked in a member by card',
+  names_split: 'split member names', uscf_name_fine: 'marked a US Chess name as fine', member_card_checkin: 'checked in a member by card',
   impersonation_start: 'started viewing the site as a member', impersonation_end: 'stopped viewing the site as a member',
   seat_assign: 'filled a board seat', seat_end: 'ended a board term', seat_regions: 'changed the regions of a seat', seat_reactivate: 'brought back a board seat',
   ticket_reply: 'answered a help request', ticket_delete: 'deleted a help request',

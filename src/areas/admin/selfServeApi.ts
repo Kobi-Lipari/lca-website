@@ -1,8 +1,9 @@
 // src/areas/admin/selfServeApi.ts
 //
 // The self-serve admin calls: external tournaments added by hand, the merged
-// groups of external events, and inviting a member.
+// groups of external events, inviting a member, and the US Chess names to look at.
 import { authHeaders } from '@/lib/http'
+import type { UscfNamesResponse } from '@domain/contracts'
 import type { ManualEventErrors, ManualEventInput } from '@domain/events/manual'
 import type { InviteErrors, InviteInput } from '@domain/members/invite'
 
@@ -53,3 +54,8 @@ export const approveManualEvent = (id: string) =>
   call<{ ok: true }>(`/api/admin/manual-events/${encodeURIComponent(id)}/approve`, { method: 'POST' })
 export const resendSignIn = (email: string) =>
   call<{ sent: boolean }>('/api/admin/members/invite/resend', { method: 'POST', body: JSON.stringify({ email }) })
+
+/** Members whose name and US Chess's name for their ID do not go together, and one of them marked as fine. */
+export const listUscfNames = () => call<UscfNamesResponse>('/api/admin/members/uscf-names')
+export const markUscfNameFine = (memberId: string, uscfId: string) =>
+  call<{ ok: true }>('/api/admin/members/uscf-names', { method: 'POST', body: JSON.stringify({ memberId, uscfId }) })

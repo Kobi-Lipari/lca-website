@@ -18,6 +18,9 @@ export type AdminAction =
   | 'club_change'
   | 'name_change'
   | 'names_split'
+  // A member whose name differs from the one US Chess has for their ID, found fine by an LCA admin (functions/api/admin/members/uscf-names.ts):
+  // the member and the ID, never the other name.
+  | 'uscf_name_fine'
   | 'impersonation_start'
   | 'impersonation_end'
   | 'ticket_delete'

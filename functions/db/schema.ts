@@ -1487,6 +1487,22 @@ export const stripeRefunds = sqliteTable('stripe_refunds', {
 ])
 
 /**
+ * A US Chess ID saved on a profile whose name is to be compared with the member's (migration 0117,
+ * functions/utils/membership/uscfNames.ts), one row for a member at most. `state` is 'waiting' until US Chess has
+ * answered, 'differs' when the two names do not go together (uscf_name null when US Chess knows no such ID), and 'fine'
+ * once an admin has said so. A name that goes together has no row.
+ */
+export const uscfNameChecks = sqliteTable('uscf_name_checks', {
+  memberId: text('member_id').primaryKey().references(() => members.id, { onDelete: 'cascade' }),
+  uscfId: text('uscf_id').notNull(),
+  uscfName: text('uscf_name'),
+  state: text().notNull(),
+  savedAt: text('saved_at').default(sql`(datetime('now'))`).notNull(),
+  // The admin's member id; no foreign key, so removing an admin's account is not held up by it.
+  markedBy: text('marked_by'),
+})
+
+/**
  * What each membership payment added (migration 0116, functions/utils/membership/membershipTerms.ts): the membership
  * before and after each payment ('bought'), and before and after a child was given their guardian's Family membership
  * ('covered', payment_id then being the guardian's payment, or null when it is not known). A refund in full takes a

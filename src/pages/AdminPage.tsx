@@ -85,6 +85,7 @@ import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
 import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
 import { NameCheckPanel } from '@/areas/admin/components/NameCheckPanel'
+import { UscfNamesPanel } from '@/areas/admin/components/UscfNamesPanel'
 import { AdminHome } from '@/areas/admin/components/AdminHome'
 import { ManualEventsPanel } from '@/areas/admin/components/ManualEventsPanel'
 import { InviteMemberForm } from '@/areas/admin/components/InviteMemberForm'
@@ -510,6 +511,9 @@ function MembersSection() {
   const canCheckNames = FEATURES.nameParts && !viewOnly && role === 'lca_admin'
   const [namesOpen, setNamesOpen] = useState(false)
   const namesButton = useRef<HTMLButtonElement>(null)
+  // "US Chess names": the same admins.
+  const [uscfOpen, setUscfOpen] = useState(false)
+  const uscfButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -770,6 +774,11 @@ function MembersSection() {
                 <UserCheck className="mr-1.5 size-3.5" aria-hidden="true" /> Names to check
               </Button>
             )}
+            {canCheckNames && (
+              <Button ref={uscfButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={uscfOpen} onClick={() => setUscfOpen((open) => !open)}>
+                <UserCheck className="mr-1.5 size-3.5" aria-hidden="true" /> US Chess names
+              </Button>
+            )}
             {canImport && (
               <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
                 <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
@@ -787,6 +796,7 @@ function MembersSection() {
           onSplit={() => list.reload()}
         />
       )}
+      {canCheckNames && uscfOpen && <UscfNamesPanel onClose={() => { setUscfOpen(false); uscfButton.current?.focus() }} />}
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}

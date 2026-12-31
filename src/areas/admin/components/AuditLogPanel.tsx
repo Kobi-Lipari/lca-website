@@ -60,6 +60,7 @@ const ACTION_META: Record<
     icon: CreditCard,
     className: 'bg-lca-gold/20 text-gold-ink-badge',
   },
+  uscf_name_fine: { label: 'US Chess name marked fine', icon: UserCog, className: 'bg-muted text-muted-foreground' },
   membership_refunded: { label: 'Membership refunded', icon: CreditCard, className: 'bg-info-100 text-info-800' },
   club_change: {
     label: 'Club change',

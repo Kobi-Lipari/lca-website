@@ -153,6 +153,9 @@ import {
   memberImportResponseSchema,
   nameChecksResponseSchema,
   namesSplitRequestSchema,
+  uscfNameFineRequestSchema,
+  uscfNameFineResponseSchema,
+  uscfNamesResponseSchema,
   namesSplitResponseSchema,
 } from './members'
 import { adminMeetingRequestSchema, adminMeetingResponseSchema, publicMeetingResponseSchema } from './meeting'
@@ -482,6 +485,10 @@ export const contracts = {
   'admin/members/names': {
     GET: { response: nameChecksResponseSchema },
     POST: { request: namesSplitRequestSchema, response: namesSplitResponseSchema },
+  },
+  'admin/members/uscf-names': {
+    GET: { response: uscfNamesResponseSchema },
+    POST: { request: uscfNameFineRequestSchema, response: uscfNameFineResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
