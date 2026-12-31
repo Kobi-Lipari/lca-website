@@ -63,6 +63,7 @@ import { GATE_UNREAD_WORDS } from '../../functions/utils/mail/send'
 import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember, seedPresident, seedTournament } from './factories'
+import { letterFor } from './letterTest'
 import { emailOutbox, fetchCount, invoke, resetHarness } from './harness'
 import { bindings, countingDb, noLongerReceives } from './mailRuns'
 import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
@@ -192,7 +193,7 @@ describe('(a) who may use the newsletter\'s four methods', () => {
       const send = await invoke(newsletterPost, { as: who, method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
       expect(send.status, who).toBe(503)
       expect(await send.json(), who).toEqual({ error: LINK_KEY_MISSING })
-      const test = await invoke(testPost, { as: who, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+      const test = await invoke(testPost, { as: who, method: 'POST', body: await letterFor(who, { to: address('tester'), ...SAMPLE }) })
       expect(test.status, who).toBe(200)
       const stop = await invoke(stopPost, { as: who, method: 'POST' })
       expect(stop.status, who).toBe(409)
@@ -389,9 +390,9 @@ describe('(h) the test send, and (i) event mail beside it', () => {
   it('carries the real footer and the two headers for its address, whose links open, puts the address on no list, and event mail carries neither', async () => {
     const admin = await seedAdmin()
     const to = address('tester')
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: `  ${to.toUpperCase()} `, ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: `  ${to.toUpperCase()} `, ...SAMPLE }) })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sent: true })
+    expect(await res.json()).toEqual({ sent: true, to })
 
     const [test] = emailOutbox.filter((e) => e.to === to)
     expect(test.subject).toBe(`[TEST] ${SAMPLE.subject}`)
@@ -420,7 +421,7 @@ describe('(h) the test send, and (i) event mail beside it', () => {
     expect(oneClick.status).toBe(200)
 
     // Someone who turned the newsletter off can still send themselves a test.
-    const again = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+    const again = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(again.status).toBe(200)
     expect(emailOutbox.filter((e) => e.to === to)).toHaveLength(2)
 

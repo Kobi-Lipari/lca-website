@@ -12,7 +12,7 @@
 //   plain tab, setting the open letter aside when it holds words;
 // - GET /api/admin/mail/newsletter/issues, the last letters and sends,
 //   without their words;
-// - since page step 6, the second form of POST
+// - since page step 6, POST
 //   /api/admin/mail/newsletter/test, a test of the stored letter to the
 //   signed-in account's own address, taken only while MAIL_PAGE_ON is set;
 // - since sending later (ws16-sending-next.md, Part 1), POST and DELETE
@@ -431,7 +431,7 @@ export const newsletterTemplateChangedSchema = z.strictObject({
 const TEST_LETTER_WORDS = 'Name the letter to test.'
 
 /**
- * POST /api/admin/mail/newsletter/test's second form, from the newsletter's own page (WS16 part two, page step 6),
+ * POST /api/admin/mail/newsletter/test, from the newsletter's own page (WS16 part two, page step 6),
  * taken only while MAIL_PAGE_ON is set: the stored letter by its id and the version the page holds, and nothing else.
  * The words sent are the stored letter's and the address is the signed-in account's, so neither is read from the
  * body; a key beside the two passes through and is ignored, a `to` among them. Its refusals: the save's 409

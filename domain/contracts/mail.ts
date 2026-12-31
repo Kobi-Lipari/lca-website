@@ -7,11 +7,10 @@
 //   and POST, the one-click unsubscribe, which takes any body;
 // - GET and PATCH /api/mail/preferences/:token, the person's lists, each
 //   on or off, and their own "Stop all optional email from LCA".
-// And of the LCA newsletter's four admin methods (WS16 step 4), behind
+// And of the LCA newsletter's three admin methods (WS16 step 4), behind
 // requireListMailer:
 // - GET and POST /api/admin/mail/newsletter, the list with its counts and
 //   recent sends, and the send;
-// - POST /api/admin/mail/newsletter/test, a test send to one address;
 // - POST /api/admin/mail/newsletter/stop, the stop.
 // And of Group email's own stop, behind requireMailer:
 // - POST /api/admin/campaigns/:id/stop, which stops one campaign that is
@@ -25,7 +24,6 @@
 // named here passes through and is ignored.
 import { z } from 'zod'
 import { storedTimestampSchema } from './common'
-import { EMAIL_ADDRESS } from '../format/emailAddress'
 
 /** POST /api/mail/unsubscribe/:token: done, the list's name, and a fresh preferences token the page links on with. */
 export const unsubscribeResponseSchema = z.strictObject({
@@ -115,19 +113,6 @@ export const newsletterResponseSchema = z.strictObject({
   status: z.literal('sending'),
 })
 
-/** POST /api/admin/mail/newsletter/test's body: the one address the test goes to, and the newsletter as written. */
-export const newsletterTestRequestSchema = z.looseObject({
-  to: z
-    .string({ error: 'Add the address the test goes to.' })
-    .trim()
-    .regex(EMAIL_ADDRESS, 'Add the address the test goes to.'),
-  subject: subjectSchema,
-  bodyHtml: bodyHtmlSchema,
-})
-
-/** POST /api/admin/mail/newsletter/test's answer: the test went to the mail service. */
-export const newsletterTestResponseSchema = z.strictObject({ sent: z.literal(true) })
-
 /** POST /api/admin/mail/newsletter/stop's answer: how many addresses the stop kept the newsletter from. */
 export const newsletterStopResponseSchema = z.strictObject({ stopped: countSchema })
 
@@ -150,8 +135,6 @@ export type EmailChoicesRequest = z.infer<typeof emailChoicesRequestSchema>
 export type NewsletterSummaryResponse = z.infer<typeof newsletterSummaryResponseSchema>
 export type NewsletterRequest = z.infer<typeof newsletterRequestSchema>
 export type NewsletterResponse = z.infer<typeof newsletterResponseSchema>
-export type NewsletterTestRequest = z.infer<typeof newsletterTestRequestSchema>
-export type NewsletterTestResponse = z.infer<typeof newsletterTestResponseSchema>
 export type NewsletterStopResponse = z.infer<typeof newsletterStopResponseSchema>
 export type GroupEmailStopResponse = z.infer<typeof groupEmailStopResponseSchema>
 export type SesEventsResponse = z.infer<typeof sesEventsResponseSchema>

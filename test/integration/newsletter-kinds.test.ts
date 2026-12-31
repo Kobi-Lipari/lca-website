@@ -79,6 +79,7 @@ import {
 } from '../../functions/utils/mail/lists'
 import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedMailContact, seedPresident, seedTournament } from './factories'
+import { letterFor } from './letterTest'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
 import { FIVE_MINUTES } from './helpers/quietRun'
@@ -211,7 +212,6 @@ function everyMethod(letter: { id: string; version: number }): Array<[string, Ha
     ['DELETE templates', templatesDelete, 'DELETE', `${NEWSLETTER}/templates`, { id: 'tpl-none', version: 1 }],
     ['GET issue', issueGet, 'GET', `${NEWSLETTER}/issue`, undefined],
     ['PUT issue', issuePut, 'PUT', `${NEWSLETTER}/issue`, { id: null, version: 0, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: LETTER }],
-    ['POST test', testPost, 'POST', `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: LETTER }],
     ['POST test of a letter', testPost, 'POST', `${NEWSLETTER}/test`, issue],
     ['POST stop', stopPost, 'POST', `${NEWSLETTER}/stop`, undefined],
     ['GET issues', issuesGet, 'GET', `${NEWSLETTER}/issues`, undefined],
@@ -465,14 +465,13 @@ describe('(e) the sender guard: a list with no sender written', () => {
     setSender(false)
   })
 
-  it('the tab\'s send, both tests, Send now and a time given are refused in words, nothing sent and nothing written', async () => {
+  it('the tab\'s send, the test, Send now and a time given are refused in words, nothing sent and nothing written', async () => {
     const { admin } = await people()
     const tour = await savedLetter(admin, 'tournament')
     const issue = { issueId: tour.id, version: tour.version }
     const before = await mailTables()
     const asks: Array<[string, Handler, string, unknown, string]> = [
       ['the tab\'s send', newsletterPost, NEWSLETTER, { subject: SUBJECT, bodyHtml: ANNOUNCEMENT }, NO_SENDER_WORDS],
-      ['a test to a typed address', testPost, `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT }, NO_SENDER_WORDS],
       ['a test of the letter', testPost, `${NEWSLETTER}/test`, issue, NO_SENDER_WORDS],
       ['Send now', sendPost, `${NEWSLETTER}/issue/send`, issue, NO_SENDER_WORDS],
       ['a time given', schedulePost, `${NEWSLETTER}/issue/schedule`, { ...issue, day: DAY, time: '09:00' }, NO_SENDER_SCHEDULE_WORDS],
@@ -761,13 +760,15 @@ describe('(i) LCA tournament email as it now is, with its sender (change C)', ()
     const before = await mailTables()
     const asks: Array<[string, Handler, string, unknown]> = [
       ['the tab\'s send', newsletterPost, NEWSLETTER, { subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
-      ['a test to a typed address', testPost, `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
     ]
     for (const [name, handler, path, body] of asks) {
       const res = await invoke(handler, { method: 'POST', as: admin, path: at(path, 'tournament'), body })
       expect(res.status, name).toBe(409)
       expect(await res.json(), name).toEqual({ error: TOURNAMENT_FROM_PAGE_WORDS })
     }
+    // A test names the announcement it is of; one that carries words and an address in its place is not taken.
+    const typed = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT } })
+    expect(typed.status).toBe(400)
     expect(await mailTables()).toEqual(before)
     expect(emailOutbox).toEqual([])
   })
@@ -795,7 +796,7 @@ describe('(i) LCA tournament email as it now is, with its sender (change C)', ()
     const { admin } = await people()
     const tab = await invoke(newsletterPost, { method: 'POST', as: admin, path: NEWSLETTER, body: { subject: SUBJECT, bodyHtml: LETTER } })
     expect(tab.status).toBe(201)
-    const typed = await invoke(testPost, { method: 'POST', as: admin, path: `${NEWSLETTER}/test`, body: { to: address('test'), subject: SUBJECT, bodyHtml: LETTER } })
+    const typed = await invoke(testPost, { method: 'POST', as: admin, path: `${NEWSLETTER}/test`, body: await letterFor(admin, { to: address('test'), subject: SUBJECT, bodyHtml: LETTER }) })
     expect(typed.status).toBe(200)
   })
 

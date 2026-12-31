@@ -19,7 +19,6 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { EMAIL_ADDRESS, isEmailAddress } from '../../domain/format/emailAddress'
 import { escapeHtml, escapeHtmlAttribute, escapeHtmlText } from '../../domain/format/html'
-import { newsletterTestRequestSchema } from '../../domain/contracts/mail'
 import { validateManualEvent } from '../../domain/events/manual'
 import { HERO_PICTURE_SIZES, heroPreloadTag } from '../../domain/events/heroPicture'
 import { escapeHtml as layoutEscape } from '../../domain/mail/emailLayout'
@@ -67,12 +66,8 @@ describe('the shared email address pattern', () => {
     expect(twice).toEqual([true, true, true])
   })
 
-  it('is the club editor\'s form, and the newsletter test schema and the hand-added event refuse what it refuses', () => {
+  it('is the club editor\'s form, and the hand-added event refuses what it refuses', () => {
     expect(EMAIL_FORM).toBe(EMAIL_ADDRESS)
-    expect(newsletterTestRequestSchema.safeParse({ to: ' me@example.org ', subject: 'S', bodyHtml: '<p>B</p>' }).success).toBe(true)
-    const refused = newsletterTestRequestSchema.safeParse({ to: 'me@example', subject: 'S', bodyHtml: '<p>B</p>' })
-    expect(refused.success).toBe(false)
-    expect(refused.error?.issues.map((i) => i.message)).toContain('Add the address the test goes to.')
     const event = (contact: string) => validateManualEvent({
       name: 'Open', start_date: '2027-03-06', organizer: 'Club', city: 'Baton Rouge', state: 'LA', link: 'https://example.org/open', contact,
     }, { kind: 'all' })

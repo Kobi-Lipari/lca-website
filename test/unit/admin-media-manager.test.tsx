@@ -306,7 +306,8 @@ describe('the media manager, with mailLists on', () => {
     expect(screen.queryByText(/Start from nobody/)).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Send history' })).toBeNull()
     expect(screen.queryByRole('checkbox', { name: 'Send the test through Amazon SES' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Send test' })).toBeTruthy()
+    // No test here: it is on the Newsletter page.
+    expect(screen.queryByRole('button', { name: 'Send test' })).toBeNull()
     expect(screen.getByRole('button', { name: /Send to the LCA newsletter list/ })).toBeTruthy()
 
     // The newsletter's recent sends sit under its tab, with their status in words.
@@ -350,7 +351,7 @@ describe('the media manager, with mailLists on', () => {
     on('GET', ASK_URL, { status: 200, body: { mediaManager: true, secondFactor: false } })
     await site('/admin/email', person({ seats: [MEDIA_MANAGER], aal: 'aal1' }))
     await groupEmail()
-    expect(await screen.findByRole('button', { name: 'Send test' }, { timeout: 10_000 })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /Send to the LCA newsletter list/ }, { timeout: 10_000 })).toBeTruthy()
     expect(screen.queryByRole('link', { name: SECOND_FACTOR_LINE })).toBeNull()
     expect(urls()).toContain(NEWSLETTER_URL)
   }, 30_000)
@@ -599,7 +600,7 @@ describe('an LCA officer who holds the Media manager seat (checkpoint M\'s revie
     on('GET', ASK_URL, { status: 200, body: { mediaManager: true, secondFactor: false } })
     await site('/admin/email', person({ role: 'lca_officer', seats: [MEDIA_MANAGER], aal: 'aal1' }))
     expect(await screen.findByRole('link', { name: SECOND_FACTOR_LINE }, { timeout: 10_000 })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Send test' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Send to the LCA newsletter list/ })).toBeNull()
   }, 30_000)
 
   it('draws today\'s Admin, without Group email, while the answer is on the way, and never waits on it', async () => {
@@ -923,7 +924,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
     expect(email.where).toBe('/admin/email')
     expect(email.markup).not.toContain(SECOND_FACTOR_LINE)
-    expect(email.markup).toContain('Send test')
+    expect(email.markup).toContain(switchOn ? 'Send to the LCA newsletter list' : 'Send test')
     // What the server now accepts is read: the history, and with mailLists on, the newsletter.
     expect(mailCalls(email).some((c) => c.includes('/api/admin/campaigns'))).toBe(true)
     if (switchOn) expect(mailCalls(email).some((c) => c.includes(NEWSLETTER_URL))).toBe(true)

@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
@@ -35,7 +34,6 @@ import {
   adminFindMembers,
   getNewsletter,
   sendNewsletter,
-  sendNewsletterTest,
   stopNewsletter,
   stopCampaign,
   type ApiCampaign,
@@ -70,7 +68,7 @@ const PEOPLE_SUBTITLE = 'Send an email to specific people: members by name, or a
 /** The heading over the newsletter's recent sends under the media manager's form, and the words while there are none. */
 const RECENT_NEWSLETTERS = 'Recent newsletters'
 const NO_NEWSLETTER_YET = 'No newsletter sent yet.'
-/** The note under the test box with mailLists on, on both tabs: today's words made two sentences, without a dash.
+/** The note under the test box with mailLists on: today's words made two sentences, without a dash.
  *  With the switch off the page keeps today's line, where it was. */
 const TEST_NOTE = 'Test emails are marked [TEST] in the subject. They do not count toward send history and do not appear in it.'
 /** In place of the send buttons for a sender asked for a second factor (only while a constant is set), linked to where it is set up. */
@@ -333,10 +331,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const forMediaManager = FEATURES.mailLists && mediaManager !== undefined
   // noSecondFactor: the president whom presidentMayCall refuses, or an LCA admin seat holder without a second factor.
   const canSend = !noSecondFactor && (!forMediaManager || mediaManagerMayCall(mediaManager?.secondFactor === true))
-  // The media manager's test goes to their own account's address alone, which the page shows whole, as the dashboard
-  // and the support page show a person their own address (checkpoint M's review).
-  const { member, user } = useAuth()
-  const ownEmail = member?.email || user?.email || ''
 
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
@@ -368,7 +362,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const [testSending, setTestSending] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
 
-  // The newsletter tab, with mailLists on: the server's answer, the test through Amazon SES, the stop's words, and the
+  // The newsletter tab, with mailLists on: the server's answer, the stop's words, and the
   // two parts that open, Help (open by itself the first time in this browser) and Who gets it (closed when the tab opens).
   const [newsletter, setNewsletter] = useState<ApiNewsletter | null>(null)
   const [newsletterFailed, setNewsletterFailed] = useState(false)
@@ -586,16 +580,11 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   async function handleSendTest() {
-    const testTo = forMediaManager ? ownEmail : testEmail.trim()
+    const testTo = testEmail.trim()
     setTestSending(true)
     setTestResult(null)
     try {
-      if (mode === 'newsletter') {
-        // The newsletter's own test, with the real footer and links for this address.
-        await sendNewsletterTest({ to: testTo, subject: subject.trim(), bodyHtml: body })
-      } else {
-        await sendTestCampaignEmail({ email: testTo, subject: subject.trim(), bodyHtml: body })
-      }
+      await sendTestCampaignEmail({ email: testTo, subject: subject.trim(), bodyHtml: body })
       setTestResult({ ok: true, message: `Test email sent to ${testTo}.` })
     } catch (err) {
       setTestResult({ ok: false, message: err instanceof Error ? err.message : 'Failed to send test email' })
@@ -605,7 +594,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0
-  const canTest = canPreview && EMAIL_ADDRESS.test(forMediaManager ? ownEmail : testEmail.trim())
+  const canTest = canPreview && EMAIL_ADDRESS.test(testEmail.trim())
 
   const addQuery = addSearch.trim().toLowerCase()
   // Everyone picked stays out of the search, a second member of a household too, though the list counts the household once.
@@ -801,35 +790,36 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                 )}
               </div>
 
-              {/* ── Test send ── */}
-              {canSend && (
+              {/* ── Test send ── Of a note to specific people. The newsletter's own test is on the Newsletter page. */}
+              {canSend && nl && FEATURES.mailPage && (
+                <p className="text-sm text-muted-foreground">
+                  To send yourself a test of the newsletter, use{' '}
+                  <Link to="/admin/newsletter" className="rounded-sm font-medium text-ink underline underline-offset-2 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-focus">the Newsletter page</Link>.
+                </p>
+              )}
+              {canSend && !nl && (
               <div className="rounded-lg border border-dashed p-3">
-                <p className={cn('mb-2 flex items-center gap-1.5', nl ? 'text-sm' : 'text-[11px]', 'font-medium text-muted-foreground')}>
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
                   <FlaskConical className="size-3.5 text-gold-ink" />
                   Send yourself a test before the real thing
                 </p>
-                <div className={cn('flex gap-2', forMediaManager && 'items-center justify-between')}>
-                  {forMediaManager ? (
-                    // The media manager's test goes to their own address, shown whole; there is no box to type another in.
-                    <p className="min-w-0 truncate text-sm text-ink">{ownEmail}</p>
-                  ) : (
-                    <Input
-                      className={cn('h-8 text-sm', nl && PHONE_TALL)}
-                      value={testEmail}
-                      onChange={(e) => { setTestEmail(e.target.value); setTestResult(null) }}
-                      placeholder="you@example.com"
-                    />
-                  )}
-                  <Button type="button" variant="outline" size="sm" className={cn('flex-shrink-0', nl && cn('text-sm', PHONE_TALL))} disabled={!canTest || testSending} onClick={handleSendTest}>
+                <div className="flex gap-2">
+                  <Input
+                    className="h-8 text-sm"
+                    value={testEmail}
+                    onChange={(e) => { setTestEmail(e.target.value); setTestResult(null) }}
+                    placeholder="you@example.com"
+                  />
+                  <Button type="button" variant="outline" size="sm" className="flex-shrink-0" disabled={!canTest || testSending} onClick={handleSendTest}>
                     {testSending ? 'Sending…' : 'Send test'}
                   </Button>
                 </div>
                 {FEATURES.mailLists ? (
-                  <p role="status" className={cn(nl ? 'text-sm' : 'text-xs', testResult && 'mt-2', testResult?.ok ? 'text-ok-700' : 'text-destructive')}>{testResult?.message}</p>
+                  <p role="status" className={cn('text-xs', testResult && 'mt-2', testResult?.ok ? 'text-ok-700' : 'text-destructive')}>{testResult?.message}</p>
                 ) : testResult && (
                   <p className={cn('mt-2 text-xs', testResult.ok ? 'text-ok-700' : 'text-destructive')}>{testResult.message}</p>
                 )}
-                <p className={cn('mt-1.5', nl ? 'text-sm' : 'text-[10px]', 'text-muted-foreground')}>
+                <p className="mt-1.5 text-[10px] text-muted-foreground">
                   {FEATURES.mailLists ? TEST_NOTE : <>
                   Test emails are marked [TEST] in the subject and don't count toward — or appear in — send history.
                   </>}

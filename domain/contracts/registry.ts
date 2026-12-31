@@ -142,8 +142,6 @@ import {
   newsletterResponseSchema,
   newsletterStopResponseSchema,
   newsletterSummaryResponseSchema,
-  newsletterTestRequestSchema,
-  newsletterTestResponseSchema,
   sesEventsResponseSchema,
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
@@ -470,11 +468,7 @@ export const contracts = {
     DELETE: { request: newsletterTemplateRemoveRequestSchema, response: newsletterTemplateRemovedResponseSchema },
   },
   'admin/mail/newsletter/test': {
-    // Today's form, and the newsletter's own page's test of the stored letter, taken only while MAIL_PAGE_ON is set.
-    POST: {
-      request: newsletterTestRequestSchema.or(newsletterTestLetterRequestSchema),
-      response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
-    },
+    POST: { request: newsletterTestLetterRequestSchema, response: newsletterTestLetterResponseSchema },
   },
   'admin/members': {
     GET: { query: adminMembersQuerySchema, response: adminMembersResponseSchema },

@@ -384,19 +384,6 @@ export async function sendNewsletter(payload: { subject: string; bodyHtml: strin
   return handleResponse(response)
 }
 
-/**
- * Sends one test of the newsletter as written to one address, with the real footer and links for it. For the media
- * manager the server takes only their own account's address.
- */
-export async function sendNewsletterTest(payload: { to: string; subject: string; bodyHtml: string }): Promise<{ sent: true }> {
-  const response = await fetch('/api/admin/mail/newsletter/test', {
-    method: 'POST',
-    headers: await authHeaders(),
-    body: JSON.stringify(payload),
-  })
-  return handleResponse(response)
-}
-
 /** Stops the newsletter that is sending: the addresses not yet reached do not get it. */
 export async function stopNewsletter(kind: NewsletterKind = 'newsletter'): Promise<ApiNewsletterStopped> {
   const response = await fetch('/api/admin/mail/newsletter/stop' + kindQuery(kind), {
@@ -750,8 +737,8 @@ export async function removeNewsletterTemplate(
 
 /**
  * "Send a test to me" (page step 6): a test of the stored letter, by the id and version the page holds, to the
- * signed-in account's own address, in the navy look with the real footer, through POST /api/admin/mail/newsletter/test's
- * second form, which the server takes only while the page is switched on there. It answers the address the test went
+ * signed-in account's own address, in the navy look with the real footer, through POST
+ * /api/admin/mail/newsletter/test, which answers only while the page is switched on there. It answers the address the test went
  * to. A 409 is answered, not thrown, as a save's is, with who changed, sent or replaced the letter and when; every
  * other refusal throws ApiError with the server's own words, or with none for an answer that brings none, as a page
  * from the edge, so the page says the test could not be sent rather than give a status code.

@@ -115,10 +115,10 @@ describe('REDESIGN_STATUS.md, WS16, the small mail change: the claims, read from
   it('answers 424 in the three test handlers, with no 502 left in them, and keeps 503 for a missing link key', () => {
     const newsletterTest = read('functions/api/admin/mail/newsletter/test.ts')
     const campaignTest = read('functions/api/admin/campaigns/test.ts')
-    expect(newsletterTest.match(/errorResponse\([^\n]*, 424\)/g)).toHaveLength(2)
+    expect(newsletterTest.match(/errorResponse\([^\n]*, 424\)/g)).toHaveLength(1) // moved by the removal of the test to a typed address, and the two counts below with it
     expect(campaignTest.match(/errorResponse\([^\n]*, 424\)/g)).toHaveLength(1)
     for (const file of [newsletterTest, campaignTest]) expect(file).not.toMatch(/, 502\)/)
-    expect(newsletterTest.match(/errorResponse\(LINK_KEY_MISSING, 503\)/g)).toHaveLength(2)
+    expect(newsletterTest.match(/errorResponse\(LINK_KEY_MISSING, 503\)/g)).toHaveLength(1)
     for (const file of ['functions/api/admin/mail/newsletter.ts', 'functions/api/admin/mail/newsletter/issue/schedule.ts', 'functions/api/admin/mail/newsletter/issue/send.ts']) {
       expect(read(file), file).toMatch(/, 503\)/)
     }
@@ -127,7 +127,7 @@ describe('REDESIGN_STATUS.md, WS16, the small mail change: the claims, read from
   })
 
   it('writes the two log lines as the handlers write them', () => {
-    expect(read('functions/api/admin/mail/newsletter/test.ts').match(/if \(result\.fromSes\) console\.warn\(`newsletter test: not sent, \$\{result\.error\}`\)/g)).toHaveLength(2)
+    expect(read('functions/api/admin/mail/newsletter/test.ts').match(/if \(result\.fromSes\) console\.warn\(`newsletter test: not sent, \$\{result\.error\}`\)/g)).toHaveLength(1)
     expect(read('functions/api/admin/campaigns/test.ts')).toContain('if (result.fromSes) console.warn(`group email test: not sent, ${result.error}`)')
     expect(bullet('The log lines.')).toContain('Never the address, the subject or the body.')
   })

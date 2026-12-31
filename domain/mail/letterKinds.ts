@@ -52,7 +52,7 @@ export function listHasSender(listId: string): boolean {
 }
 
 /**
- * The 409 for a tournament announcement asked of Group email's tab or of a test to a typed address (change C): an
+ * The 409 for a tournament announcement asked of Group email's tab (change C): an
  * announcement is drawn in its own look from its event's facts, which only the Newsletter page's letter carries.
  */
 export const TOURNAMENT_FROM_PAGE_WORDS = 'Not sent: tournament announcements are sent from the Newsletter page, started from an event.'

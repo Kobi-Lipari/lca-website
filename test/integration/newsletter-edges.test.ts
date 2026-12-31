@@ -32,7 +32,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
-import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { TEST_SERVICE_REFUSED, onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import {
   LINK_KEY_DIFFERS_WORDS, NO_CLEAR_ANSWER_WORDS, NO_LINK_WORDS, NO_LIST_SENDER_WORDS, processCampaign, sweepPendingCampaigns, TOURNAMENTS_OFF_WORDS, WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
@@ -41,6 +41,7 @@ import { createListCampaign, newsletterSummary } from '../../functions/utils/mai
 import { LINK_KEY_MISSING, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember } from './factories'
+import { letterFor } from './letterTest'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, noLongerReceives } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
@@ -230,7 +231,7 @@ describe('the test send, at its edges', () => {
     const admin = await seedAdmin()
     const dead = address('test-dead')
     await noLongerReceives(dead)
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: dead, ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: dead, ...SAMPLE }) })
     expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: 'Failed to send test email: Not sent: this address no longer receives mail.' })
     expect(emailOutbox).toEqual([])
@@ -243,7 +244,7 @@ describe('the test send, at its edges', () => {
     await seedMailContact({ address: stopped, optionalOffAt: '2026-11-01 10:00:00' })
     await seedMailContact({ address: reported, complainedAt: '2026-11-01 10:00:00', choices: { [NEWSLETTER_LIST_ID]: { choice: 'out', source: 'complaint' } } })
     for (const to of [stopped, reported]) {
-      expect((await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })).status, to).toBe(200)
+      expect((await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })).status, to).toBe(200)
     }
     expect(emailOutbox.map((e) => e.to).sort()).toEqual([reported, stopped].sort())
     for (const sent of emailOutbox) expect(Object.keys(sent.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
@@ -251,37 +252,39 @@ describe('the test send, at its edges', () => {
 
   it('answers 503 in the send\'s words without the link key, before any contact is made or any request is sent', async () => {
     const to = address('test-nokey')
-    const res = await invoke(testPost, { as: await seedAdmin(), method: 'POST', body: { to, ...SAMPLE }, env: { MAIL_LINK_SECRET: '' } })
+    const admin = await seedAdmin()
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }), env: { MAIL_LINK_SECRET: '' } })
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ error: LINK_KEY_MISSING })
     expect(await count('SELECT COUNT(*) AS n FROM mail_contacts')).toBe(0)
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers 424 with the service\'s words when it refuses, and with the no-clear-answer words when the answer is lost, never trying a test twice', async () => {
+  it('answers 424 in plain words when the service refuses, and with the no-clear-answer words when the answer is lost, never trying a test twice', async () => {
     const admin = await seedAdmin()
     const to = address('test-outage')
     emailBehavior.succeed = false
     emailBehavior.status = 500
-    const refused = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+    const refused = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(refused.status).toBe(424)
-    expect(await refused.json()).toEqual({ error: 'Failed to send test email: Amazon SES 500 InternalFailure: harness: simulated Amazon SES outage' })
+    expect(await refused.json()).toEqual({ error: TEST_SERVICE_REFUSED })
 
     resetHarness()
     emailBehavior.loseAnswer = 1
-    const lost = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+    const lost = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(lost.status).toBe(424)
     expect(await lost.json()).toEqual({ error: `Failed to send test email: ${NO_CLEAR_ANSWER_WORDS}` })
     expect(emailOutbox.filter((e) => e.to === to)).toHaveLength(1)
   })
 
-  it('answers a 403 from the mail service with its status and its body, as Group email\'s test send does, not as a missing key', async () => {
+  it('answers a 403 from the mail service as the service not taking it, not as a missing key', async () => {
     const to = address('test-forbidden')
     emailBehavior.succeed = false
     emailBehavior.status = 403
-    const res = await invoke(testPost, { as: await seedAdmin(), method: 'POST', body: { to, ...SAMPLE } })
+    const admin = await seedAdmin()
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(res.status).toBe(424)
-    expect(await res.json()).toEqual({ error: 'Failed to send test email: Amazon SES 403 AccessDeniedException: harness: simulated Amazon SES outage' })
+    expect(await res.json()).toEqual({ error: TEST_SERVICE_REFUSED })
     expect(emailOutbox).toEqual([])
   })
 
@@ -296,7 +299,7 @@ describe('the test send, at its edges', () => {
       ['player.one@example.org', 'Failed to send test email: Not sent: not a real address.'],
     ] as const
     for (const [to, error] of cases) {
-      const res = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+      const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
       expect(res.status, to).toBe(424)
       expect(await res.json(), to).toEqual({ error })
     }
@@ -307,7 +310,7 @@ describe('the test send, at its edges', () => {
     const admin = await seedAdmin()
     const to = address('test-twice')
     for (const typed of [to, ` ${to.toUpperCase()} `]) {
-      expect((await invoke(testPost, { as: admin, method: 'POST', body: { to: typed, ...SAMPLE } })).status).toBe(200)
+      expect((await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: typed, ...SAMPLE }) })).status).toBe(200)
     }
     expect(await count(`SELECT COUNT(*) AS n FROM mail_contacts WHERE address = '${to}'`)).toBe(1)
     expect(await count('SELECT COUNT(*) AS n FROM mail_list_choices')).toBe(0)
