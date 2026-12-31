@@ -149,7 +149,16 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       </div>
     )
   }
-  if (!children || children.length === 0) return null
+  if (!children) return null
+  if (children.length === 0) {
+    // A parent with no child on the account yet is told where to add one, on an event with grade sections.
+    if (loadFailed || !tournament.sections.some((s) => needsGrade(effectiveRules(s)))) return null
+    return (
+      <p data-slot="add-child-first" className="mt-6 border-t pt-5 text-sm text-ink">
+        Entering your child? <Link to="/dashboard?family=setup#family" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Add your child in My LCA</Link> first, then come back to this page.
+      </p>
+    )
+  }
 
   const maxByes = Math.max(tournament.rounds - 1, 0)
 
