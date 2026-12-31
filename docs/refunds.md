@@ -1,18 +1,37 @@
 # Refunds: design note
 
-Status: proposal, waiting for a decision. Nothing here is built.
+Status: option 1 is built (the site notices refunds made in Stripe). Options 2 and 3 are proposals, waiting for a decision.
 
 ## Where things stand
 
 - The site never moves money back. A refund is made by hand in the Stripe dashboard.
-- "Refunded" on an entry is a flag an LCA admin sets on the event's Registration tab. It moves no money, and a refund made in Stripe does not change anything on the site, so the two can drift apart.
+- "Refunded" on an entry is a flag an LCA admin sets on the event's Registration tab. It moves no money. A refund of the whole payment made in Stripe sets the same flag by itself.
 - Money that needs a decision is announced by email to the contact address: paid after a withdrawal, paid twice, paid more or less than the fee, a section moved after payment. If that email is missed, the only trace is a payment row.
 - New with this change: the admin page **Card payments to check** (`/admin/payments`) lists unconfirmed checkouts, charges that did not settle an entry, and paid entries that were withdrawn or removed, so those rows no longer depend on the email being read.
-- Chargebacks (disputes) are not seen by the site at all.
+- Chargebacks (disputes) are emailed to the contact address when they open and when they close.
 
 ## Recorded since this note
 
 The webhook records each refund Stripe reports, and the Money page and its CSV show them. The webhook endpoint in Stripe must send `refund.created`, `refund.updated` and `refund.failed`, besides `charge.refunded` and the dispute events.
+
+## A refunded membership
+
+When a payment that bought a membership is refunded in full in Stripe, or a dispute over the whole of it is lost, the site takes back the time that payment bought. Nobody has to do it by hand.
+
+- **What changes.** The membership goes back to what it was before that payment. If nothing was left, it ends. Time bought with another payment stays: someone who paid for two years and is refunded one keeps the other.
+- **Family.** Every child covered by the refunded Family payment is treated the same way. A child's own membership stays.
+- **What does not.** A part refund, a dispute that has only been opened, and a dispute that was won change nothing.
+- **Once only.** Stripe may report a refund more than once, and a payment may be both disputed and refunded. The time is taken back one time.
+- **The record.** Each member changed gets a line in the activity log (Membership refunded), with the membership before and after. The email to the contact address says what happened to each person on the payment.
+
+The site changes a member only when it is certain what the payment added. It keeps a record of that for each membership payment (the `membership_terms` table, migration 0116). It changes nothing, and the email says so by name, when:
+
+- the payment was made before that record was kept, or
+- the membership was changed another way after the payment, for example an expiry date set on the member's admin page.
+
+For those, open the member's admin page and set the membership by hand if it should end.
+
+If Stripe later reports that a refund failed, the Money page shows it, but the membership is not given back by itself. Set it on the member's admin page.
 
 ## What has to be decided first
 
@@ -22,7 +41,7 @@ The webhook records each refund Stripe reports, and the Money page and its CSV s
 
 ## Options
 
-### 1. Keep refunds in Stripe, and have the site notice them (recommended first step)
+### 1. Keep refunds in Stripe, and have the site notice them (built)
 
 - The webhook listens for Stripe's refund event (`charge.refunded`) and dispute events (`charge.dispute.created`, `charge.dispute.closed`).
 - A full refund in the dashboard marks the payment row refunded and the entry refunded; a partial one records a refund row with its amount. A dispute emails the organizers and shows on Card payments to check.
@@ -44,7 +63,7 @@ The webhook records each refund Stripe reports, and the Money page and its CSV s
 
 ## Recommendation
 
-Build option 1 now, since it only reads what Stripe already did. Decide the policy, then build option 2. Leave option 3 until the policy has been used for a season.
+Option 1 is built. Decide the policy, then build option 2. Leave option 3 until the policy has been used for a season.
 
 ## Not changing
 

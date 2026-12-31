@@ -1487,6 +1487,34 @@ export const stripeRefunds = sqliteTable('stripe_refunds', {
 ])
 
 /**
+ * What each membership payment added (migration 0116, functions/utils/membership/membershipTerms.ts): the membership
+ * before and after each payment ('bought'), and before and after a child was given their guardian's Family membership
+ * ('covered', payment_id then being the guardian's payment, or null when it is not known). A refund in full takes a
+ * row back (taken_back_at) and works the later ones out again.
+ */
+export const membershipTerms = sqliteTable('membership_terms', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  memberId: text('member_id').notNull().references(() => members.id, { onDelete: 'cascade' }),
+  paymentId: text('payment_id'),
+  kind: text().notNull(),
+  tier: text(),
+  // Louisiana's day the time was given on.
+  day: text().notNull(),
+  beforeStatus: text('before_status').notNull(),
+  beforeExpiry: text('before_expiry'),
+  beforeType: text('before_type'),
+  givenExpiry: text('given_expiry'),
+  afterExpiry: text('after_expiry'),
+  afterType: text('after_type'),
+  takenBackAt: text('taken_back_at'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  index('idx_membership_terms_member').on(table.memberId),
+  index('idx_membership_terms_payment').on(table.paymentId),
+])
+
+/**
  * The mail archive (migration 0111): one row for each message that reached an @louisianachess.org address, written by
  * the lca-mail-archive Worker (workers/mail-archive). The message itself is the .eml file at r2_key in the archive's
  * bucket; this row is what the Mail archive page lists and filters. `direction` is 'in' for now (a later change may

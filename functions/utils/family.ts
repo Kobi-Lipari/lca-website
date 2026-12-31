@@ -4,6 +4,9 @@
 // id; the parent acts for the child (registers, pays, edits bye requests).
 // The family size rule itself lives in domain/households/family.ts.
 import { FAMILY_MEMBERSHIP_CHILDREN } from '../../domain/households/family'
+import { scanDay } from '../../domain/scanner/scanDay'
+import { isMissingTableOrColumn } from './clubs/migrationLag'
+import { coveredRow, coveringPayment } from './membership/membershipTerms'
 
 export { FAMILY_MEMBERSHIP_CHILDREN }
 
@@ -95,22 +98,33 @@ export async function syncFamilyCoverage(db: D1Database, guardianId: string): Pr
   const covered = [...chosen, ...rest]
   if (covered.length === 0) return
 
-  await db.batch(
-    covered.map((c) =>
-      db
-        .prepare(
-          `UPDATE members
-              SET membership_status = 'active', membership_expiry = ?, membership_type = 'family'
-            WHERE id = ? AND guardian_id = ?`,
-        )
-        // Never shorten a child's own longer membership.
-        .bind(
-          laterDate(c.membership_expiry, guardian.membership_expiry),
-          c.id,
-          guardianId,
-        ),
-    ),
+  const give = covered.map((c) => ({ id: c.id, expiry: laterDate(c.membership_expiry, guardian.membership_expiry) }))
+  const updates = give.map((c) =>
+    db
+      .prepare(
+        `UPDATE members
+            SET membership_status = 'active', membership_expiry = ?, membership_type = 'family'
+          WHERE id = ? AND guardian_id = ?`,
+      )
+      // Never shorten a child's own longer membership.
+      .bind(c.expiry, c.id, guardianId),
   )
+  // What each child is given is written down first (membership/membershipTerms.ts), so a refund of the payment behind it
+  // can take exactly that back.
+  try {
+    const day = scanDay()
+    const paymentId = await coveringPayment(db, guardianId, {
+      status: guardian.membership_status, expiry: guardian.membership_expiry, type: guardian.membership_type,
+    }, day)
+    const rows = give.map((c) => coveredRow(db, {
+      childId: c.id, guardianId, paymentId, day, given: guardian.membership_expiry, expiry: c.expiry,
+    }))
+    await db.batch([...rows, ...updates])
+  } catch (err) {
+    // A database migration 0116 has not reached yet: the children are still covered, with nothing written down.
+    if (!isMissingTableOrColumn(err)) throw err
+    await db.batch(updates)
+  }
 }
 
 /** The children this guardian's household orders named, or none where the column is not there yet. */

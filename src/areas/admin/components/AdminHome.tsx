@@ -38,7 +38,7 @@ const LINK = 'inline-flex min-h-11 items-center rounded-md px-3 text-sm font-med
 
 /** What each audit action says after the name of who did it. */
 const DID: Record<string, string> = {
-  role_change: 'changed a role', membership_override: 'changed a membership', club_change: 'changed a member\u2019s club',
+  role_change: 'changed a role', membership_override: 'changed a membership', membership_refunded: 'took back a refunded membership', club_change: 'changed a member\u2019s club',
   name_change: 'changed a name', email_change: 'changed a sign-in email', member_invite: 'invited a member',
   member_invite_resend: 'sent a member a new sign-in link', member_delete: 'deleted a member', member_turn_off: 'turned off an account',
   member_signin_left: 'could not remove a sign-in', members_export: 'exported members', money_export: 'downloaded payment records', members_import: 'added past members',

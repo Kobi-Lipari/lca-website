@@ -6,7 +6,8 @@
 // - A full refund marks the entry refunded and tells the organizers, once, however often Stripe repeats the event.
 // - A part refund and an opened dispute change nothing and tell the organizers.
 // - A dispute lost marks the entry refunded.
-// - A refunded membership is never changed here; the organizers are told it is still active.
+// - A refunded membership the site has no record of the terms of is left alone, and the organizers are told; one it has a
+//   record of is taken back (membership-refund-take-back.test.ts).
 // - A charge the site has no row for is acknowledged and sends nothing.
 // Every name and address is made up; Stripe and the mail service are the harness stand-ins.
 import { env } from 'cloudflare:test'
@@ -64,7 +65,7 @@ describe('a refund made in the Stripe dashboard', () => {
     expect(toOrganizers()[0].subject).toBe('Part refund in Stripe: $10')
   })
 
-  it('of a membership: the membership is left as it is, and the organizers are told it is still active', async () => {
+  it('of a membership paid before terms were kept: it is left as it is, and the organizers are told why', async () => {
     const member = await seedMember({ fullName: 'Member Three', membershipStatus: 'active' })
     await env.DB.prepare(
       "INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_payment_intent) VALUES ('pay-m3', ?, 15, 'membership', 'adult', 'completed', 'pi_m3')",
@@ -73,7 +74,7 @@ describe('a refund made in the Stripe dashboard', () => {
     expect((await env.DB.prepare('SELECT membership_status FROM members WHERE id = ?').bind(member).first<{ membership_status: string }>())!.membership_status).toBe('active')
     expect(toOrganizers()).toHaveLength(1)
     expect(toOrganizers()[0].text).toContain('Member Three: LCA adult membership, $15')
-    expect(toOrganizers()[0].text).toContain('A membership on this payment is still active on the site.')
+    expect(toOrganizers()[0].text).toContain('Member Three: the membership was not changed, because the site has no record of what this payment added')
   })
 
   it('of a charge the site has no row for: acknowledged, nothing sent', async () => {

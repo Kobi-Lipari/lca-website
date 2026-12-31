@@ -12,6 +12,9 @@ import { auditId } from './auditId'
 export type AdminAction =
   | 'role_change'
   | 'membership_override'
+  // Membership time taken back because the payment that bought it was refunded in full (functions/utils/membership/membershipTerms.ts),
+  // in the name "the site", with no actor: the membership before and after, and which it was, a refund or a lost dispute.
+  | 'membership_refunded'
   | 'club_change'
   | 'name_change'
   | 'names_split'
