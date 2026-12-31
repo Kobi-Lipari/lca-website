@@ -3,11 +3,11 @@
 // Chess words in plain English. One list, each word with its meaning, and an address for each so
 // a page can link to it.
 import { PageHero } from '@/components/PageHero'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { GLOSSARY_ENTRIES } from '@/areas/glossary'
 
 export function GlossaryPage() {
-  usePageTitle('Chess words')
+  usePageMeta('glossary')
   return (
     <div>
       <PageHero photo="glossary"

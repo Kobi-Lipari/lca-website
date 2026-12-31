@@ -9,8 +9,10 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { CONTRACT_METHODS, contracts, type RouteContracts } from '../../domain/contracts/registry'
+import { PAGES } from '../../src/lib/pageNames'
 import { PENDING_CONTRACTS, PENDING_COUNT } from './contracts-pending'
 import { collectRouteFiles, exportedMethods } from './routes'
+import { notFixedPage } from './helpers/fixedPageFiles'
 
 const ROOT = join(__dirname, '../..')
 const FUNCTIONS_DIR = join(ROOT, 'functions')
@@ -25,6 +27,11 @@ const CONTRACT_TESTS_DIR = join(ROOT, 'test/integration/contracts')
  * contracts-pending.ts, a list no new endpoint joins.
  */
 const EXCLUDED: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.values(PAGES)
+      .filter((page) => page.path !== '/')
+      .map((page) => [`GET ${page.path}`, "Page route: serves the site's HTML with the page's own title, description and canonical link in the head, not JSON."]),
+  ),
   'GET /assets/[[path]]':
     "Page route: serves a built file under /assets as it is, or answers a missing one with a bodiless 404 that nothing keeps, where Cloudflare Pages would answer the site's HTML, not JSON.",
   'GET /robots.txt':
@@ -185,7 +192,7 @@ describe('contract coverage', () => {
 
   it('excludes only the page routes outside functions/api and the four picture addresses, each with a reason', () => {
     const pageRoutes = real.endpoints.filter((e) => !e.file.startsWith('functions/api/'))
-    expect(pageRoutes.map((e) => e.file).sort()).toEqual([
+    expect(pageRoutes.map((e) => e.file).filter(notFixedPage).sort()).toEqual([
       'functions/assets/[[path]].ts',
       'functions/clubs/[id].ts',
       'functions/news/[slug].ts',

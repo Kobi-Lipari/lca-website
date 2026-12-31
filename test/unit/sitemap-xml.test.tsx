@@ -14,6 +14,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../../functions/types'
 import { onRequestGet } from '../../functions/sitemap.xml'
+import { fixedPagePaths } from '../../functions/utils/fixedPage'
 
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
@@ -30,6 +31,8 @@ afterEach(() => {
 })
 
 const SITE = 'https://www.example.org'
+/** The public fixed pages, which open every sitemap. */
+const FIXED = fixedPagePaths().map((path) => ({ loc: `${SITE}${path}`, lastmod: null }))
 const NAMESPACE = 'http://www.sitemaps.org/schemas/sitemap/0.9'
 
 interface Club {
@@ -111,6 +114,7 @@ describe('the sitemap read back by an XML parser', () => {
     expect(doc.documentElement.localName).toBe('urlset')
     expect(doc.documentElement.namespaceURI).toBe(NAMESPACE)
     expect(urlsOf(doc)).toEqual([
+      ...FIXED,
       { loc: `${SITE}/clubs/example-chess-club`, lastmod: '2026-11-02T15:00:00Z' },
       { loc: `${SITE}/clubs/example-quiet-club`, lastmod: null },
       { loc: `${SITE}/tournaments/example-open`, lastmod: null },
@@ -124,7 +128,7 @@ describe('the sitemap read back by an XML parser', () => {
     clubs.push({ id: 'Example Chess Club & <Friends>', slug: null, told_updated_at: null })
     const events = ['example open & "rapid" <one>', "example's quick chess"]
     const xml = await sitemapOf(clubs, events)
-    const read = urlsOf(parsed(xml)).map((u) => u.loc)
+    const read = urlsOf(parsed(xml)).map((u) => u.loc).filter((loc) => !FIXED.some((page) => page.loc === loc))
     const back = read.map((loc) => {
       const [, kind, part] = /^https:\/\/www\.example\.org\/(clubs|tournaments)\/([^/?#]+)$/.exec(loc) ?? []
       expect(kind, loc).toBeDefined()
@@ -159,9 +163,9 @@ describe('the sitemap read back by an XML parser', () => {
     stored.forEach(([told, lastmod], i) => expect(bySlug.get(`example-club-${String(i).padStart(2, '0')}`), String(told)).toBe(lastmod))
   })
 
-  it('is an empty urlset, still well formed, when there is no club and no listed event', async () => {
+  it('is the fixed pages alone, still well formed, when there is no club and no listed event', async () => {
     const doc = parsed(await sitemapOf([], []))
     expect(doc.documentElement.localName).toBe('urlset')
-    expect(doc.documentElement.children).toHaveLength(0)
+    expect(urlsOf(doc)).toEqual(FIXED)
   })
 })

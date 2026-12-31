@@ -16,6 +16,7 @@ import type { Env } from '../../functions/types'
 import { seedClub, seedTournament } from './factories'
 
 import { onRequestGet as sitemapGet } from '../../functions/sitemap.xml'
+import { fixedPagePaths } from '../../functions/utils/fixedPage'
 import { onRequestGet as routeGet } from '../../functions/clubs/[id]'
 import { RESERVED_SLUGS } from '../../domain/clubs/slug'
 
@@ -134,6 +135,8 @@ async function makeClub(opts: { id?: string; slug?: string | null; told?: string
   return { id, slug, m }
 }
 
+/** The public fixed pages' addresses, which open every sitemap. */
+const FIXED = fixedPagePaths().map((path) => `${SITE}${path}`)
 const clubLoc = (address: string, site = SITE) => `${site}/clubs/${encodeURIComponent(address)}`
 const eventLoc = (id: string, site = SITE) => `${site}/tournaments/${encodeURIComponent(id)}`
 
@@ -162,7 +165,7 @@ describe('GET /sitemap.xml, club addresses against the club route', () => {
     const spaced = await makeClub({ slug: `example spaced ${m}` })
     const plain = await makeClub()
     const urls = await urlsFor()
-    const clubLocs = urls.map((u) => u.loc).filter((loc) => loc.startsWith(`${SITE}/clubs/`))
+    const clubLocs = urls.map((u) => u.loc).filter((loc) => loc.startsWith(`${SITE}/clubs/`) && !FIXED.includes(loc))
     expect(new Set(clubLocs).size).toBe(clubLocs.length)
 
     // The route is the measure: each club asked at the address the sitemap would list it at.
@@ -186,7 +189,7 @@ describe('GET /sitemap.xml, club addresses against the club route', () => {
     await makeClub({ id: '..', slug: null })
     await makeClub({ id: '.', slug: null })
     const urls = await urlsFor()
-    for (const { loc } of urls) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
+    for (const { loc } of urls.filter((u) => !FIXED.includes(u.loc))) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
     expect(urls.map((u) => u.loc)).not.toContain(`${SITE}/`)
     expect(urls.map((u) => u.loc)).not.toContain(`${SITE}/clubs/`)
   })
@@ -205,7 +208,7 @@ describe('GET /sitemap.xml, event addresses', () => {
       expect(part).not.toMatch(/[/?#\s]/)
       expect(decodeURIComponent(part)).toBe(id)
     }
-    for (const { loc } of urls) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
+    for (const { loc } of urls.filter((u) => !FIXED.includes(u.loc))) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
   })
 
   it('never lists an event whose id is "." or "..", an address the address bar reads as another page', async () => {
@@ -214,7 +217,7 @@ describe('GET /sitemap.xml, event addresses', () => {
     const locs = (await urlsFor()).map((u) => u.loc)
     expect(locs).not.toContain(`${SITE}/`)
     expect(locs).not.toContain(`${SITE}/tournaments/`)
-    for (const loc of locs) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
+    for (const loc of locs.filter((l) => !FIXED.includes(l))) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
   })
 
   it('lists every listed event whatever its date, end date or status, and a hidden one of each kind never', async () => {

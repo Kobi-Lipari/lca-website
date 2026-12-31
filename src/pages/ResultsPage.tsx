@@ -12,7 +12,7 @@ import { parseYear } from '@domain/news/categories'
 import { eventDates } from '@domain/news/dates'
 import { PageHero } from '@/components/PageHero'
 import { FilterChip } from '@/components/ui/filter-chip'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { getResults } from '@/lib/api'
 import { LoadingList } from '@/components/layout/LoadingRows'
 import { PageHold } from '@/components/layout/PageHold'
@@ -20,7 +20,7 @@ import { LoadNotice } from '@/components/LoadNotice'
 import { SLOW_WORDS, useSlow } from '@/hooks/useSlow'
 
 export function ResultsPage() {
-  usePageTitle('Results')
+  usePageMeta('results')
   const [params, setParams] = useSearchParams()
   const year = parseYear(params.get('year'))
   const championshipOnly = params.get('type') === 'championship'
