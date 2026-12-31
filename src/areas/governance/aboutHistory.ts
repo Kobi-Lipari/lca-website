@@ -1,8 +1,7 @@
 // src/areas/governance/aboutHistory.ts
 //
-// The dated items of the About page's history strip, worked out from the
-// champion rows the site already reads. Every year and count here is computed
-// from the rows; an item whose fact the rows cannot show is left out.
+// The History page's dates that are worked out from the champion rows the site
+// already reads. Every year and count here is computed from the rows; an item whose fact the rows cannot show is left out.
 import { FOUNDED_YEAR } from '@/components/home/trustFigures'
 
 export interface HistoryRow {

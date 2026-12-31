@@ -162,6 +162,7 @@ const ENTRIES = {
   // champions its champions tab once newNews is on; until then each opens
   // today's page.
   aboutLca: { label: PAGES.about.name, kind: 'page', href: '/about' },
+  history: { label: PAGES.history.name, kind: 'page', href: '/history' },
   governance: { label: 'Governance', kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
   boardRegions: { label: PAGES.board.name, kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
   bylawsRules: { label: PAGES.bylaws.name, kind: 'page', href: '/governance/bylaws', moves: { when: 'newAbout', href: '/about/bylaws' } },
@@ -314,7 +315,7 @@ export const SECTION_ROUTES: { readonly [S in SectionId]: readonly string[] } = 
   scholastic: ['/scholastic'],
   news: ['/news'],
   membership: ['/membership', '/donate', '/give'],
-  about: ['/about', '/governance', '/champions', '/state-champions', '/meeting', '/contact'],
+  about: ['/about', '/history', '/governance', '/champions', '/state-champions', '/meeting', '/contact'],
 }
 
 /** The line under each section's title on its tile in the sheet, and under the title of its second level (decision 118). */
@@ -430,7 +431,7 @@ export function headerUtilities(account: NavAccount): NavId[] {
  * Champions (decision 123). The sheet's About tile goes straight to
  * Governance (decision 125), so the sheet has no About level.
  */
-export const ABOUT_ROWS = ['governance', 'contact'] as const satisfies readonly NavId[]
+export const ABOUT_ROWS = ['governance', 'history', 'contact'] as const satisfies readonly NavId[]
 
 /** The More menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
@@ -445,8 +446,8 @@ export interface AboutGroup {
 }
 
 /**
- * The More menu's groups (decision 123): Governance and Scoresheet Scanner
- * (decision 113) at the top under no heading, then Get in Touch (Contact,
+ * The More menu's groups (decision 123): Governance, Our history and Scoresheet
+ * Scanner (decision 113) at the top under no heading, then Get in Touch (Contact,
  * Website Help), and Support LCA with Donate, which the header's bar does not
  * hold (decision 68), so the bar fits its window at any text size, and Become
  * a sponsor under it while becomeSponsor is on. The social
@@ -456,7 +457,7 @@ export interface AboutGroup {
  * them.
  */
 export const ABOUT_GROUPS: readonly AboutGroup[] = [
-  { title: null, rows: ['governance', 'scanner'] },
+  { title: null, rows: ['governance', 'history', 'scanner'] },
   { title: 'Get in Touch', rows: ['contact', 'websiteHelp'] },
   { title: 'Support LCA', rows: ['donate', 'becomeSponsor'] },
 ]
@@ -798,7 +799,7 @@ export interface FooterColumn {
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'runTournament', 'calendar', 'results', 'glossary'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
-  { title: 'Governance', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
+  { title: 'Governance', links: ['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'] },
 ]
 
@@ -856,6 +857,7 @@ export const SEARCH_SYNONYMS = {
   youth: 'scholastic',
   school: 'scholastic',
   'first tournament': 'scholastic',
+  history: 'history',
   bylaws: 'bylawsRules',
   rules: 'bylawsRules',
   minutes: 'minutes',

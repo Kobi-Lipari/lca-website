@@ -60,7 +60,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 78 with Site photos: src/pages/AdminSitePhotosPage.tsx, /admin/site-photos, behind sitePhotos.
     // 79 with the board's Member list: src/pages/BoardMembersPage.tsx, /board/members.
     // 80 with the Money page: src/pages/AdminMoneyPage.tsx, /admin/money.
-    expect(pages.length).toBe(80)
+    // 81 with Our history: src/pages/HistoryPage.tsx, /history.
+    expect(pages.length).toBe(81)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

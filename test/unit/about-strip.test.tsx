@@ -36,6 +36,7 @@ function strip(path: string) {
 describe('the About page tabs with newAbout on', () => {
   it.each([
     ['/about', 'About'],
+    ['/history', 'Our history'],
     ['/about/board', 'Board and regions'],
     ['/about/bylaws', 'Bylaws and rules'],
     ['/about/minutes', 'Minutes'],
@@ -43,7 +44,7 @@ describe('the About page tabs with newAbout on', () => {
     flags.aboutChampions = false
     const row = strip(path)
     const links = [...row.querySelectorAll('a')]
-    expect(links.map((a) => a.textContent)).toEqual(['About', 'Board and regions', 'Bylaws and rules', 'Minutes'])
+    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes'])
     for (const a of links) {
       const current = a.textContent === name
       expect(a.getAttribute('aria-current'), a.textContent!).toBe(current ? 'page' : null)
@@ -57,11 +58,11 @@ describe('the About page tabs with newAbout on', () => {
     }
   })
 
-  it('has State champions as a fifth tab with aboutChampions on, marked the same way, and no count or breadcrumb', () => {
+  it('has State champions as a sixth tab with aboutChampions on, marked the same way, and no count or breadcrumb', () => {
     flags.aboutChampions = true
     const row = strip('/about/champions')
     const links = [...row.querySelectorAll('a')]
-    expect(links.map((a) => a.textContent)).toEqual(['About', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
+    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
     expect(links.filter((a) => has(a, 'border-gold-ink')).map((a) => a.textContent)).toEqual(['State champions'])
     expect(row.textContent).not.toMatch(/\d+ sections?/i)
     expect(row.querySelector('ol, [aria-label="Breadcrumb"]')).toBeNull()

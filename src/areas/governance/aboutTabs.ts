@@ -2,27 +2,29 @@
 //
 // The tabs of the About page (WS14): each is a page of its own at its own
 // address, so the row is a row of links. The Champions tab is the honor roll;
-// it takes the fifth place when the aboutChampions switch is on (aboutTabs()),
-// and until then the row holds the other four.
+// it takes the last place when the aboutChampions switch is on (aboutTabs()),
+// and until then the row holds the others.
 import { FEATURES } from '@/lib/features'
+import { PAGES } from '@/lib/pageNames'
 
 export interface AboutTab {
-  id: 'about' | 'board' | 'bylaws' | 'minutes' | 'champions'
+  id: 'about' | 'history' | 'board' | 'bylaws' | 'minutes' | 'champions'
   label: string
   href: string
 }
 
 export const ABOUT_TABS: readonly AboutTab[] = [
   { id: 'about', label: 'About', href: '/about' },
+  { id: 'history', label: PAGES.history.name, href: PAGES.history.path },
   { id: 'board', label: 'Board and regions', href: '/about/board' },
   { id: 'bylaws', label: 'Bylaws and rules', href: '/about/bylaws' },
   { id: 'minutes', label: 'Minutes', href: '/about/minutes' },
 ]
 
-/** The Champions tab, in the fifth place. */
+/** The Champions tab, in the last place. */
 export const CHAMPIONS_TAB: AboutTab = { id: 'champions', label: 'State champions', href: '/about/champions' }
 
-/** The tabs on screen: the four, and the Champions tab with aboutChampions on, until State champions is a page of its own (championsPage). */
+/** The tabs on screen: those above, and the Champions tab with aboutChampions on, until State champions is a page of its own (championsPage). */
 export function aboutTabs(): readonly AboutTab[] {
   return FEATURES.aboutChampions && !FEATURES.championsPage ? [...ABOUT_TABS, CHAMPIONS_TAB] : ABOUT_TABS
 }

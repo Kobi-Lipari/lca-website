@@ -3,7 +3,7 @@
 // The new header's More menu (WS02; the About menu until decision 121):
 // More ▾ in the row of sections, and the panel it opens, with the
 // association's pages from src/lib/nav.ts (aboutMenu). Decision 123 trimmed
-// it: Governance and Scoresheet Scanner at the top under no heading, then
+// it: Governance, Our history and Scoresheet Scanner at the top under no heading, then
 // Get in Touch (Contact, Website Help), Support LCA (Donate) and Follow LCA
 // ("LCA on Facebook ↗", and "LCA on Instagram ↗" while the instagram switch
 // is on), each under a small heading, a hairline between groups. Governance

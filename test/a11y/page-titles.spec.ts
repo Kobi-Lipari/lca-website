@@ -28,6 +28,7 @@ const ROUTES: readonly Route[] = [
   { route: '/champions', page: 'champions' },
   { route: '/membership', page: 'membership' },
   { route: '/about', page: 'about' },
+  { route: '/history', page: 'history' },
   { route: '/governance/board', page: 'board' },
   { route: '/governance/bylaws', page: 'bylaws' },
   { route: '/governance/minutes', page: 'minutes' },
