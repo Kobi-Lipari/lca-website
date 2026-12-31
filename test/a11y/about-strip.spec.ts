@@ -24,6 +24,7 @@ const ON = 'a11y-on'
 const ROUTES = [
   { route: '/about', nav: 'About' },
   { route: '/history', nav: 'About' },
+  { route: '/history/longer', nav: 'About' },
   { route: '/about/board', nav: 'About' },
   { route: '/about/champions', nav: 'About' },
   { route: '/meeting', nav: 'About' },

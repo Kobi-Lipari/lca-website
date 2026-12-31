@@ -77,7 +77,13 @@ export const PAGES = {
   history: {
     name: 'Our history',
     path: '/history',
-    description: 'Chess in Louisiana by date, from the first known club in 1838 to today, with newspaper clippings and a link to the source of each date.',
+    description: "The Louisiana Chess Association's story by date, from 1909 to today: the founding, the state title, its presidents and the source of each date.",
+    section: 'about',
+  },
+  longerHistory: {
+    name: 'The longer history',
+    path: '/history/longer',
+    description: 'Every date we have found in Louisiana chess since 1838: early New Orleans clubs, visits by world champions, college matches and the state title.',
     section: 'about',
   },
   board: {
