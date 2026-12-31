@@ -169,7 +169,7 @@ describe('what Create account says before it is sent', () => {
     expect(document.body.textContent).toContain('An account is free and is not an LCA membership.')
     expect(screen.getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/join')
     const password = document.getElementById('password') as HTMLInputElement
-    expect(document.getElementById(password.getAttribute('aria-describedby')!)!.textContent).toBe('At least 6 characters.')
+    expect(document.getElementById(password.getAttribute('aria-describedby')!)!.textContent).toBe('At least 8 characters.')
     expect(screen.getByRole('link', { name: 'US Chess ID' }).getAttribute('href')).toBe('/glossary#us-chess-id')
     expect(screen.getByRole('link', { name: 'join US Chess' }).getAttribute('href')).toBe('https://new.uschess.org/join-us-chess')
   })
