@@ -164,7 +164,9 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
       // The round-ready emails' phases (WS07) reach the token and migration-lag files too; they have their own case below.
       'functions/utils/live/roundAlerts.ts',
     ]
-    const before = closure(ENTRY, (from, file) => from === ENTRY && imports.includes(file)).files
+    // The rating run reads the migration-lag file too, for the US Chess names (migration 0117), so that link is left out as well.
+    const before = closure(ENTRY, (from, file) => (from === ENTRY && imports.includes(file))
+      || (from === 'functions/utils/membership/ratingSnapshots.ts' && file === 'functions/utils/clubs/migrationLag.ts')).files
     expect([...files].filter((file) => !before.has(file) && !ROUND_ALERT_FILES.includes(file)).sort()).toEqual(CLUB_FILES)
     expect([...files].filter((file) => file.startsWith('functions/api/clubs/') || file === 'functions/utils/clubs/suggestions.ts')).toEqual([])
   })

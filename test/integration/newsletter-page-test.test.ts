@@ -43,7 +43,7 @@ import { onRequestPut as issuePut } from '../../functions/api/admin/mail/newslet
 import { onRequestPost as testPost, TEST_SERVICE_REFUSED } from '../../functions/api/admin/mail/newsletter/test'
 import { onRequestGet as preferencesGet } from '../../functions/api/mail/preferences/[token]'
 import { onRequestGet as unsubscribeGet } from '../../functions/api/mail/unsubscribe/[token]'
-import { listMessage, NO_CLEAR_ANSWER_WORDS } from '../../functions/utils/admin/campaigns'
+import { NO_CLEAR_ANSWER_WORDS } from '../../functions/utils/admin/campaigns'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY, MEDIA_MANAGER_SECOND_FACTOR } from '../../functions/utils/auth'
 import { listMailParts } from '../../functions/utils/mail/footer'

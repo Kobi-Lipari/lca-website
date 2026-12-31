@@ -139,7 +139,7 @@ describe('one copy of each', () => {
   const EMAIL_PLACES = [
     'domain/mail/pastedAddresses.ts', 'src/areas/clubs/editor.ts', 'src/pages/AdminEmailPage.tsx',
     'functions/api/admin/clubs.ts', 'functions/api/admin/clubs/[id].ts', 'functions/api/admin/campaigns/test.ts', 'functions/utils/admin/campaigns.ts',
-    'functions/utils/clubs/relay.ts', 'domain/events/manual.ts', 'domain/contracts/mail.ts',
+    'functions/utils/clubs/relay.ts', 'domain/events/manual.ts',
   ]
   const ESCAPE_PLACES: Array<[string, string]> = [
     ['src/areas/admin/newsletter/SidePreview.tsx', 'escapeHtml'], ['src/areas/clubs/components/LCAMap.tsx', 'escapeHtml'],
