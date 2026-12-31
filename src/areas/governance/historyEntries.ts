@@ -169,14 +169,6 @@ const Y1972: HistoryEntry = {
   ],
 }
 
-const Y1985: HistoryEntry = {
-  year: 1985,
-  says: ['David Pierson founds the Louisiana Scholastic Chess League.'],
-  sources: [
-    { name: 'Chess Life Online, November 25, 2006', href: 'https://www.uschess.org/content/view/6333' },
-  ],
-}
-
 const Y1998: HistoryEntry = {
   year: 1998,
   says: ['John D. Bick begins a run of six state titles in a row, the longest on our list.'],
@@ -185,19 +177,10 @@ const Y1998: HistoryEntry = {
   ],
 }
 
-const Y2005: HistoryEntry = {
-  year: 2005,
-  says: ['Hurricane Katrina floods New Orleans, and 12,000 chess sets with it. Chess Life Online calls 2005 to 2006 “the missing year” for scholastic chess there. The city’s school league plays again the next spring.'],
-  sources: [
-    { name: 'Chess Life Online, November 25, 2006', href: 'https://www.uschess.org/content/view/6333' },
-  ],
-}
-
 const Y2025: HistoryEntry = {
   year: 2025,
   says: ['Hikaru Nakamura, then number two in the world, wins all seven of his games at the state championship at Loyola University. The state title goes to Nicholas Matta, the best placed Louisiana player.'],
   sources: [
-    { name: 'Chess.com, September 2025', href: 'https://www.chess.com/news/view/nakamura-wins-louisiana-state-championship-candidates' },
     { name: 'ChessBase, September 11, 2025', href: 'https://en.chessbase.com/post/nakamura-louisiana-iowa-chess-ch-2025' },
   ],
 }
@@ -299,9 +282,7 @@ export const HISTORY_PARTS: readonly HistoryPart[] = [
           { name: 'US Chess Yearbook, 1977, pages 13 and 16', href: 'https://new.uschess.org/sites/default/files/media/documents/1977-yearbook.pdf' },
         ],
       },
-      Y1985,
       Y1998,
-      Y2005,
       Y2025,
     ],
   },
@@ -628,14 +609,12 @@ export const LONGER_PARTS: readonly HistoryPart[] = [
         says: ['Northwestern State beats the Shreveport Chess Team, 5½ to 2½, at the Shreveport YMCA.', 'The US Chess yearbook lists the association as its state chapter. The Louisiana Chess Association Bulletin is among the chess magazines it names.'],
         sources: [{ name: 'Current Sauce, March 1977', href: archive('CURRENTSAUCE19761977_NSULA', 102) }, { name: 'US Chess Yearbook, 1977, pages 13 and 16', href: 'https://new.uschess.org/sites/default/files/media/documents/1977-yearbook.pdf' }],
       },
-      Y1985,
       {
         year: 1986,
         says: ['Mark Diesen begins a run of three state titles in a row.'],
         sources: [CHAMPIONS],
       },
       Y1998,
-      Y2005,
       {
         year: 2016,
         says: [
@@ -644,7 +623,7 @@ export const LONGER_PARTS: readonly HistoryPart[] = [
         ],
         sources: [
           { name: 'US Chess, June 24, 2016', href: 'https://new.uschess.org/news/stoyko-and-ginsburg-are-us-senior-co-champs' },
-          { name: 'Chess.com, January 2017', href: 'https://www.chess.com/news/view/webster-doubles-up-at-pan-ams-8306' },
+          { name: 'US Chess, December 29, 2016', href: 'https://new.uschess.org/news/chess-is-big-but-not-easy-at-the-new-orleans-pan-ams' },
         ],
       },
       {

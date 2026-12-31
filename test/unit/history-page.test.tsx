@@ -56,7 +56,7 @@ describe('the dates', () => {
 
   it('are twenty on Our history, from 1909, each once, in order and on the longer history too', () => {
     const years = SHORT.map((e) => e.year)
-    expect(years).toEqual([1909, 1915, 1917, 1928, 1937, 1943, 1946, 1947, 1950, 1954, 1955, 1956, 1958, 1964, 1972, 1977, 1985, 1998, 2005, 2025])
+    expect(years).toEqual([1909, 1915, 1917, 1928, 1937, 1943, 1946, 1947, 1950, 1954, 1955, 1956, 1958, 1964, 1972, 1977, 1998, 2025])
     for (const year of years) expect(ENTRIES.map((e) => e.year)).toContain(year)
   })
 
@@ -97,9 +97,9 @@ describe('the dates', () => {
 
   it('leave the disputed champions of 1981 and 1985 out', () => {
     expect(EVERY.map((e) => e.year)).not.toContain(1981)
-    // 1985 is on the pages for the school league alone.
+    // 1985 has no entry: its champion is disputed.
     expect(EVERY.flatMap((e) => e.says).join(' ')).not.toMatch(/Prieto|Carlin/)
-    for (const e of EVERY.filter((e) => e.year === 1985)) expect(e.says).toEqual(['David Pierson founds the Louisiana Scholastic Chess League.'])
+    expect(EVERY.filter((e) => e.year === 1985)).toEqual([])
   })
 
   it('give the runs of titles the champion rows give', () => {
