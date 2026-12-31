@@ -21,5 +21,5 @@ export function clubDescription(
   city: string | null | undefined,
   region: string | null | undefined,
 ): string {
-  return clubPageDescription(about, statement) || clubPageDescription(cityLine(city, region), null)
+  return clubPageDescription(about, statement, city) || clubPageDescription(cityLine(city, region), null)
 }

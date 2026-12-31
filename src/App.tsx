@@ -39,6 +39,7 @@ const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ 
 const BoardMembersPage = lazy(() => import('@/pages/BoardMembersPage').then(m => ({ default: m.BoardMembersPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
 const HistoryPage = lazy(() => import('@/pages/HistoryPage').then(m => ({ default: m.HistoryPage })))
+const LongerHistoryPage = lazy(() => import('@/pages/LongerHistoryPage').then(m => ({ default: m.LongerHistoryPage })))
 const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
 const BylawsPage = lazy(() => import('@/pages/BylawsPage').then(m => ({ default: m.BylawsPage })))
@@ -127,6 +128,7 @@ const HERITAGE_PAGES = (
     <Route path="/meeting" element={<AnnualMeetingPage />} />
     <Route path="/about" element={<AboutPage />} />
     <Route path="/history" element={<HistoryPage />} />
+    <Route path="/history/longer" element={<LongerHistoryPage />} />
     <Route path="/champions" element={<ChampionsPage />} />
     {FEATURES.newAbout ? (
       <>

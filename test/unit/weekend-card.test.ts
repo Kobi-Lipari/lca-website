@@ -39,13 +39,13 @@ describe('weekendWindow', () => {
 })
 
 describe('days in words', () => {
-  it('names the Saturday and Sunday of the weekend', () => {
-    expect(weekendDaysWords(weekendWindow(at('2026-12-11T18:00:00Z')))).toBe('Dec 12 and 13')
+  it('names the Friday to Sunday of the weekend', () => {
+    expect(weekendDaysWords(weekendWindow(at('2026-12-11T18:00:00Z')))).toBe('Dec 11 to 13')
   })
 
   it('names both months when the weekend crosses a month', () => {
-    expect(weekendDaysWords({ fri: '2026-07-31', sat: '2026-08-01', sun: '2026-08-02' })).toBe('Aug 1 and 2')
-    expect(weekendDaysWords({ fri: '2026-07-30', sat: '2026-07-31', sun: '2026-08-01' })).toBe('Jul 31 and Aug 1')
+    expect(weekendDaysWords({ fri: '2026-07-31', sat: '2026-08-01', sun: '2026-08-02' })).toBe('Jul 31 to Aug 2')
+    expect(weekendDaysWords({ fri: '2026-07-30', sat: '2026-07-31', sun: '2026-08-01' })).toBe('Jul 30 to Aug 1')
   })
 
   it('says an event\'s days by weekday', () => {

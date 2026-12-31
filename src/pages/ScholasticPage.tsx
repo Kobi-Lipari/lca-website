@@ -224,7 +224,7 @@ function ScholasticPageToday() {
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
               <Button asChild variant="outline" className="mt-4 h-auto min-h-11 whitespace-normal py-2 text-ink">
-                <Link to="/contact">Contact LCA about scholastic chess</Link>
+                <Link to="/contact?to=scholastic-director">Contact LCA about scholastic chess</Link>
               </Button>
             </div>
           </div>

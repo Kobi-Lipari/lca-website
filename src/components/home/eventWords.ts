@@ -7,6 +7,7 @@ import { isLcaOrganizer } from '@domain/events/lcaListing'
 import { formatEventDates } from '@/lib/format'
 import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
+import { FEATURES } from '@/lib/features'
 
 /** "Sat, Oct 24", or "Sat, Oct 24 to Sun, Oct 25" for an event of more than one day; the year follows only when it is not this year. */
 export function eventDates(e: Pick<UnifiedTournament, 'start_date' | 'end_date'>): string {
@@ -26,6 +27,15 @@ export function eventLink(e: UnifiedTournament): { href: string; external: boole
 /** "12 of 40 spots filled", LCA events only, and only when the count is known. */
 export function spotsLine(e: UnifiedTournament): string | null {
   return e.source === 'lca' ? registrationSummary(e) : null
+}
+
+/**
+ * An event's page on this site, an outside event's too where there are partner pages (newTournaments), which carry the
+ * organizer's link; otherwise where eventLink goes.
+ */
+export function eventPageLink(e: UnifiedTournament): { href: string; external: boolean } | null {
+  if (e.source !== 'lca' && FEATURES.newTournaments) return { href: `/tournaments/p/${e.id}`, external: false }
+  return eventLink(e)
 }
 
 /** The place line: "Baton Rouge" or "Baton Rouge, TX" outside Louisiana. */

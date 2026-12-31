@@ -68,6 +68,7 @@ export const HERITAGE_ROUTES: readonly string[] = [
 export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
   '/about',
   '/history',
+  '/history/longer',
   '/about/board',
   '/about/bylaws',
   '/about/minutes',

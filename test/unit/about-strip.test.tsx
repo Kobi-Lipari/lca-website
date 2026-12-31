@@ -44,7 +44,7 @@ describe('the About page tabs with newAbout on', () => {
     flags.aboutChampions = false
     const row = strip(path)
     const links = [...row.querySelectorAll('a')]
-    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes'])
+    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting'])
     for (const a of links) {
       const current = a.textContent === name
       expect(a.getAttribute('aria-current'), a.textContent!).toBe(current ? 'page' : null)
@@ -58,11 +58,11 @@ describe('the About page tabs with newAbout on', () => {
     }
   })
 
-  it('has State champions as a sixth tab with aboutChampions on, marked the same way, and no count or breadcrumb', () => {
+  it('has State champions as a seventh tab with aboutChampions on, marked the same way, and no count or breadcrumb', () => {
     flags.aboutChampions = true
     const row = strip('/about/champions')
     const links = [...row.querySelectorAll('a')]
-    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'State champions'])
+    expect(links.map((a) => a.textContent)).toEqual(['About', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting', 'State champions'])
     expect(links.filter((a) => has(a, 'border-gold-ink')).map((a) => a.textContent)).toEqual(['State champions'])
     expect(row.textContent).not.toMatch(/\d+ sections?/i)
     expect(row.querySelector('ol, [aria-label="Breadcrumb"]')).toBeNull()
@@ -89,13 +89,19 @@ describe('the governance pages\' phone row', () => {
 
   it('with newAbout on, on the annual meeting page, draws the same strip with its own tab marked', () => {
     flags.newAbout = true
-    const r = row('/meeting')
+    const { container } = render(
+      <MemoryRouter initialEntries={['/meeting']}>
+        <GovLayout page="annualMeeting" title="Annual meeting" subtitle="x"><p>x</p></GovLayout>
+      </MemoryRouter>,
+    )
+    const r = nav(container, 'About')
     const current = r.querySelector('[aria-current="page"]') as HTMLElement
     expect(current.textContent).toBe('Annual meeting')
     expect(has(current, 'border-gold-ink', 'border-b-[3px]', 'font-semibold', 'text-ink', 'min-h-11')).toBe(true)
     expect([...r.querySelectorAll('a')].filter((a) => has(a, 'border-gold-ink'))).toHaveLength(1)
     expect(r.getAttribute('data-slot')).toBe('about-strip')
-    expect(has(r, 'overflow-x-auto', 'lg:hidden')).toBe(true)
+    expect(has(r, 'overflow-x-auto')).toBe(true)
+    expect(has(r, 'lg:hidden')).toBe(false)
   })
 
   it('with newAbout off, is the row it was, class for class, and carries no new attribute', () => {

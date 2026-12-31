@@ -13,7 +13,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
 import { DoorsHero as Doors } from '@/components/home/DoorsHero'
-import { eventDates, eventLink, placeLine, spotsLine } from '@/components/home/eventWords'
+import { eventDates, eventLink, eventPageLink, placeLine, spotsLine } from '@/components/home/eventWords'
 import {
   calendarSummary, countdownWords, dateRangeWords, daysAwayOf, nextUpcoming, nextUpEvent, nextUpKind, shortDayWords, sideEventsOf, weekdayRangeWords,
   type HeroPick,
@@ -147,6 +147,13 @@ const PANEL_BUTTON_STYLE = { background: '#C8A94A', color: '#1A2744' } as const
 /** Whether the calendar is still loading, could not be loaded, or is in. */
 export type CalendarState = 'loading' | 'error' | 'ready'
 
+/** A side event's name, linked to its page. */
+function SideName({ e }: { e: UnifiedTournament }) {
+  const link = eventPageLink(e)
+  if (!link || link.external) return <span className="min-w-0">{e.name}</span>
+  return <Link to={link.href} className="-my-2 inline-flex min-h-11 min-w-0 items-center underline underline-offset-4">{e.name}</Link>
+}
+
 function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, sponsors = null, random, tight = false, cover }: { cover?: number; tight?: boolean; events: readonly UnifiedTournament[] | undefined; event: UnifiedTournament | null; now: number; calendar?: CalendarState; lighter?: boolean; sponsors?: PublicSponsors | null; random?: () => number }) {
   const tournaments = navEntry('tournaments').href ?? ''
   const summary = useMemo(() => calendarSummary(events, now), [events, now])
@@ -196,7 +203,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
 
   const start = event.start_date.slice(0, 10)
   const end = event.end_date?.slice(0, 10)
-  const link = eventLink(event)
+  const link = eventPageLink(event)
   const countdown = countdownWords(daysAwayOf(event, now))
   // homeOnce: the lighter card lists up to two more events from the same weekend and place under its button, unless a sponsor
   // panel is showing at the top (then the card is as it was).
@@ -263,7 +270,7 @@ function GlassPanel({ events, event, now, calendar = 'ready', lighter = false, s
           <ul aria-labelledby="home-same-weekend" className="m-0 mt-1 list-none p-0 text-sm min-[901px]:mt-0" style={{ color: '#FFFFFF' }}>
             {sides.map((e, i) => (
               <li key={e.id} className="flex items-baseline justify-between gap-3 py-2 min-[901px]:py-1" style={i > 0 ? { borderTop: hairline(0.15) } : undefined}>
-                <span className="min-w-0">{e.name}</span>
+                <SideName e={e} />
                 <span className="flex-none tabular-nums">{shortDayWords(e.start_date.slice(0, 10))}</span>
               </li>
             ))}

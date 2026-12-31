@@ -3,8 +3,8 @@
 // The About area's section tabs on the a11y-on build (newAbout on): a thick
 // underline in the deeper gold on the tab on screen, plain tabs on a thin rule
 // otherwise (src/areas/governance/components/aboutStrip.ts). At 1280 and 390,
-// light and dark, on the About page's tabs and, on a phone, on the annual
-// meeting page, whose phone row is the same strip:
+// light and dark, on the About page's tabs, the annual meeting page's among
+// them:
 //
 // - one tab is current, by aria-current, with a 3 pixel underline in the gold
 //   that reaches 3:1 on the page, its words bolder; the others have no underline
@@ -24,8 +24,10 @@ const ON = 'a11y-on'
 const ROUTES = [
   { route: '/about', nav: 'About' },
   { route: '/history', nav: 'About' },
+  { route: '/history/longer', nav: 'About' },
   { route: '/about/board', nav: 'About' },
   { route: '/about/champions', nav: 'About' },
+  { route: '/meeting', nav: 'About' },
 ] as const
 
 type Rgb = [number, number, number, number]
@@ -47,8 +49,7 @@ const ratio = (a: Rgb, b: Rgb) => {
 
 for (const scheme of ['light', 'dark'] as const) {
   for (const width of [1280, 390]) {
-    const cases = [...ROUTES.map((r) => ({ ...r })), ...(width < 1024 ? [{ route: '/meeting', nav: 'Governance' }] : [])]
-    for (const { route, nav } of cases) {
+    for (const { route, nav } of ROUTES) {
       test(`${route} at ${width}, ${scheme}: the current tab has the thick gold underline and the strip holds its contrast, size and scroll`, async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== ON, 'newAbout is on in the a11y-on build only')
         await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })

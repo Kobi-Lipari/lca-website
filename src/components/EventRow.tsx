@@ -9,8 +9,8 @@
 //
 // The row is only the look: the pages pass in the facts. A page whose rows select (the Tournaments list, which opens
 // the event's details beside or under the list) passes `onSelect`; the name and date then form one button and the action
-// stays a link of its own, so nothing is nested. Under 480 px the action drops under the words so the row never scrolls
-// sideways at 320.
+// stays a link of its own, so nothing is nested. Under 600 px the action drops under the words, so the words are never
+// squeezed into a thin column and the row never scrolls sideways at 320.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
@@ -103,7 +103,7 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
         <div className={lead}>{body}</div>
       )}
       {action && (
-        <div className="max-[479px]:col-start-1 max-[479px]:row-start-2 max-[479px]:pl-[calc(4rem+0.75rem)] min-[480px]:self-center">
+        <div className="max-[599px]:col-start-1 max-[599px]:row-start-2 max-[599px]:pl-[calc(4rem+0.75rem)] min-[600px]:self-center">
           {lca && !quiet ? (
             <Button asChild variant="gold" className="h-11 min-w-11 px-4 text-sm">
               <Link to={action.href} aria-label={`${action.label} for ${name}`}>{action.label}</Link>

@@ -54,6 +54,9 @@ async function open() {
 }
 const noteOf = (html: string) => JSON.parse(/<script type="application\/json" id="site-photos-note">(.*?)<\/script>/.exec(html)![1]) as Record<string, { id: string }>
 
+/** The page without the home page's own address, which every answer carries: what is left must be the shell. */
+const bare = (html: string) => html.replace(/ {4}<link rel="canonical" href="[^"]+\/" \/>\n {4}<meta property="og:url" content="[^"]+\/" \/>\n {2}/, '')
+
 describe('the first HTML of / with a site photo chosen', () => {
   it('holds the same id for the note as the page reads', () => {
     expect(NOTE_ID).toBe(SITE_PHOTO_NOTE_ID)
@@ -92,16 +95,16 @@ describe('the first HTML of / with a site photo chosen', () => {
 })
 
 describe('the first HTML of / with nothing to add', () => {
-  it('is the shell, as it was, with the switch off, with no photo chosen, and with a row that holds nothing a page can read', async () => {
+  it('is the shell but for its address, with the switch off, with no photo chosen, and with a row that holds nothing a page can read', async () => {
     await keep([photo(A)])
     for (const flag of ['photosOn', 'settingsOn'] as const) {
       flags[flag] = false
-      expect((await open()).html).toBe(SHELL)
+      expect(bare((await open()).html)).toBe(SHELL)
       flags[flag] = true
     }
     await env.DB.prepare("DELETE FROM site_settings WHERE key = 'photos.homeTop'").run()
-    expect((await open()).html).toBe(SHELL)
+    expect(bare((await open()).html)).toBe(SHELL)
     await env.DB.prepare("INSERT INTO site_settings (key, value, updated_by) VALUES ('photos.homeTop', 'not json', NULL)").run()
-    expect((await open()).html).toBe(SHELL)
+    expect(bare((await open()).html)).toBe(SHELL)
   })
 })

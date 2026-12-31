@@ -5,13 +5,19 @@ import { loadEvents, readEventsFilter } from '../../../utils/events/discovery'
 import { MANUAL_EVENTS_ON, readManualListing } from '../../../utils/events/external'
 import { settingOn } from '../../../utils/siteSettings'
 
+/** The days between two dates, either way; 0 when either cannot be read, which leaves the order as it was. */
+function daysApart(a: string, b: string | null): number {
+  const days = Math.abs(Date.parse(a.slice(0, 10)) - Date.parse((b ?? '').slice(0, 10))) / 86_400_000
+  return Number.isNaN(days) ? 0 : days
+}
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 /**
  * GET /api/events/partner/:slug (WS04, public): one partner listing as the
  * partner page draws it: the listing's own fields as the clearinghouse sync
  * wrote them (any may be blank), when the sync last touched it, and the
- * other upcoming events in the same city. 404 for a slug that is not a
+ * other upcoming events in the same city, those nearest its date first. 404 for a slug that is not a
  * partner listing; a listing that is itself an LCA event is not one.
  */
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -31,6 +37,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const { events } = await loadEvents(context.env.DB, readEventsFilter(new URLSearchParams('region=nearby')))
     near = events
       .filter((e) => e.city && e.city.toLowerCase() === found.city!.toLowerCase() && e.id !== found.id)
+      // Nearest this event's own date first, not nearest today.
+      .sort((a, b) => daysApart(a.start_date, found.start_date) - daysApart(b.start_date, found.start_date))
       .slice(0, 4)
       .map((e) => ({ id: e.id, source: e.source, slug: e.slug, name: e.name, start_date: e.start_date }))
   }

@@ -1,6 +1,6 @@
 // functions/index.ts
 //
-// Serves the normal app shell for `/`, with the hero picture's preload written
+// Serves the normal app shell for `/`, with the page's canonical link (and og:url) and the hero picture's preload written
 // into the head, so the browser asks for the picture while it reads the first
 // HTML and not after its script has run (Lighthouse: "Request is discoverable
 // in initial document"). The hero draws its photo in every rung, so the preload does not wait for
@@ -10,7 +10,9 @@
 // for the site). With a site photo chosen for the top (sitePhotos) it writes that photo's preload and a note naming
 // it instead, and the page is not cached for others. Anything that goes wrong returns the shell untouched.
 import { HERO_PRELOAD_FILE, heroPreloadTag, type HeroPreloadManifest } from '../domain/events/heroPicture'
+import { escapeHtmlAttribute } from '../domain/format/html'
 import type { Env } from './types'
+import { resolveSiteUrl } from './utils/site'
 import { choosePhoto, photoNote, photoPreloadTag } from './utils/sitePhotoHead'
 import { readPublic } from './utils/sitePhotos'
 import { SITE_PHOTOS_ON, SITE_SETTINGS_ON } from './utils/siteSettingsSwitch'
@@ -23,10 +25,19 @@ async function heroManifest(context: Parameters<PagesFunction<Env>>[0]): Promise
   return Array.isArray(body.avif) ? { avif: body.avif, ...(typeof body.sizes === 'string' && body.sizes.length < 200 ? { sizes: body.sizes } : {}) } : null
 }
 
+/** The page with the home page's own address written into its head. */
+function withAddress(page: Response, address: string): Response {
+  const href = escapeHtmlAttribute(address)
+  return new HTMLRewriter()
+    .on('head', { element(el) { el.append(`    <link rel="canonical" href="${href}" />\n    <meta property="og:url" content="${href}" />\n  `, { html: true }) } })
+    .transform(page)
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const shell = await context.next()
+  let shell = await context.next()
   try {
     if (!shell.ok || !(shell.headers.get('Content-Type') ?? '').includes('text/html')) return shell
+    shell = withAddress(shell, `${resolveSiteUrl(context.env, context.request)}/`)
     // A site photo chosen for the home page's top (sitePhotos): its preload and a note naming it, in place of the built-in
     // picture's preload. Chosen here, once for this request, so a random pick is the one the preload fetches.
     if (SITE_SETTINGS_ON && SITE_PHOTOS_ON) {

@@ -40,6 +40,7 @@ const NAMED: Record<string, { key: PageKey } & Partial<PagePlaceholderShape>> = 
   '/membership': { key: 'membership', photo: 'membership' },
   '/about': { key: 'about', heritage: true, body: 'detail', photo: 'about' },
   '/history': { key: 'history', heritage: true, body: 'detail', photo: 'about' },
+  '/history/longer': { key: 'longerHistory', heritage: true, body: 'detail', photo: 'about' },
   '/about/board': { key: 'board', heritage: true },
   '/about/bylaws': { key: 'bylaws', heritage: true },
   '/about/minutes': { key: 'minutes', heritage: true },

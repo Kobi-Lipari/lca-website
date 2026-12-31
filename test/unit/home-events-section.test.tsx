@@ -140,7 +140,7 @@ describe('the empty calendar', () => {
     expect(screen.getByText('Nothing on the calendar right now.')).toBeTruthy()
     expect(screen.getAllByText('Add the LCA calendar to your phone')).toHaveLength(1)
     expect(screen.queryByRole('group', { name: 'Filter events' })).toBeNull()
-    expect(screen.getByText(/No tournaments on Dec 12 and 13/)).toBeTruthy()
+    expect(screen.getByText(/No tournaments on Dec 11 to 13/)).toBeTruthy()
   })
 
   it('shows nothing of the list or panel while loading', () => {
@@ -166,7 +166,7 @@ describe('the cards by width', () => {
 
   it('on a Friday with no weekend tournament lists the clubs that meet and the next tournament', () => {
     draw()
-    expect(screen.getByText('No tournaments on Dec 12 and 13, but clubs meet')).toBeTruthy()
+    expect(screen.getByText('No tournaments on Dec 11 to 13, but clubs meet')).toBeTruthy()
     expect(screen.getByText('Fixture Slidell Club')).toBeTruthy()
     expect(screen.getByText('Tonight, 7:00 PM')).toBeTruthy()
     expect(screen.getByText('Sat, 10:00 AM')).toBeTruthy()

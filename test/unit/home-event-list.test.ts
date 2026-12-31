@@ -147,7 +147,7 @@ describe('sideData', () => {
   it('a weekend with no tournament has the clubs and the next tournament, and no main event', () => {
     const d = sideData(events, clubs, [champ('c', 2026)], now)
     expect(d.weekend.main).toBeNull()
-    expect(d.weekend.daysWords).toBe('Dec 12 and 13')
+    expect(d.weekend.daysWords).toBe('Dec 11 to 13')
     expect(d.weekend.clubs.map((c) => [c.name, c.when])).toEqual([['Slidell Chess Club', 'Tonight, 7:00 PM']])
     expect(d.weekend.next?.id).toBe('open')
   })

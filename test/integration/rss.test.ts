@@ -1,8 +1,7 @@
 // test/integration/rss.test.ts
-// /news/rss.xml (WS10): the site's stories and the Facebook posts promoted to
-// stories, newest first, as RSS 2.0 that a reader can parse. A hidden post, a
-// draft and a mirrored post with no page are never in it. Every title here is
-// made up.
+// /news/rss.xml (WS10): the posts News lists, newest first, as RSS 2.0 that a
+// reader can parse. A mirrored Facebook post with no page links to Facebook. A
+// hidden post and a draft are never in it. Every title here is made up.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
 import { onRequestGet } from '../../functions/news/rss.xml'
@@ -39,7 +38,7 @@ describe('the feed', () => {
     expect((xml.match(/<item>/g) ?? []).length).toBe((xml.match(/<\/item>/g) ?? []).length)
   })
 
-  it('carries promoted posts and leaves out drafts, hidden posts and unpromoted mirrored posts', async () => {
+  it('carries promoted posts, links an unpromoted mirrored post to Facebook, and leaves out drafts and hidden posts', async () => {
     await seedPost({ slug: 'a-story', title: 'A story' })
     await seedPost({ slug: 'a-promoted', source: 'facebook', promoted: true, title: 'A promoted one' })
     await seedPost({ slug: 'a-draft', status: 'draft' })
@@ -48,7 +47,9 @@ describe('the feed', () => {
     const xml = await (await get()).text()
     expect(xml).toContain('/news/a-story<')
     expect(xml).toContain('/news/a-promoted<')
-    for (const gone of ['a-draft', 'a-hidden', 'fb-900']) expect(xml).not.toContain(gone)
+    expect(xml).toContain('<link>https://www.facebook.com/example/posts/900</link>')
+    // The mirrored post has no page here, so no address here is given for it.
+    for (const gone of ['a-draft', 'a-hidden', '/news/fb-900']) expect(xml).not.toContain(gone)
   })
 
   it('is still a feed when there are no stories', async () => {

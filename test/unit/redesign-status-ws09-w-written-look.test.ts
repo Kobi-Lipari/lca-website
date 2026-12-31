@@ -143,7 +143,9 @@ describe('REDESIGN_STATUS.md, checkpoint W, the written page: the parts against 
     expect(read(HTML)).toContain('return `<main ${WRITTEN_PAGE_MARK}><style>${WRITTEN_PAGE_STYLE}</style>${words}</main>`')
     expect(read('src/main.tsx')).toContain('createRoot(document.getElementById(\'root\')!).render(')
     for (const file of ['public/_headers', 'index.html', 'functions/clubs/[id].ts']) expect(read(file), file).not.toMatch(/^\s*Content-Security-Policy:/im) // only an enforcing policy; the report-only one in public/_headers blocks nothing
-    expect(readdirSync(join(ROOT, 'functions')).filter((name) => name.startsWith('_middleware'))).toEqual([])
+    // The one middleware answers 404 for an unknown address and redirects old ones; it writes no policy.
+    expect(readdirSync(join(ROOT, 'functions')).filter((name) => name.startsWith('_middleware'))).toEqual(['_middleware.ts'])
+    expect(read('functions/_middleware.ts')).not.toContain('Content-Security-Policy')
     expect(bullet(block, '- **Scoped.**')).toContain('`main[data-club-written-page]`')
     expect(WRITTEN_PAGE_MARK).toBe('data-club-written-page')
   })

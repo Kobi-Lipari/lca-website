@@ -13,8 +13,7 @@ import type { EventRow } from '@domain/contracts'
 import { venueAndCity } from '@domain/events/publicName'
 import { Button } from '@/components/ui/button'
 import { OrganizerSiteButton } from '../OrganizerSiteButton'
-import { ratingWords } from '../../ratingWords'
-import { eventPath, placeOf, typeWords } from './eventsView'
+import { eventPath, formatWords, placeOf } from './eventsView'
 
 /** The site a link opens, as a person says it: the host without "www.". Empty when the address cannot be read. */
 function siteName(href: string): string {
@@ -43,7 +42,7 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
     <div id={id} data-slot="row-details" className="space-y-3 border-t border-hairline px-3 py-3">
       <dl className="grid gap-2">
         <Fact term="Where">{venueAndCity(row.venue, placeOf(row)) || 'Not listed yet'}</Fact>
-        <Fact term="Format">{typeWords(row)}{row.rating_system ? ` · ${ratingWords(row.rating_system)}` : ''}</Fact>
+        <Fact term="Format">{formatWords(row)}</Fact>
         <Fact term="Run by">{row.organizer ?? (lca ? 'Louisiana Chess Association' : 'Not listed yet')}</Fact>
       </dl>
       {mark && <p className="text-base font-semibold text-ink">{mark.words}</p>}

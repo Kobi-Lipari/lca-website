@@ -1,6 +1,6 @@
 // src/pages/HistoryPage.tsx
 //
-// Our history, at /history: the dates of organized chess in Louisiana, each
+// Our history, at /history: the association's own story by date, each date
 // with its source (src/areas/governance/historyEntries.ts).
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { HistoryTimeline } from '@/areas/governance/components/HistoryTimeline'

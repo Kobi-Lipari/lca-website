@@ -354,9 +354,9 @@ describe('one label per destination', () => {
     )
     const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
     const inSheet = words(sheet)
-    // Since decision 125 the About tile is a link straight to Governance, so the sheet has no second level to open.
+    // The About tile is a link straight to the About page, so the sheet has no second level to open.
     const aboutTile = sheet.querySelector('[data-slot="menu-sheet-row"][data-section="about"]') as HTMLAnchorElement
-    expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/governance/board')
+    expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/about')
     for (const id of IDS) {
       const label = navLabel(id)
       expect(inFooter, `footer: ${label}`).toContain(label)

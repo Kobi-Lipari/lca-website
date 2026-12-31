@@ -40,6 +40,7 @@ export const PAGES: readonly PublicPage[] = [
   { route: '/join', drawn: 'main h1', builds: ['a11y-membership'] },
   { route: '/about', drawn: 'main h1' },
   { route: '/history', drawn: 'main h1' },
+  { route: '/history/longer', drawn: 'main h1' },
   { route: '/governance/board', drawn: 'main h1' },
   { route: '/governance/bylaws', drawn: 'main h1' },
   { route: '/governance/minutes', drawn: 'main h1' },

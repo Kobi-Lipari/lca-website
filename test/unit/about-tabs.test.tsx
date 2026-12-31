@@ -46,9 +46,9 @@ async function site(path: string) {
 const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board and regions'], ['/about/bylaws', 'Bylaws and rules'], ['/about/minutes', 'Minutes'], ['/about/champions', 'State champions']]
 
 describe('the tabs', () => {
-  it('are five, at their own addresses, and the Champions tab takes the last place with aboutChampions on', () => {
-    expect(ABOUT_TABS.map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes'])
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
+  it('are six, at their own addresses, and the Champions tab takes the last place with aboutChampions on', () => {
+    expect(ABOUT_TABS.map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/meeting'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/meeting', '/about/champions'])
   })
 
   it.each(TABS)('%s marks its tab, shows Last updated, and has one main', async (path, name) => {
@@ -57,7 +57,7 @@ describe('the tabs', () => {
     const current = row.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0].textContent).toBe(name)
-    expect(row.querySelectorAll('a')).toHaveLength(6)
+    expect(row.querySelectorAll('a')).toHaveLength(7)
     // The Champions tab has no records of its own to date the page by, and says so.
     expect(c.querySelector('[data-slot="last-updated"]')!.textContent).toMatch(path === '/about/champions' ? /^Last updated: not yet recorded$/ : /^Last updated /)
     expect(c.querySelectorAll('main')).toHaveLength(1)

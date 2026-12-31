@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 export interface ContentsItem {
   id: string
   label: string
+  /** A part of the entry above it, set in from it. */
+  sub?: boolean
 }
 
 /** The id of the entry whose section is on screen: the last one whose top has passed a line a little below the top. */
@@ -60,6 +62,7 @@ function Links({ items, current, onGo }: { items: readonly ContentsItem[]; curre
               aria-current={on ? 'location' : undefined}
               className={cn(
                 'flex min-h-11 items-center border-l-4 px-3 py-2 text-sm',
+                item.sub && 'pl-6',
                 on ? 'border-brand-navy bg-muted font-semibold text-ink' : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >

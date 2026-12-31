@@ -1,7 +1,7 @@
 // src/components/home/WeekendCard.tsx
 //
 // THIS WEEKEND (build spec 5.4). With a tournament that Friday to Sunday: the event, "Sat to Mon · New Orleans",
-// the other events that weekend and "See the weekend". With none: "No tournaments on Dec 12 and 13, but clubs
+// the other events that weekend and "See the weekend". With none: "No tournaments on Dec 11 to 13, but clubs
 // meet", up to three clubs that meet that Friday to Sunday with their times, then the next tournament.
 import { formatEventDate } from '@/lib/format'
 import { placeLine } from '@/components/home/eventWords'

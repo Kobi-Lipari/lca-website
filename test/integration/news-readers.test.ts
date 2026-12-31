@@ -54,12 +54,13 @@ describe('a mirrored post that was never promoted', () => {
     expect(await res.text()).toContain('id="root"')
   })
 
-  it('is never in search and never in the feed', async () => {
+  it('is never in search, and in the feed only as the Facebook post', async () => {
     await seedPost({ slug: 'fb-778', source: 'facebook', facebookId: '778', title: 'Zebrafish tournament on Facebook', published: new Date().toISOString().slice(0, 10) })
     const found = await invoke(searchGet, { path: '/api/search?q=zebrafish' })
     expect(JSON.stringify(await found.json())).not.toContain('fb-778')
     const rss = await (await rssGet({ request: new Request('https://lca-website.pages.dev/news/rss.xml'), env } as never)).text()
-    expect(rss).not.toContain('fb-77')
+    expect(rss).not.toContain('/news/fb-77')
+    expect(rss).toContain('<link>https://www.facebook.com/example/posts/778</link>')
   })
 })
 

@@ -8,7 +8,7 @@ import { FEATURES } from '@/lib/features'
 import { PAGES } from '@/lib/pageNames'
 
 export interface AboutTab {
-  id: 'about' | 'history' | 'board' | 'bylaws' | 'minutes' | 'champions'
+  id: 'about' | 'history' | 'board' | 'bylaws' | 'minutes' | 'meeting' | 'champions'
   label: string
   href: string
 }
@@ -19,6 +19,7 @@ export const ABOUT_TABS: readonly AboutTab[] = [
   { id: 'board', label: 'Board and regions', href: '/about/board' },
   { id: 'bylaws', label: 'Bylaws and rules', href: '/about/bylaws' },
   { id: 'minutes', label: 'Minutes', href: '/about/minutes' },
+  { id: 'meeting', label: PAGES.annualMeeting.name, href: PAGES.annualMeeting.path },
 ]
 
 /** The Champions tab, in the last place. */

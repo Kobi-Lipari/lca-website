@@ -98,15 +98,14 @@ describe('the governance menu names', () => {
     flags.newAbout = true
     flags.aboutChampions = true
     const { container } = render(
-      <MemoryRouter initialEntries={['/meeting']}>
-        <GovLayout title="Annual meeting" subtitle="Open to all"><p>Body</p></GovLayout>
+      <MemoryRouter initialEntries={['/champions']}>
+        <GovLayout title="State champions" subtitle="Since 1915"><p>Body</p></GovLayout>
       </MemoryRouter>,
     )
     const read = (selector: string) => Array.from(container.querySelectorAll(selector)).map((a) => [a.textContent, a.getAttribute('href')])
     const want = [['About LCA', '/about'], ['Our history', '/history'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting'], ['State champions', '/about/champions']]
     expect(read('aside nav a')).toEqual(want)
     expect(read('nav[aria-label="Governance"] a')).toEqual(want)
-    expect(container.querySelector('aside nav a[aria-current="page"]')!.textContent).toBe('Annual meeting')
-    expect(container.querySelector('nav[aria-label="Governance"] a[aria-current="page"]')!.textContent).toBe('Annual meeting')
+    expect(container.querySelectorAll('a[aria-current="page"]')).toHaveLength(0)
   })
 })

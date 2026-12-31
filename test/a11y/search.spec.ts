@@ -69,6 +69,8 @@ for (const scheme of SCHEMES) {
       await expectTarget(panel(page).getByRole('button', { name: 'Close search' }), 'Close')
       await input(page).fill('fixture')
       await expect(page.getByRole('listbox')).toBeVisible()
+      // The answer is in: until then See all is the only row, and an arrow pressed early stays with it as results land above.
+      await expect(panel(page).getByRole('status').filter({ hasText: /\bresults?\b/ })).toHaveCount(1)
       await expect(page.getByRole('option').first()).toBeVisible()
       for (const option of await page.getByRole('option').all()) await expectTarget(option, 'a result row')
       expect(await axe(page, '[data-slot="search-panel"]'), 'axe on the open panel').toEqual([])

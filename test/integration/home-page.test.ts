@@ -38,6 +38,9 @@ const assetsWith = (body: unknown, type = 'application/json'): Env['ASSETS'] => 
     : new Response('not found', { status: 404 })),
 }) as unknown as Env['ASSETS']
 
+/** The page without the home page's own address, which every answer carries: what is left must be the shell. */
+const bare = (html: string) => html.replace(/ {4}<link rel="canonical" href="[^"]+\/" \/>\n {4}<meta property="og:url" content="[^"]+\/" \/>\n {2}/, '')
+
 describe('the first HTML of /', () => {
   it('names the hero picture, the files and the sizes the hero draws', async () => {
     await seedTournament({ name: 'Sample Fall Open', date: day(10) })
@@ -73,11 +76,17 @@ describe('the first HTML of /', () => {
 
   it('serves the shell untouched when the build wrote no file, a file that is not JSON, or no list', async () => {
     await seedTournament({ date: day(10) })
-    expect((await open(undefined)).html).toBe(SHELL)
-    expect((await open({ fetch: async () => new Response('missing', { status: 404 }) } as unknown as Env['ASSETS'])).html).toBe(SHELL)
-    expect((await open(assetsWith(MANIFEST, 'text/html'))).html).toBe(SHELL)
-    expect((await open(assetsWith({ avif: 'no' }))).html).toBe(SHELL)
-    expect((await open(assetsWith({ avif: [] }))).html).toBe(SHELL)
+    expect(bare((await open(undefined)).html)).toBe(SHELL)
+    expect(bare((await open({ fetch: async () => new Response('missing', { status: 404 }) } as unknown as Env['ASSETS'])).html)).toBe(SHELL)
+    expect(bare((await open(assetsWith(MANIFEST, 'text/html'))).html)).toBe(SHELL)
+    expect(bare((await open(assetsWith({ avif: 'no' }))).html)).toBe(SHELL)
+    expect(bare((await open(assetsWith({ avif: [] }))).html)).toBe(SHELL)
+  })
+
+  it('names its one address, whatever else the head gets', async () => {
+    const { html } = await open(undefined)
+    expect(html.match(/<link rel="canonical" href="[^"]+\/" \/>/g)).toHaveLength(1)
+    expect(html).toContain('<meta property="og:url"')
   })
 
   it('leaves a shell that is not HTML alone', async () => {

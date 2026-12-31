@@ -1,7 +1,7 @@
 // test/a11y/history.spec.ts
 //
-// The History page (/history) on the a11y-on build, light and dark, on a
-// phone and a desktop: no axe violation, no sideways scroll, every clipping
+// Our history (/history) and The longer history (/history/longer) on the
+// a11y-on build, light and dark, on a phone and a desktop: no axe violation, no sideways scroll, every clipping
 // loads as it is reached at the size written, and its tab is the current one.
 // The homepage's Since 1909 address opens on the founding notice, and the
 // address it had on About LCA before leads there too.
@@ -11,17 +11,22 @@ import { expect, openDrawn, test } from './support'
 const ON = 'a11y-on'
 test.use({ reducedMotion: 'reduce' })
 
+const HISTORY_PAGES = [
+  { route: '/history', name: 'Our history', drawn: '#since-1909', clippings: 4 },
+  { route: '/history/longer', name: 'The longer history', drawn: '#since-1909', clippings: 17 },
+] as const
+
 for (const scheme of ['light', 'dark'] as const) {
   for (const width of [390, 1280]) {
-    test(`/history at ${width}, ${scheme}: no violation, no sideways scroll, every clipping loads`, async ({ page }, testInfo) => {
+    for (const { route, name, drawn, clippings } of HISTORY_PAGES) test(`${route} at ${width}, ${scheme}: no violation, no sideways scroll, every clipping loads`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the About tabs are on in the a11y-on build only')
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
       await page.setViewportSize({ width, height: 844 })
-      await openDrawn(page, '/history', [page.getByRole('heading', { level: 1, name: 'Our history' }), page.locator('#since-1909')])
+      await openDrawn(page, route, [page.getByRole('heading', { level: 1, name }), page.locator(drawn)])
       await expect(page.getByRole('navigation', { name: 'About' }).locator('[aria-current="page"]')).toHaveText('Our history')
       const pictures = page.locator('[data-slot="history"] img')
       const count = await pictures.count()
-      expect(count).toBeGreaterThan(10)
+      expect(count).toBe(clippings)
       for (let i = 0; i < count; i += 1) {
         const picture = pictures.nth(i)
         const before = await picture.evaluate((el) => el.getBoundingClientRect().height)

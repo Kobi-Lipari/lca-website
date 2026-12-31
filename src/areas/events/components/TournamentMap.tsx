@@ -97,7 +97,7 @@ function EventRow({ t, selected, onSelect }: { t: UnifiedTournament; selected: b
       aria-current={selected ? 'true' : undefined}
       onClick={() => onSelect(t)}
       className={cn(
-        'flex min-h-11 w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/60',
+        'relative flex min-h-11 w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted/60',
         selected && 'bg-lca-gold/12 shadow-[inset_2px_0_0_var(--color-lca-gold)]',
       )}
     >
@@ -426,7 +426,7 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
               <h2 id={`${ids}-towns`} className="text-base font-semibold text-ink">By town</h2>
               <p className="text-sm text-muted-foreground">Every tournament on the map, listed by its town.</p>
             </div>
-            <ul className="columns-1 gap-0 p-1.5 sm:columns-2 sm:[column-rule:1px_solid_var(--color-border)] lg:min-h-0 lg:flex-1 lg:columns-1 lg:overflow-y-auto">
+            <ul className="columns-1 gap-0 p-1.5 sm:columns-2 sm:[column-rule:1px_solid_var(--color-border)] lg:min-h-0 lg:flex-1 lg:columns-auto lg:overflow-y-auto">
               {pins.map((pin) => (
                 <li key={pin.key} className="break-inside-avoid px-1.5 pb-2 pt-2.5">
                   <h3 className="flex items-center justify-between gap-2 px-2.5 pb-1 text-sm font-semibold text-ink">

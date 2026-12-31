@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// The History page's dates: src/areas/governance/historyEntries.ts and
-// src/areas/governance/components/HistoryTimeline.tsx, with the founding
-// notice's clipping the homepage links to.
+// The two history pages' dates: src/areas/governance/historyEntries.ts and
+// src/areas/governance/components/HistoryTimeline.tsx, with the presidents
+// and the founding notice's clipping the homepage links to.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
@@ -12,16 +12,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const getChampions = vi.fn()
 vi.mock('@/areas/events/api', async (original) => ({ ...(await original<object>()), getChampions: () => getChampions() }))
 
-const { HistoryTimeline } = await import('@/areas/governance/components/HistoryTimeline')
-const { HISTORY_PARTS, withChampionDates } = await import('@/areas/governance/historyEntries')
+const { HistoryTimeline, LongerHistoryTimeline } = await import('@/areas/governance/components/HistoryTimeline')
+const { HISTORY_PARTS, LONGER_PARTS, PRESIDENTS, withChampionDates } = await import('@/areas/governance/historyEntries')
 const { AboutPage } = await import('@/pages/AboutPage')
 const { FOUNDING_CLIPPING_PATH, FOUNDING_NOTICE_HREF } = await import('@/lib/foundingNotice')
 const { navEntry, aboutMenu, footerColumns, searchPages, sectionFor } = await import('@/lib/nav')
 const { aboutTabs, tabOf } = await import('@/areas/governance/aboutTabs')
 
 const ROOT = resolve(__dirname, '../..')
-const ENTRIES = HISTORY_PARTS.flatMap((part) => part.entries)
+const SHORT = HISTORY_PARTS.flatMap((part) => part.entries)
+const ENTRIES = LONGER_PARTS.flatMap((part) => part.entries)
+const EVERY = [...SHORT, ...ENTRIES]
 const draw = (path = '/history') => render(<MemoryRouter initialEntries={[path]}><HistoryTimeline /></MemoryRouter>)
+const drawLonger = () => render(<MemoryRouter initialEntries={['/history/longer']}><LongerHistoryTimeline /></MemoryRouter>)
+
+/** The hosts a source may be on, besides this site. */
+const HOSTS = [
+  'archive.org', 'www.loc.gov', 'uscf1-nyc1.aodhosting.com', 'cdn.shopify.com', 'new.uschess.org', 'www.uschess.org',
+  'www.chess.com', 'en.chessbase.com', 'groups.google.com', 'tulanehullabaloo.com',
+]
 
 /** The width and height a lossy WebP file says it has. */
 function webpSize(file: string): [number, number] {
@@ -45,16 +54,32 @@ describe('the dates', () => {
     for (const decade of [1950, 1960, 1970, 1980, 1990]) expect(years.some((y) => y >= decade && y < decade + 10), `${decade}s`).toBe(true)
   })
 
-  it('each name a source, on the two archives or on this site', () => {
-    for (const e of ENTRIES) {
-      const links = [...(e.clipping ? [e.clipping.href] : []), ...(e.sources ?? []).map((s) => s.href)]
-      expect(links.length, String(e.year)).toBeGreaterThan(0)
-      for (const href of links) expect(href).toMatch(/^(https:\/\/archive\.org\/details\/|https:\/\/www\.loc\.gov\/resource\/|\/champions$)/)
+  it('are twenty on Our history, from 1909, each once, in order and on the longer history too', () => {
+    const years = SHORT.map((e) => e.year)
+    expect(years).toEqual([1909, 1915, 1917, 1928, 1937, 1943, 1946, 1947, 1950, 1954, 1955, 1956, 1958, 1964, 1972, 1977, 1998, 2025])
+    for (const year of years) expect(ENTRIES.map((e) => e.year)).toContain(year)
+  })
+
+  it('keep on the longer history every date the one page had', () => {
+    const had = [1838, 1857, 1865, 1874, 1880, 1886, 1888, 1897, 1901, 1909, 1913, 1915, 1916, 1917, 1921, 1928, 1932, 1934, 1937, 1943, 1946, 1947, 1950, 1951, 1953, 1954, 1956, 1959, 1961, 1967, 1970, 1974, 1977, 1986, 1998]
+    for (const year of had) expect(ENTRIES.map((e) => e.year), String(year)).toContain(year)
+  })
+
+  it('each name a source, on a known site or on this one', () => {
+    const links = [...EVERY.flatMap((e) => {
+      const own = [...(e.clipping ? [e.clipping.href] : []), ...(e.sources ?? []).map((s) => s.href)]
+      expect(own.length, String(e.year)).toBeGreaterThan(0)
+      return own
+    }), ...PRESIDENTS.map((p) => p.source.href)]
+    for (const href of links) {
+      if (href === '/champions') continue
+      expect(href).toMatch(/^https:\/\//)
+      expect(HOSTS, href).toContain(new URL(href).host)
     }
   })
 
   it('show a clipping only from a publication of 1930 or earlier, a small file of the size written', () => {
-    for (const { clipping } of ENTRIES) {
+    for (const { clipping } of EVERY) {
       if (!clipping) continue
       expect(Number(clipping.name.match(/\b1[89]\d\d\b/)![0]), clipping.name).toBeLessThanOrEqual(1930)
       const file = join(ROOT, 'public/press', clipping.file)
@@ -65,14 +90,16 @@ describe('the dates', () => {
   })
 
   it('keep plain words: no long dash, no old initials, and nothing that joins 1909 to 1947', () => {
-    const words = ENTRIES.flatMap((e) => e.says).join(' ')
+    const words = EVERY.flatMap((e) => e.says).join(' ')
     expect(words).not.toMatch(/[–—]|\s-\s|USCF/)
     expect(words).not.toMatch(/reviv|resum|continu|same association|since 1909/i)
   })
 
   it('leave the disputed champions of 1981 and 1985 out', () => {
-    expect(ENTRIES.map((e) => e.year)).not.toContain(1981)
-    expect(ENTRIES.map((e) => e.year)).not.toContain(1985)
+    expect(EVERY.map((e) => e.year)).not.toContain(1981)
+    // 1985 has no entry: its champion is disputed.
+    expect(EVERY.flatMap((e) => e.says).join(' ')).not.toMatch(/Prieto|Carlin/)
+    expect(EVERY.filter((e) => e.year === 1985)).toEqual([])
   })
 
   it('give the runs of titles the champion rows give', () => {
@@ -89,25 +116,35 @@ describe('the dates', () => {
 
 describe('the dates the champion rows give', () => {
   it('join a year already on the page, or stand on their own in the last part', () => {
-    const parts = withChampionDates([{ year: 1946, text: 'Joined.' }, { year: 2026, text: 'Newest.' }, { year: 2009, text: 'Scholastic.' }])
+    const parts = withChampionDates([{ year: 1946, text: 'Joined.' }, { year: 2026, text: 'Newest.' }, { year: 2009, text: 'Scholastic.' }], LONGER_PARTS)
     expect(parts[2].entries[0].says.at(-1)).toBe('Joined.')
-    expect(parts[2].entries.slice(-2).map((e) => [e.year, e.says])).toEqual([[2009, ['Scholastic.']], [2026, ['Newest.']]])
+    expect(parts[2].entries.filter((e) => e.year === 2009 || e.year === 2026).map((e) => [e.year, e.says])).toEqual([[2009, ['Scholastic.']], [2026, ['Newest.']]])
+    expect(parts[2].entries.at(-1)!.year).toBe(2026)
     expect(parts.flatMap((p) => p.entries)).toHaveLength(ENTRIES.length + 2)
   })
 
   it('are drawn once the rows arrive, and the page stands without them', async () => {
-    const without = draw().container.querySelectorAll('h3').length
+    const without = drawLonger().container.querySelectorAll('h3').length
     expect(without).toBe(ENTRIES.length)
     cleanup()
     getChampions.mockResolvedValue({ champions: [{ year: 1946, kind: 'state' }, { year: 2009, kind: 'scholastic' }], upcoming: [] })
-    draw()
+    drawLonger()
     await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: '2009' })).toBeTruthy())
+  })
+
+  it('give Our history the newest champion alone', async () => {
+    getChampions.mockResolvedValue({ champions: [{ year: 1946, kind: 'state' }, { year: 1947, kind: 'state' }, { year: 2009, kind: 'scholastic' }, { year: 2026, kind: 'state' }], upcoming: [] })
+    const { container } = draw()
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: '2026' })).toBeTruthy())
+    expect(container.querySelectorAll('h3')).toHaveLength(SHORT.length + 1)
+    expect(screen.queryByRole('heading', { level: 3, name: '2009' })).toBeNull()
   })
 })
 
 describe('the timeline', () => {
-  it('draws each clipping lazily, with its words for someone who cannot see it, and a link to the full page', () => {
-    const { container } = draw()
+  it.each([['Our history', () => draw()], ['the longer history', () => drawLonger()]] as const)('draws each clipping of %s lazily, with its words for someone who cannot see it, and a link to the full page', (_, page) => {
+    const { container } = page()
+    expect(container.querySelectorAll('img').length).toBeGreaterThan(2)
     for (const img of container.querySelectorAll('img')) {
       expect(img.getAttribute('loading')).toBe('lazy')
       expect(img.getAttribute('width') && img.getAttribute('height')).toBeTruthy()
@@ -119,12 +156,31 @@ describe('the timeline', () => {
     }
   })
 
-  it('has a link to each part and to the champions', () => {
-    const { container } = draw()
+  it.each([['Our history', () => draw()], ['the longer history', () => drawLonger()]] as const)('has a link to each part of %s and to the champions', (_, page) => {
+    const { container } = page()
     for (const a of within(screen.getByRole('navigation', { name: 'Years on this page' })).getAllByRole('link')) {
-      expect(container.querySelector(`h2${a.getAttribute('href')}`)?.textContent).toBe(a.textContent)
+      const heading = container.querySelector(`h2${a.getAttribute('href')}`)!
+      // A part's link may be shorter than its heading: the years alone.
+      expect(heading.textContent!.endsWith(a.textContent!), a.textContent!).toBe(true)
     }
     expect(screen.getByRole('link', { name: 'See every state champion' }).getAttribute('href')).toBe('/champions')
+  })
+
+  it('leads from Our history to the longer history twice, and back', () => {
+    draw()
+    expect(screen.getAllByRole('link', { name: 'Read the longer history' }).map((a) => a.getAttribute('href'))).toEqual(['/history/longer', '/history/longer'])
+    cleanup()
+    drawLonger()
+    for (const a of screen.getAllByRole('link', { name: 'Back to our history' })) expect(a.getAttribute('href')).toBe('/history')
+  })
+
+  it('ends Our history with the presidents, each with a source, the two of 1909 and 1915 apart', () => {
+    draw()
+    const section = screen.getByRole('heading', { level: 2, name: 'Presidents' }).closest('section')!
+    const lists = [...section.querySelectorAll('ol')].map((ol) => ol.querySelectorAll('li').length)
+    expect(lists).toEqual([2, PRESIDENTS.length - 2])
+    for (const li of section.querySelectorAll('li')) expect(within(li).getByRole('link').getAttribute('href')).toBeTruthy()
+    expect(within(section).getByRole('link', { name: 'Write to us.' }).getAttribute('href')).toBe('/contact')
   })
 })
 

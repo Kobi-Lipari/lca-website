@@ -52,6 +52,8 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
   if (rows.length === 0) {
     return <p className="rounded-lg border border-hairline bg-surface px-4 py-10 text-center text-base text-ink-muted">No tournaments match these filters.</p>
   }
+  // Only LCA events count their entries, so with none in the rows there is no column to fill.
+  const counted = rows.some((row) => row.source === 'lca')
   const head = 'h-11 px-3 text-sm'
   const cell = 'px-3 py-2 text-sm text-ink'
   return (
@@ -60,7 +62,7 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
         <TableRow>
           <SortHead label="Date" active={sort === 'soonest'} direction="ascending" onClick={() => onSort('soonest')} className="w-28" />
           <SortHead label="Event" active={sort === 'name'} direction="ascending" onClick={() => onSort('name')} className="min-w-56" />
-          <TableHead className={cn(head, 'w-28')}>Entries</TableHead>
+          {counted && <TableHead className={cn(head, 'w-28')}>Entries</TableHead>}
           <TableHead className={cn(head, 'w-40')}>Status</TableHead>
         </TableRow>
       </TableHeader>
@@ -88,20 +90,22 @@ export function TableView({ rows, selectedKey, onSelect, sort, onSort }: TableVi
                 {/* On a phone the Status column is off to the side of the frozen columns, so a cancelled event says so here. */}
                 {row.status === 'cancelled' && <span className="mt-1 block sm:hidden"><CancelledTag /></span>}
               </TableRowHeader>
-              <TableCell className={cell}>
-                {row.source === 'lca' ? (
-                  <>
-                    <span className="whitespace-nowrap">{row.capacity ? `${row.registered_count} of ${row.capacity}` : String(row.registered_count)}</span>
-                    {fill !== null && (
-                      <span aria-hidden="true" className="mt-1 block h-1 w-16 overflow-hidden rounded-full bg-surface-2">
-                        <span className="block h-full rounded-full bg-gold-ink" style={{ width: `${fill}%` }} />
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-ink-muted">Not counted</span>
-                )}
-              </TableCell>
+              {counted && (
+                <TableCell className={cell}>
+                  {row.source === 'lca' ? (
+                    <>
+                      <span className="whitespace-nowrap">{row.capacity ? `${row.registered_count} of ${row.capacity}` : String(row.registered_count)}</span>
+                      {fill !== null && (
+                        <span aria-hidden="true" className="mt-1 block h-1 w-16 overflow-hidden rounded-full bg-surface-2">
+                          <span className="block h-full rounded-full bg-gold-ink" style={{ width: `${fill}%` }} />
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-ink-muted">Not counted</span>
+                  )}
+                </TableCell>
+              )}
               <TableCell className={cell}>{tableStatus(row)}</TableCell>
             </TableRow>
           )

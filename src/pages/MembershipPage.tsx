@@ -281,6 +281,7 @@ export function TierChooser() {
                     value={tier.id}
                     checked={isChosen}
                     onChange={() => setChosenId(tier.id)}
+                    data-tier-radio=""
                     className="size-5 shrink-0 accent-ink"
                   />
                   {tier.id === 'family' && <HouseholdLabel className="ml-auto hidden sm:inline-flex" aria-hidden />}
@@ -470,6 +471,7 @@ export function TierChoice({ member }: { member: ApiMember | null }) {
                       value={tier.id}
                       checked={isChosen}
                       onChange={() => choose(tier.id)}
+                      data-tier-radio=""
                       className="size-5 shrink-0 accent-ink"
                     />
                     {/* The word is for the eye, beside the gold ring; a screen reader hears the radio's own checked state. */}
