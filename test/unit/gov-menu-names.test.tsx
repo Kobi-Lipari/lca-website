@@ -103,7 +103,7 @@ describe('the governance menu names', () => {
       </MemoryRouter>,
     )
     const read = (selector: string) => Array.from(container.querySelectorAll(selector)).map((a) => [a.textContent, a.getAttribute('href')])
-    const want = [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting'], ['State champions', '/about/champions']]
+    const want = [['About LCA', '/about'], ['Our history', '/history'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting'], ['State champions', '/about/champions']]
     expect(read('aside nav a')).toEqual(want)
     expect(read('nav[aria-label="Governance"] a')).toEqual(want)
     expect(container.querySelector('aside nav a[aria-current="page"]')!.textContent).toBe('Annual meeting')

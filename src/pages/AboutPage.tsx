@@ -1,29 +1,31 @@
 // src/pages/AboutPage.tsx
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
-import { HistoryStrip } from '@/areas/governance/components/HistoryStrip'
-import { PressNotices } from '@/areas/governance/components/PressNotices'
 import { RecordsList } from '@/areas/governance/components/RecordsList'
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageMeta } from '@/hooks/usePageTitle'
+import { FOUNDING_CLIPPING_ID, FOUNDING_CLIPPING_PATH } from '@/lib/foundingNotice'
 import { PAGES } from '@/lib/pageNames'
+import { TEXT_LINK } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 
 export function AboutPage() {
   usePageMeta('about')
+  const { hash } = useLocation()
   // In the heritage layout, under the new look, a thick-thin rule sets the page's words apart from its call to join.
   const ornaments = useHeritageOrnaments()
   const stamp = useLastStamp(FEATURES.newAbout ? ['bylaws', 'rules', 'minutes', 'treasurer'] : null)
+  // The founding notice's clipping was on this page before the History page had it.
+  if (hash === `#${FOUNDING_CLIPPING_ID}`) return <Navigate to={FOUNDING_CLIPPING_PATH} replace />
   return (
     <GovLayout page="about" title={PAGES.about.name} subtitle="The Louisiana Chess Association" updated={updatedLine(FEATURES.newAbout, stamp)}>
       <div className="space-y-8 text-base leading-relaxed text-ink">
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Who we are</h2>
           <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
-          <HistoryStrip />
-          <PressNotices />
+          <p className="mt-3">Founded 1909. Organized again in 1947. <Link to={PAGES.history.path} className={TEXT_LINK}>See our history</Link></p>
         </div>
         <div>
           <h2 className="mb-3 text-xl font-bold text-ink">Our mission</h2>

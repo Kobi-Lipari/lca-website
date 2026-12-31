@@ -2,7 +2,7 @@
 //
 // WS14: the About page's tabs with newAbout on: addresses, the old
 // governance addresses redirecting, aria-current, one main, "Last updated"
-// under each tab's title, State champions as the fifth tab (aboutChampions is on), and
+// under each tab's title, State champions as the last tab (aboutChampions is on), and
 // no em or en dash or old initials in the pages' words.
 import './holdChampionsPageOff'
 import { act, cleanup, render, screen } from '@testing-library/react'
@@ -46,9 +46,9 @@ async function site(path: string) {
 const TABS: Array<[string, string]> = [['/about', 'About'], ['/about/board', 'Board and regions'], ['/about/bylaws', 'Bylaws and rules'], ['/about/minutes', 'Minutes'], ['/about/champions', 'State champions']]
 
 describe('the tabs', () => {
-  it('are four, at their own addresses, and the Champions tab takes the fifth place with aboutChampions on', () => {
-    expect(ABOUT_TABS.map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes'])
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
+  it('are five, at their own addresses, and the Champions tab takes the last place with aboutChampions on', () => {
+    expect(ABOUT_TABS.map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
   })
 
   it.each(TABS)('%s marks its tab, shows Last updated, and has one main', async (path, name) => {
@@ -57,7 +57,7 @@ describe('the tabs', () => {
     const current = row.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0].textContent).toBe(name)
-    expect(row.querySelectorAll('a')).toHaveLength(5)
+    expect(row.querySelectorAll('a')).toHaveLength(6)
     // The Champions tab has no records of its own to date the page by, and says so.
     expect(c.querySelector('[data-slot="last-updated"]')!.textContent).toMatch(path === '/about/champions' ? /^Last updated: not yet recorded$/ : /^Last updated /)
     expect(c.querySelectorAll('main')).toHaveLength(1)

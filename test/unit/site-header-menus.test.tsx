@@ -16,7 +16,7 @@
 //   go to the ends, Esc closes it and gives the focus back to the button,
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
-// - the About menu's rows in their groups (Governance and Scoresheet scanner,
+// - the About menu's rows in their groups (Governance, Our history and Scoresheet scanner,
 //   then Get in Touch, Support LCA and Follow LCA under their headings, each
 //   list named by its heading), LCA on Facebook ↗ last, from src/lib/nav.ts,
 //   with newAbout and newNews off and on, Donate the Support LCA group's one
@@ -194,7 +194,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['Governance', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['Governance', 'Our history', 'Scoresheet scanner', 'Contact', 'Website help', 'Donate', 'Become a sponsor', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -290,6 +290,7 @@ describe('the About menu\'s rows', () => {
     const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
       ['Governance', moved],
+      ['Our history', '/history'],
       ['Scoresheet scanner', '/scanner'],
       ['Contact', '/contact'],
       ['Website help', '/support'],
@@ -298,7 +299,7 @@ describe('the About menu\'s rows', () => {
     ])
     // Each group after the first under its heading, which names its list; the first has none.
     expect(groups).toEqual([
-      [null, ['Governance', 'Scoresheet scanner']],
+      [null, ['Governance', 'Our history', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate', 'Become a sponsor']],
       ['Follow LCA', ['LCA on Facebook ↗']],
@@ -319,6 +320,7 @@ describe('the About menu\'s rows', () => {
     ['/governance/minutes', 'Governance'],
     ['/scanner', 'Scoresheet scanner'],
     ['/meeting', 'Governance'],
+    ['/history', 'Our history'],
     ['/champions', 'Governance'],
     ['/contact', 'Contact'],
     // Website help, in the Get in Touch group since the chrome design review that followed decision 118.

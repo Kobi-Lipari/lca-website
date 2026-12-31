@@ -262,14 +262,14 @@ describe('the old addresses and the menus', () => {
     expect(screen.queryByRole('navigation', { name: 'About' })).toBeNull()
   }, 20_000)
 
-  it('with it on, the About tabs are the four pages and the menus point at /champions', () => {
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes'])
+  it('with it on, the About tabs are the five pages and the menus point at /champions', () => {
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes'])
     expect(navEntry('stateChampions', FEATURES).href).toBe('/champions')
   })
 
   it('with it off, the tabs, the menus and the address are as they were: /champions leads to the Champions tab', async () => {
     flags.championsPage = false
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions'])
     expect(navEntry('stateChampions', { ...FEATURES, championsPage: false, newNews: true }).href).toBe('/about/champions')
     // The App's route table is read once, so the address is followed here through the page alone, with the tab's address standing in.
     await act(async () => {

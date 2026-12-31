@@ -929,6 +929,7 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  */
 const ABOUT_ROWS = [
   ['Governance', '/about/board'],
+  ['Our history', '/history'],
   ['Scoresheet scanner', '/scanner'],
   ['Contact', '/contact'],
   ['Website help', '/support'],
@@ -1167,7 +1168,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its seven rows in their groups, Governance and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its rows in their groups, Governance, Our history and Scoresheet scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -3003,7 +3004,7 @@ const EMAIL = 'info@louisianachess.org'
 const FOOTER_COLUMNS = [
   ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/about/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Calendar', '/tournaments?view=calendar'], ['Results', '/results'], ['Glossary', '/glossary']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
+  ['Governance', [['About LCA', '/about'], ['Our history', '/history'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */

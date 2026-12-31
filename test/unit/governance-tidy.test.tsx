@@ -214,9 +214,9 @@ describe('the Governance menu', () => {
     return within(screen.getByRole('navigation', { name: 'Governance' })).getAllByRole('link').map((l) => l.textContent)
   }
 
-  it('drops State Champions with the switch on, and keeps the other five tabs', () => {
+  it('drops State Champions with the switch on, and keeps the other six tabs', () => {
     // With newAbout on, the About page's own names (src/lib/pageNames.ts); test/unit/gov-menu-names.test.tsx holds today's labels with it off.
-    expect(labels()).toEqual(['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting'])
+    expect(labels()).toEqual(['About LCA', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting'])
   })
 
   it('keeps State Champions with the switch off', () => {

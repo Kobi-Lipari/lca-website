@@ -1,4 +1,4 @@
-// The About history strip's items are worked out from the champion rows.
+// The History page's computed dates are worked out from the champion rows.
 import { describe, expect, it } from 'vitest'
 import { historyItems, unbrokenRun, type HistoryRow } from '@/areas/governance/aboutHistory'
 

@@ -38,6 +38,7 @@ const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ de
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardMembersPage = lazy(() => import('@/pages/BoardMembersPage').then(m => ({ default: m.BoardMembersPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
+const HistoryPage = lazy(() => import('@/pages/HistoryPage').then(m => ({ default: m.HistoryPage })))
 const AboutChampionsPage = lazy(() => import('@/pages/AboutChampionsPage').then(m => ({ default: m.AboutChampionsPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
 const BylawsPage = lazy(() => import('@/pages/BylawsPage').then(m => ({ default: m.BylawsPage })))
@@ -113,10 +114,10 @@ const TournamentsPage = lazy(() => import('@/pages/TournamentsPage').then(m => (
 const ScopeFixturePage = import.meta.env.MODE === 'a11y'
   ? lazy(() => import('@/pages/fixtures/ScopeFixturePage').then(m => ({ default: m.ScopeFixturePage })))
   : null
-// The layout of the six heritage pages, in the Heritage Club look.
+// The layout of the heritage pages, in the Heritage Club look.
 const HeritageLayout = lazy(() => import('@/layouts/HeritageLayout').then(m => ({ default: m.HeritageLayout })))
 /**
- * The six pages drawn in the heritage look (HERITAGE_ROUTES in
+ * The pages drawn in the heritage look (HERITAGE_ROUTES in
  * src/lib/themeScopes.ts), written once. With themeHeritage on they sit in
  * HeritageLayout, a layout route with no path of its own; with it off they
  * are listed with the rest, as they always were.
@@ -125,6 +126,7 @@ const HERITAGE_PAGES = (
   <>
     <Route path="/meeting" element={<AnnualMeetingPage />} />
     <Route path="/about" element={<AboutPage />} />
+    <Route path="/history" element={<HistoryPage />} />
     <Route path="/champions" element={<ChampionsPage />} />
     {FEATURES.newAbout ? (
       <>

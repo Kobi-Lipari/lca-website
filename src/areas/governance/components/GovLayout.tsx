@@ -32,6 +32,7 @@ function allGovLinks() {
   if (FEATURES.newAbout) {
     return [
       { label: 'About LCA',        href: '/about' },
+      { label: PAGES.history.name, href: PAGES.history.path },
       { label: PAGES.board.name,   href: '/about/board' },
       { label: PAGES.bylaws.name,  href: '/about/bylaws' },
       { label: PAGES.minutes.name, href: '/about/minutes' },
@@ -163,7 +164,7 @@ export function GovLayout({
   /**
    * The "Last updated" line of an About tab (WS14): the words once the
    * tab's records have loaded, or null while they load, when the line's room
-   * is held so the footer does not jump.
+   * is held so the footer does not jump. Left out, the tab has no such line.
    */
   updated?: string | null
   children: React.ReactNode
@@ -185,11 +186,11 @@ export function GovLayout({
   const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero photo={page === 'about' || page === 'champions' || page === 'board' || page === 'bylaws' || page === 'minutes' ? page : undefined} title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
+      <PageHero photo={page === 'history' ? 'about' : page === 'about' || page === 'champions' || page === 'board' || page === 'bylaws' || page === 'minutes' ? page : undefined} title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         {tabbed ? (
           <Column className="min-h-[40rem] min-w-0">
-            <p className="mb-4 min-h-5 text-sm text-muted-foreground" data-slot="last-updated">{updated ?? <span aria-hidden="true">&nbsp;</span>}</p>
+            {updated !== undefined && <p className="mb-4 min-h-5 text-sm text-muted-foreground" data-slot="last-updated">{updated ?? <span aria-hidden="true">&nbsp;</span>}</p>}
             <AboutTabs />
             {children}
           </Column>

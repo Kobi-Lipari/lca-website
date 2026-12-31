@@ -114,7 +114,7 @@ describe('the lighter homepage as plain data', () => {
     expect(strip.className).toContain('min-[601px]:hidden')
     const links = within(strip as HTMLElement).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Since1909', '/about#since-1909'],
+      ['Since1909', '/history#since-1909'],
       ['300+members', '/membership'], ['25+clubs', '/clubs#map'], ['91champions', '/champions'],
     ])
     for (const a of links) for (const c of ['min-h-11', 'min-w-11']) expect(a.className).toContain(c)
@@ -166,7 +166,7 @@ describe('the lighter homepage as plain data', () => {
       expect(screen.getByRole('link', { name: 'See all events' }).getAttribute('href')).toBe('/tournaments')
       expect(container.querySelector('[data-slot="strip-champion"]')).toBeNull()
       expect([...container.querySelectorAll('ul a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-        ['Since 1909', '/about#since-1909'], ['300+ members', '/membership'], ['25+ clubs', '/clubs#map'], ['91 state champions', '/champions'],
+        ['Since 1909', '/history#since-1909'], ['300+ members', '/membership'], ['25+ clubs', '/clubs#map'], ['91 state champions', '/champions'],
       ])
       expect(container.textContent).not.toMatch(/meet today/i)
     })
@@ -372,7 +372,7 @@ describe('the page with homeLighter on', () => {
     for (const strip of [phone, wide]) {
       const link = within(strip as HTMLElement).getByRole('link', { name: 'Since 1909, the 1909 newspaper notice' })
       expect(link.textContent?.replace(/\s/g, '')).toBe('Since1909')
-      expect(link.getAttribute('href')).toBe('/about#since-1909')
+      expect(link.getAttribute('href')).toBe('/history#since-1909')
       expect(link.getAttribute('target')).toBeNull()
     }
     // One in each strip, and only one strip is drawn at any width.

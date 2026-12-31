@@ -86,7 +86,7 @@ test.describe('the lighter homepage', () => {
       await expect(page.locator('[data-slot="affiliate-line"]')).toHaveText('US Chess state affiliate', { useInnerText: true, ignoreCase: true })
       const link = page.locator('main').getByRole('link', { name: /the 1909 newspaper notice/ })
       await expect(link).toHaveCount(1)
-      await expect(link).toHaveAttribute('href', '/about#since-1909')
+      await expect(link).toHaveAttribute('href', '/history#since-1909')
       await expect(link).not.toHaveAttribute('target', /./)
       await link.scrollIntoViewIfNeeded()
       const box = (await link.boundingBox())!

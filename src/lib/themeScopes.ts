@@ -45,7 +45,7 @@ export function dataThemeOf(scope: ThemeScopeName): string {
 }
 
 /**
- * The pages drawn in the heritage look, exactly these six. The old addresses
+ * The pages drawn in the heritage look, exactly these six with newAbout off. The old addresses
  * that redirect here (/governance, /state-champions and /governance/rules)
  * are not pages of their own: they send the visitor on before anything is
  * drawn, so they resolve to base.
@@ -60,13 +60,14 @@ export const HERITAGE_ROUTES: readonly string[] = [
 ]
 
 /**
- * The heritage pages with newAbout on: the About page's tabs and the annual
- * meeting, and Champions, which stays at its own address until the News work
+ * The heritage pages with newAbout on: the About page's tabs, Our history
+ * among them, the annual meeting, and Champions, which stays at its own address until the News work
  * moves it. The old governance addresses redirect then, so they resolve to
  * base before anything is drawn.
  */
 export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
   '/about',
+  '/history',
   '/about/board',
   '/about/bylaws',
   '/about/minutes',
@@ -113,7 +114,7 @@ function under(path: string, prefix: string): boolean {
 
 /**
  * The look a page is drawn in, from its address. The working pages are
- * always base, the six heritage pages are heritage, /scholastic is scholastic
+ * always base, the heritage pages are heritage, /scholastic is scholastic
  * when the caller says its look is on, and everything else is base. React Router matches addresses without regard to case, so this does
  * too. The live look is not chosen by address here: it follows an event's
  * state.

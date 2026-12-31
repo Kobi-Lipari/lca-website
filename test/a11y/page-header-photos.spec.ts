@@ -23,6 +23,7 @@ const PAGES = [
   { route: '/membership', name: 'Membership', page: 'membership' },
   { route: '/sponsor', name: 'Become a sponsor', page: 'sponsor' },
   { route: '/about', name: 'About LCA', page: 'about' },
+  { route: '/history', name: 'Our history', page: 'about' },
   { route: '/about/champions', name: 'State champions', page: 'champions' },
   { route: '/tournaments', name: 'Tournaments', page: 'tournaments' },
   { route: '/clubs', name: 'Clubs', page: 'clubs' },

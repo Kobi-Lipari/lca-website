@@ -267,7 +267,7 @@ describe('sections, the header and the sheet', () => {
       ['/news', 'news'], ['/news/a-post', 'news'],
       ['/membership', 'membership'], ['/membership/success', 'membership'], ['/donate/success', 'membership'], ['/give', 'membership'], ['/give/thanks', 'membership'],
       ['/about', 'about'], ['/about/board', 'about'], ['/governance/board', 'about'], ['/governance/bylaws', 'about'], ['/governance/minutes', 'about'],
-      ['/governance/rules', 'about'], ['/champions', 'about'], ['/state-champions', 'about'], ['/meeting', 'about'], ['/contact', 'about'],
+      ['/governance/rules', 'about'], ['/champions', 'about'], ['/state-champions', 'about'], ['/meeting', 'about'], ['/history', 'about'], ['/contact', 'about'],
       ['/', null], ['/support', null], ['/search', null], ['/login', null], ['/register', null], ['/dashboard', null], ['/workspace', null],
       ['/admin', null], ['/board/inbox', null], ['/tournamentsx', null], ['/aboutus', null],
     ]
@@ -465,7 +465,7 @@ describe('the footer and the trust line', () => {
     expect(columns(ALL_OFF)).toEqual([
       ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Glossary']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
-      ['Governance', ['About LCA', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
+      ['Governance', ['About LCA', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
       ['Contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help']],
     ])
@@ -481,7 +481,7 @@ describe('the footer and the trust line', () => {
     expect(TRUST_LINE_LINKS).toEqual([])
     const about = footerColumns(ALL_OFF).find((c) => c.title === 'Governance')!.links
     // The column lists the real pages, and no Governance link under its own title (decision 121).
-    expect(about).toEqual(['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'])
+    expect(about).toEqual(['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'])
     expect(about).not.toContain('governance')
     // No link twice in the footer's columns and its brand block.
     for (const features of [ALL_OFF, ALL_ON]) {
@@ -599,15 +599,15 @@ describe('the About menu and Donate', () => {
     for (const features of [ALL_OFF, withOn('newAbout', 'newNews')]) {
       expect(['aboutLca', 'annualMeeting', 'contact'].map((id) => navEntry(id as NavId, features).href)).toEqual(['/about', '/meeting', '/contact'])
       const about = footerColumns(features)[2].links.map((id) => navEntry(id, features).href)
-      expect(about).toEqual(['/about', ...at(features).slice(0, 3), '/meeting'])
+      expect(about).toEqual(['/about', '/history', ...at(features).slice(0, 3), '/meeting'])
       expect(footerColumns(features)[0].links.map((id) => navEntry(id, features).href)).toContain(at(features)[3])
     }
   })
 
-  it('groups its rows, Governance and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and Become a sponsor under it while becomeSponsor is on, and LCA on Facebook below them under Follow LCA (decision 123)', () => {
+  it('groups its rows, Governance, Our history and Scoresheet scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and Become a sponsor under it while becomeSponsor is on, and LCA on Facebook below them under Follow LCA (decision 123)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
-      [null, ['Governance', 'Scoresheet scanner']],
+      [null, ['Governance', 'Our history', 'Scoresheet scanner']],
       ['Get in Touch', ['Contact', 'Website help']],
       ['Support LCA', ['Donate', 'Become a sponsor']],
     ])
@@ -859,7 +859,7 @@ describe('the persona list', () => {
 describe('search\'s data', () => {
   it('gives search every live page anyone can open, and none of the buttons or account pages', () => {
     const pages = searchPages(ALL_OFF)
-    for (const id of ['tournaments', 'clubs', 'scholastic', 'news', 'membership', 'scanner', 'aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting', 'stateChampions', 'contact', 'websiteHelp'] as NavId[]) {
+    for (const id of ['tournaments', 'clubs', 'scholastic', 'news', 'membership', 'scanner', 'aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting', 'stateChampions', 'contact', 'websiteHelp'] as NavId[]) {
       expect(pages, id).toContain(id)
     }
     for (const id of ['about', 'logIn', 'joinLca', 'renew', 'donate', 'search', 'logOut', 'myLca', 'workspace', 'admin', 'menu', 'facebook', 'email', 'thisWeekend', 'results', 'suggestClub'] as NavId[]) {
@@ -881,6 +881,7 @@ describe('search\'s data', () => {
       ['membership', ['join', 'renew']],
       ['scanner', ['scoresheet', 'scanner']],
       ['minutes', ['minutes']],
+      ['history', ['history']],
       ['donate', ['donate']],
       ['websiteHelp', ['support', 'help']],
     ]

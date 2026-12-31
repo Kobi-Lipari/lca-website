@@ -65,6 +65,12 @@ export const PAGES = {
     path: '/about',
     description: 'The Louisiana Chess Association is the official state chess organization for Louisiana, affiliated with US Chess. Read who we are and what we do.',
   },
+  history: {
+    name: 'Our history',
+    path: '/history',
+    description: 'Chess in Louisiana by date, from the first known club in 1838 to today, with newspaper clippings and a link to the source of each date.',
+    section: 'about',
+  },
   board: {
     name: 'Board and regions',
     path: '/governance/board',
