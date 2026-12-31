@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
@@ -44,5 +45,11 @@
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- The site's name for search engines, as microdata: no script, and outside #root so it stays. -->
+    <div hidden itemscope itemtype="https://schema.org/WebSite">
+      <meta itemprop="name" content="Louisiana Chess Association" />
+      <meta itemprop="alternateName" content="LCA" />
+      <link itemprop="url" href="https://www.louisianachess.org/" />
+    </div>
   </body>
 </html>
