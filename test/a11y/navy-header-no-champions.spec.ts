@@ -106,7 +106,7 @@ test('the champions page is reached from the footer and the About pages\' tabs, 
   await expect(header(page).getByRole('button', { name: 'About' })).toHaveAttribute('aria-current', 'page')
   // The About pages' own tabs (the build has aboutChampions on) lead to it as well.
   await page.goto('/about')
-  const tab = page.getByRole('navigation', { name: /about/i }).getByRole('link', { name: 'State champions' })
+  const tab = page.getByRole('navigation', { name: 'About', exact: true }).getByRole('link', { name: 'State champions' })
   await expect(tab).toBeVisible()
   await tab.click()
   await expect(page).toHaveURL(/champions$/)

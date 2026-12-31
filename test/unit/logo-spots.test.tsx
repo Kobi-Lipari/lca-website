@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
 // The full colour logo's place on the site's pages with quietHeader on, when no page header carries it: the foot of
-// every page, at 128 pixels (88 on a phone, beside the name in words). About LCA draws none of its own.
-// With quietHeader off the footer keeps its 180 and 64 pixel logo, and About has its plate in the header.
+// every page, at 208 pixels (88 on a phone, beside the name in words). About LCA draws none of its own.
+// With quietHeader off the footer keeps the same 208 pixels and a 64 pixel logo on a phone, and About has its plate in the header.
 import { act, cleanup, render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -72,9 +72,9 @@ afterEach(() => {
 })
 
 describe('the footer', () => {
-  it('has the full logo at 128 pixels on a wide window, and at 88 beside the name on a phone', async () => {
+  it('has the full logo at 208 pixels on a wide window, and at 88 beside the name on a phone', async () => {
     const wide = (await draw(<Footer />, '/')).querySelector('[data-slot="footer-logo"]')!
-    expect(size(wide.querySelector('img[data-slot="lca-logo"]'))).toEqual(['128', '128'])
+    expect(size(wide.querySelector('img[data-slot="lca-logo"]'))).toEqual(['208', '208'])
     expect(wide.textContent).toBe('')
     cleanup()
     windowOf(390)
@@ -83,9 +83,9 @@ describe('the footer', () => {
     expect(phone.textContent).toBe('Louisiana Chess Association')
   })
 
-  it('keeps the size it has today with quietHeader off', async () => {
+  it('draws the same size with quietHeader off', async () => {
     flags.quietHeader = false
-    expect(size((await draw(<Footer />, '/')).querySelector('[data-slot="footer-logo"] img'))).toEqual(['180', '180'])
+    expect(size((await draw(<Footer />, '/')).querySelector('[data-slot="footer-logo"] img'))).toEqual(['208', '208'])
   })
 })
 

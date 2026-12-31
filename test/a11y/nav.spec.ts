@@ -3002,16 +3002,16 @@ const EMAIL = 'info@louisianachess.org'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/about/champions'], ['Scoresheet scanner', '/scanner'], ['Run a tournament', '/run-a-tournament'], ['Calendar', '/tournaments?view=calendar'], ['Results', '/results'], ['Glossary', '/glossary']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Calendar', '/tournaments?view=calendar'], ['Results', '/results'], ['Scholastic', '/scholastic'], ['Run a tournament', '/run-a-tournament'], ['Scoresheet scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['Suggest a club', '/clubs/suggest'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Our history', '/history'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting']]],
-  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor']]],
+  ['About', [['About LCA', '/about'], ['Our history', '/history'], ['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual meeting', '/meeting'], ['State champions', '/about/champions']]],
+  ['Help and contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support'], ['Become a sponsor', '/sponsor'], ['Glossary', '/glossary']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
 const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
 /**
  * The trust line's links: none since the chrome design review that followed
- * decision 118, as the Governance column holds the governance pages' one way in (decision 121).
+ * decision 118, as the About column holds the governance pages' one way in (decision 121).
  */
 const FOOTER_TRUST: readonly (readonly [string, string])[] = []
 /** The trust line's facts, before its links. */
@@ -3085,7 +3085,7 @@ function footerAsDrawn(page: Page) {
         const list = nav.querySelector(':scope > ul')!
         return {
           tag: nav.tagName.toLowerCase(),
-          name: words(document.getElementById(nav.getAttribute('aria-labelledby') ?? '')),
+          name: nav.getAttribute('aria-label') ?? words(document.getElementById(nav.getAttribute('aria-labelledby') ?? '')),
           heading: words(heading),
           fold: toggle ? { expanded: toggle.getAttribute('aria-expanded'), names: toggle.getAttribute('aria-controls') === list.id } : null,
           shown: list.getClientRects().length > 0,
@@ -3347,9 +3347,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await page.setViewportSize({ width, height })
         await openQuiet(page, '/')
         const where = `${scheme} at ${width}`
-        // The Contact column, its fold opened below 768 pixels, where every fold starts closed, and its first link the association's address.
+        // The Help and contact column, its fold opened below 768 pixels, where every fold starts closed, and its first link the association's address.
         if (width < 768) await foldButtons(page).nth(3).click()
-        const email = siteFooter(page).getByRole('navigation', { name: 'Contact', exact: true }).getByRole('listitem').first().getByRole('link')
+        const email = siteFooter(page).getByRole('navigation', { name: 'Help and contact', exact: true }).getByRole('listitem').first().getByRole('link')
         await expect(email, where).toBeVisible()
         await expect(email, where).toHaveAccessibleName(EMAIL)
         await expect(email, where).toHaveAttribute('href', `mailto:${EMAIL}`)
@@ -3370,7 +3370,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, Play\'s four, Community\'s five, About LCA\'s five and Contact\'s four, the brand block\'s two and no link in the trust line; and Board and regions, Bylaws and rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 and 1280 by 800: AC8 and AC11, the footer\'s links and buttons are the entries\' words and addresses in their order, column by column, the brand block\'s two and no link in the trust line; and Board and regions, Bylaws and rules, Minutes, State champions, Scholastic and Contact each name one page, in the same words wherever the header, the sheet, the tab bar and the footer draw a link to it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s links and buttons')
     onlyNew(testInfo, 'header', [390, 1280], 'the desktop header\'s About menu, the Menu sheet and the tab bar')
@@ -3391,7 +3391,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       expect([drawn.slot, drawn.ring, drawn.ground], where).toEqual(['site-footer', 'navy', NAVY])
       expect([drawn.name, drawn.sentence], `${where}: the brand block's words`).toEqual(['Louisiana Chess Association', 'Tournaments, clubs and scholastic chess across Louisiana.'])
       expect(drawn.brand, `${where}: the brand block's buttons`).toEqual(FOOTER_BRAND.map(entry))
-      expect(drawn.columns.map((c) => [c.tag, c.name, c.heading]), `${where}: four navs, each named by its heading`).toEqual(FOOTER_COLUMNS.map(([title]) => ['nav', title, title]))
+      expect(drawn.columns.map((c) => [c.tag, c.name, c.heading]), `${where}: four navs, each named by its heading, About by About LCA`).toEqual(FOOTER_COLUMNS.map(([title]) => ['nav', title === 'About' ? 'About LCA' : title, title]))
       for (const [i, [title, links]] of FOOTER_COLUMNS.entries()) expect(drawn.columns[i].links, `${where}: ${title}`).toEqual(links.map(entry))
       expect(drawn.trust.links, `${where}: the trust line`).toEqual(FOOTER_TRUST.map(entry))
       expect(drawn.appearance, `${where}: the Appearance control`).toEqual([...APPEARANCE_BUTTONS])
@@ -3415,7 +3415,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws one, to Scholastic
     // (tabBarHome), and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
-    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State champions is
+    // (decision 118), the footer's governance pages in its About column alone (decision 121); State champions is
     // the footer's and the sheet's, which has its own row after News, the More menu leaving it to Governance's tabs
     // (decisions 123 and 125, and the sheet's row since the phone Menu sheet took the build spec's rows).
     const drawnTo: Record<string, readonly number[]> = {
@@ -3659,7 +3659,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
     expect(to('Board and regions')).toEqual(['/about/board'])
-    // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
+    // Once each, in the About column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
     expect(to('Bylaws and rules'), 'the column\'s').toEqual(['/about/bylaws'])
     expect(to('Minutes'), 'the column\'s').toEqual(['/about/minutes'])
     expect(to('Governance'), 'no link under its own title').toEqual([])
@@ -3828,8 +3828,8 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       // While on /contact, each of the footer's two links fills the subject again, over what the person wrote.
       await openDrawn(page, '/contact', [subject])
       await subject.fill('A question about my rating')
-      // Below 768 pixels every column starts closed, Contact's too since the chrome design review that followed decision 118.
-      if (width < 768) await siteFooter(page).getByRole('button', { name: 'Contact', exact: true }).click()
+      // Below 768 pixels every column starts closed, Help and contact's too since the chrome design review that followed decision 118.
+      if (width < 768) await siteFooter(page).getByRole('button', { name: 'Help and contact', exact: true }).click()
       await siteFooter(page).getByRole('link', { name: 'Membership help', exact: true }).click()
       await expect(page).toHaveURL(/\/contact\?subject=membership$/)
       await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership help')

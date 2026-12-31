@@ -423,8 +423,8 @@ describe('names and ids', () => {
   it.each([390, 1280])('at %s pixels: each column is a nav named by its heading, and every id in the footer is there once and named only from inside it', (width) => {
     stubWidth(width)
     draw()
-    for (const { title } of footerColumns()) {
-      const nav = within(footer()).getByRole('navigation', { name: title })
+    for (const { title, name } of footerColumns()) {
+      const nav = within(footer()).getByRole('navigation', { name: name ?? title })
       expect(nav.getAttribute('data-slot')).toBe('footer-column')
       if (width < 768) {
         // The fold's button is named by its column alone: its chevron says nothing.
