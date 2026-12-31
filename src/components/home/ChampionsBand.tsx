@@ -59,8 +59,9 @@ function HonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
 }
 
 /**
- * The lighter honour roll: the same four portraits, smaller, with one link to the champions page in place of the nine
- * decade links, and no second year ("From 1915 to today" is left out: the headline's line says it once).
+ * The lighter honour roll: the same four portraits as cards across the page's width, in their own colors, under a heading
+ * with one link to the champions page at its right in place of the nine decade links, and no second year ("From 1915 to
+ * today" is left out: the headline's line says it once).
  */
 function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
   const portraits = honourPortraits(rows)
@@ -68,25 +69,25 @@ function LighterHonourRoll({ rows }: { rows: readonly ApiChampion[] }) {
   return (
     <section aria-labelledby="champions-heading" className={BAND_PAD}>
       <div className={BAND_WIDTH}>
-        <div className="text-center">
-          <h2 id="champions-heading" style={HEADING_FONT} className={cn('mt-2 text-ink', LIGHTER_H2)}>State champions</h2>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 id="champions-heading" style={HEADING_FONT} className={cn('text-ink', LIGHTER_H2)}>State champions</h2>
+          <Link to={navTo('stateChampions')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See all state champions <span aria-hidden="true">&nbsp;→</span></Link>
         </div>
-        <ul className="mx-auto mt-6 grid max-w-[560px] grid-cols-2 gap-x-4 gap-y-5 min-[601px]:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-2 gap-3 min-[601px]:mt-6 min-[601px]:grid-cols-4 min-[901px]:gap-[18px]">
           {portraits.map((p) => (
-            <li key={p.id}>
-              <figure className="m-0 text-center">
-                <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-muted">
-                  {p.photoUrl && <ChampionPhoto url={p.photoUrl} alt="" size="lead" width={320} height={400} sizes="(min-width: 601px) 140px, 45vw" className="size-full object-cover object-top opacity-90 contrast-[1.05] grayscale" />}
+            <li key={p.id} className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+              <figure className="m-0">
+                <div className="aspect-[5/6] overflow-hidden bg-muted">
+                  {p.photoUrl && <ChampionPhoto url={p.photoUrl} alt="" size="lead" width={320} height={384} sharp sizes="(min-width: 1200px) 267px, (min-width: 601px) 22vw, 45vw" className="size-full object-cover object-top" />}
                 </div>
-                <p style={HEADING_FONT} className="mt-2.5 text-xl leading-none text-gold-ink tabular-nums">{p.year}</p>
-                <figcaption className="mt-1 text-sm text-ink">{p.name}</figcaption>
+                <div className="px-3 py-3 min-[901px]:px-[18px] min-[901px]:py-4">
+                  <p style={HEADING_FONT} className="text-2xl leading-none text-gold-ink tabular-nums">{p.year}</p>
+                  <figcaption className="mt-1.5 text-sm font-semibold text-ink min-[901px]:text-base">{p.name}</figcaption>
+                </div>
               </figure>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-center">
-          <Link to={navTo('stateChampions')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See all state champions <span aria-hidden="true">&nbsp;→</span></Link>
-        </p>
       </div>
     </section>
   )
