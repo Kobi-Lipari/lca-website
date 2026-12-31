@@ -24,7 +24,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
-import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { TEST_SERVICE_REFUSED, onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { STOPPED_WORDS, processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
@@ -35,6 +35,7 @@ import { GATE_UNREAD_WORDS, REFUSAL_WORDS } from '../../functions/utils/mail/sen
 import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMember, seedPresident } from './factories'
+import { letterFor } from './letterTest'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness, sesSignatures } from './harness'
 import { bindings, holdClock, noLongerReceives, noWaits, paidEntrants, runDaily } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
@@ -128,7 +129,7 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const before = await contacts()
     for (const role of ['lca_officer', 'member', 'tournament_director']) {
       const who = await member(address(role), { role })
-      const res = await invoke(testPost, { as: who, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+      const res = await invoke(testPost, { as: who, aal: 'aal2', method: 'POST', body: await letterFor(who, { to: address('tester'), ...SAMPLE }) })
       expect([401, 403], role).toContain(res.status)
       expect(JSON.stringify(await res.json()), role).not.toMatch(/sent|Amazon/i)
     }
@@ -148,7 +149,7 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const gone = address('gone')
     await noLongerReceives(gone)
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: gone, ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: gone, ...SAMPLE }) })
     expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${REFUSAL_WORDS.do_not_send}` })
     expect(calls).toEqual([])
@@ -162,8 +163,8 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const calls = watchMail()
     const before = await contacts()
     const noKey = { MAIL_LINK_SECRET: '' }
-    expect((await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: noKey })).status).toBe(503)
-    const refused = await invoke(testPost, { as: president, aal: 'aal2', method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: noKey })
+    expect((await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }), env: noKey })).status).toBe(503)
+    const refused = await invoke(testPost, { as: president, aal: 'aal2', method: 'POST', body: await letterFor(president, { to: address('tester'), ...SAMPLE }), env: noKey })
     expect(refused.status).toBe(503)
     expect(await refused.json()).toEqual({ error: LINK_KEY_MISSING })
     expect(await contacts()).toBe(before)
@@ -174,7 +175,7 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const admin = await seedAdmin()
     const calls = watchMail()
     for (const missing of [{ SES_ACCESS_KEY_ID: '' }, { SES_SECRET_ACCESS_KEY: '' }]) {
-      const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: missing })
+      const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }), env: missing })
       expect(res.status).toBe(424)
       expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     }
@@ -182,22 +183,25 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
   })
 
   it.each([
-    ['a 500', { status: 500 }, /^Failed to send test email: Amazon SES 500 InternalFailure: /],
-    ['a 502', { status: 502 }, /^Failed to send test email: Amazon SES 502: /],
-    ['a 504', { status: 504 }, /^Failed to send test email: Amazon SES 504: /],
-    ['a 408', { status: 408 }, /^Failed to send test email: Amazon SES 408 RequestTimeoutException: /],
-    ['a 429', { status: 429 }, /^Failed to send test email: Amazon SES 429 TooManyRequestsException: /],
-    ['a 503', { status: 503 }, /^Failed to send test email: Amazon SES 503 ServiceUnavailable: /],
-    ['a 403', { status: 403 }, /^Failed to send test email: Amazon SES 403 AccessDeniedException: /],
-    ['a 404', { status: 404 }, /^Failed to send test email: Amazon SES 404 NotFoundException: /],
-  ])('%s makes one request to Amazon and answers 424 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
+    ['a 500', { status: 500 }, 'newsletter test: not sent, Amazon SES 500 InternalFailure: '],
+    ['a 502', { status: 502 }, 'newsletter test: not sent, Amazon SES 502: '],
+    ['a 504', { status: 504 }, 'newsletter test: not sent, Amazon SES 504: '],
+    ['a 408', { status: 408 }, 'newsletter test: not sent, Amazon SES 408 RequestTimeoutException: '],
+    ['a 429', { status: 429 }, 'newsletter test: not sent, Amazon SES 429 TooManyRequestsException: '],
+    ['a 503', { status: 503 }, 'newsletter test: not sent, Amazon SES 503 ServiceUnavailable: '],
+    ['a 403', { status: 403 }, 'newsletter test: not sent, Amazon SES 403 AccessDeniedException: '],
+    ['a 404', { status: 404 }, 'newsletter test: not sent, Amazon SES 404 NotFoundException: '],
+  ])('%s makes one request to Amazon and answers 424 in plain words, with Amazon\'s in the log: a test is never tried again', async (_, answer, words) => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = answer.status
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
     expect(res.status).toBe(424)
-    expect((await res.json<{ error: string }>()).error).toMatch(words)
+    expect(await res.json()).toEqual({ error: TEST_SERVICE_REFUSED })
+    expect(warn.mock.calls.map(([line]) => String(line)).filter((line) => line.startsWith(words))).toHaveLength(1)
+    warn.mockRestore()
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
   })
@@ -206,7 +210,7 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const admin = await seedAdmin()
     emailBehavior.noAnswer = 1
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
     expect(res.status).toBe(424)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
@@ -232,10 +236,10 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     })
     const calls = watchMail()
     const admin = await seedAdmin()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
     expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
-    expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
+    expect(answer).toEqual({ error: TEST_SERVICE_REFUSED })
 
     for (let i = 0; i < 2; i += 1) await member(address('reader'))
     const made = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, ...SAMPLE, createdBy: admin, linkCheck: await linkKeyCheck(key()) })
@@ -284,10 +288,10 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
 
     const admin = await seedAdmin()
     const tester = address('tester')
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: tester, ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: tester, ...SAMPLE }) })
     expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
-    expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
+    expect(answer).toEqual({ error: TEST_SERVICE_REFUSED })
 
     const readers = [address('reader'), address('reader')]
     for (const reader of readers) await member(reader)
@@ -325,9 +329,9 @@ describe('the newsletter\'s test, asked in ways the page never asks', () => {
     const words = 'Amazon SES 400 MessageRejected: Rejected (an address) and [an address].'
     const admin = await seedAdmin()
 
-    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
     expect(newsletter.status).toBe(424)
-    expect(await newsletter.json()).toEqual({ error: `Failed to send test email: ${words}` })
+    expect(await newsletter.json()).toEqual({ error: TEST_SERVICE_REFUSED })
 
     const group = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
     expect(group.status).toBe(424)

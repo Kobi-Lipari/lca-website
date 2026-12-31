@@ -77,7 +77,6 @@ const api = vi.hoisted(() => ({
   sendTestCampaignEmail: vi.fn(),
   getNewsletter: vi.fn(),
   sendNewsletter: vi.fn(),
-  sendNewsletterTest: vi.fn(),
   stopNewsletter: vi.fn(),
   adminGetAuditLog: vi.fn(),
 }))
@@ -543,48 +542,38 @@ describe('Group email with mailLists on: the test send', () => {
     flags.mailLists = true
   })
 
-  async function testWritten(role: MemberRole) {
-    api.sendNewsletterTest.mockResolvedValue({ sent: true })
-    api.sendTestCampaignEmail.mockResolvedValue({ sent: true })
+  async function written(role: MemberRole) {
     draw(<AdminEmailPage embedded />, role)
     await screen.findByText('153 addresses will get it.')
     fireEvent.change(screen.getByPlaceholderText('e.g. Fall tournament registration is open'), { target: { value: 'Sample newsletter three' } })
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: '<p>Example words.</p>' } })
-    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'sender@example.org' } })
   }
 
-  it('sends the newsletter\'s own test from the test box, with no choice of service to tick', async () => {
-    await testWritten('lca_admin')
-    expect(screen.queryByRole('checkbox')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
-    await screen.findByText('Test email sent to sender@example.org.')
-    expect(api.sendNewsletterTest).toHaveBeenLastCalledWith({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
-    expect(api.sendTestCampaignEmail).not.toHaveBeenCalled()
-    // Specific people's test is today's.
-    fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
-    await waitFor(() => expect(api.sendTestCampaignEmail).toHaveBeenCalledWith({ email: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' }))
+  it.each(['lca_admin', 'lca_observer'] as const)('has no test of its own on the newsletter tab for an %s, and leads to the Newsletter page, where the test is', async (role) => {
+    await written(role)
+    expect(screen.queryByRole('button', { name: 'Send test' })).toBeNull()
+    expect(screen.queryByPlaceholderText('you@example.com')).toBeNull()
+    expect(screen.getByRole('link', { name: 'the Newsletter page' }).getAttribute('href')).toBe('/admin/newsletter')
   })
 
-  it('shows a failed test send\'s words as the server gives them, and sends no other test', async () => {
-    api.sendNewsletterTest.mockRejectedValue(new ApiError('The test could not be sent.', 502))
-    await testWritten('lca_admin')
-    api.sendNewsletterTest.mockRejectedValue(new ApiError('The test could not be sent.', 502))
+  it('sends a test of a note to specific people as before, and shows a failed one in the server\'s words', async () => {
+    api.sendTestCampaignEmail.mockResolvedValue({ sent: true })
+    await written('lca_admin')
+    fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
+    expect(screen.queryByRole('link', { name: 'the Newsletter page' })).toBeNull()
+    fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'sender@example.org' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
+    await screen.findByText('Test email sent to sender@example.org.')
+    expect(api.sendTestCampaignEmail).toHaveBeenCalledWith({ email: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
+    api.sendTestCampaignEmail.mockRejectedValue(new ApiError('The test could not be sent.', 502))
     fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
     expect(await screen.findByText('The test could not be sent.')).toBeTruthy()
     expect(screen.queryByText(/^Test email sent to/)).toBeNull()
-    expect(api.sendNewsletterTest).toHaveBeenCalledTimes(1)
-    expect(api.sendTestCampaignEmail).not.toHaveBeenCalled()
-  })
-
-  it('sends the same test for an LCA Observer who reaches the tab', async () => {
-    await testWritten('lca_observer')
-    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
-    await waitFor(() => expect(api.sendNewsletterTest).toHaveBeenCalledWith({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' }))
+    expect(api.sendTestCampaignEmail).toHaveBeenCalledTimes(2)
   })
 })
 
-describe('the newsletter\'s four calls', () => {
+describe('the newsletter\'s three calls', () => {
   const calls = vi.fn()
   const answer = (body: unknown, status = 200) => {
     calls.mockImplementation(async () => new Response(JSON.stringify(body), { status }))
@@ -605,10 +594,6 @@ describe('the newsletter\'s four calls', () => {
     answer({ campaignId: 'campaign-newsletter-3', totalRecipients: 153, status: 'sending' }, 201)
     await admin.sendNewsletter({ subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
     expect(sent()).toEqual({ url: '/api/admin/mail/newsletter', method: 'POST', headers: bearer, body: '{"subject":"Sample newsletter three","bodyHtml":"<p>Example words.</p>"}' })
-    calls.mockClear()
-    answer({ sent: true })
-    await admin.sendNewsletterTest({ to: 'sender@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' })
-    expect(sent()).toEqual({ url: '/api/admin/mail/newsletter/test', method: 'POST', headers: bearer, body: '{"to":"sender@example.org","subject":"Sample newsletter three","bodyHtml":"<p>Example words.</p>"}' })
     calls.mockClear()
     answer({ stopped: 4 })
     expect(await admin.stopNewsletter()).toEqual({ stopped: 4 })
@@ -660,7 +645,7 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
     fireEvent.click(screen.getByRole('button', { name: 'Preview email' }))
     for (const words of [
       WORDS.guardrails, WORDS.bothLinks, ' addresses will get it.', 'It goes from ', ' before sending.',
-      'Send yourself a test before the real thing', 'Test emails are marked [TEST]', "This is how it will look in the recipient's inbox:",
+      'To send yourself a test of the newsletter', "This is how it will look in the recipient's inbox:",
     ]) {
       const [holder] = holders(words)
       expect(holder, words).toBeTruthy()
@@ -671,12 +656,12 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
     }
   })
 
-  it('makes the Help and Who gets it openers 44px tall, and on a phone the tab\'s buttons, Preview email, Send test and Send', async () => {
+  it('makes the Help and Who gets it openers 44px tall, and on a phone the tab\'s buttons, Preview email and Send', async () => {
     api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT] }))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
     for (const name of ['Help', 'Who gets it']) expect(screen.getByRole('button', { name }).getAttribute('class'), name).toMatch(/(?:^|\s)min-h-11(?:\s|$)/)
-    const tall = [...screen.getAllByRole('tab'), ...['Preview email', 'Send test', WORDS.send, 'Stop sending'].map((name) => screen.getByRole('button', { name }))]
+    const tall = [...screen.getAllByRole('tab'), ...['Preview email', WORDS.send, 'Stop sending'].map((name) => screen.getByRole('button', { name }))]
     for (const control of tall) expect(control.getAttribute('class'), control.textContent ?? '').toMatch(/(?:^|\s)max-sm:min-h-11(?:\s|$)/)
   })
 
@@ -723,8 +708,7 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
     expect(holders(server.ALREADY_SENDING)).toHaveLength(1)
   })
 
-  it('draws the media manager\'s test with no address box: it goes to their own address, shown whole, with the page\'s words on its button', async () => {
-    api.sendNewsletterTest.mockResolvedValue({ sent: true })
+  it('draws no test and no address box for the media manager, and leads to the Newsletter page', async () => {
     const who = { role: 'member', member: { id: 'member-sample-mm', email: 'player.one@example.org' }, user: { id: 'member-sample-mm', email: 'player.one@example.org' } }
     render(
       <MemoryRouter>
@@ -733,12 +717,8 @@ describe('Group email with mailLists on: checkpoint M\'s review (decision 52, pa
     )
     await screen.findByText('153 addresses will get it.')
     expect(screen.queryByPlaceholderText('you@example.com')).toBeNull()
-    expect(screen.getByText('player.one@example.org')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('e.g. Fall tournament registration is open'), { target: { value: 'Sample newsletter three' } })
-    fireEvent.change(screen.getByLabelText('Message'), { target: { value: '<p>Example words.</p>' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send test' }))
-    await waitFor(() => expect(api.sendNewsletterTest).toHaveBeenCalledWith({ to: 'player.one@example.org', subject: 'Sample newsletter three', bodyHtml: '<p>Example words.</p>' }))
-    expect(await screen.findByText('Test email sent to player.one@example.org.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send test' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'the Newsletter page' })).toBeTruthy()
   })
 })
 
@@ -774,7 +754,7 @@ describe('the newsletter tab\'s sizes, read from the classes it wears and compil
     await screen.findByText('153 addresses will get it.')
     fireEvent.click(screen.getByRole('button', { name: 'Preview email' }))
     fireEvent.click(screen.getByRole('button', { name: 'Who gets it' }))
-    for (const words of [WORDS.guardrails, WORDS.bothLinks, ' addresses will get it.', 'It goes from ', 'Every address on an account', 'Send yourself a test before the real thing', 'Test emails are marked [TEST]', "This is how it will look in the recipient's inbox:", 'is waiting. Not sent yet']) {
+    for (const words of [WORDS.guardrails, WORDS.bothLinks, ' addresses will get it.', 'It goes from ', 'Every address on an account', 'To send yourself a test of the newsletter', "This is how it will look in the recipient's inbox:", 'is waiting. Not sent yet']) {
       const [holder] = holders(words)
       expect(holder, words).toBeTruthy()
       expect(await fontPx(holder!), words).toBeGreaterThanOrEqual(14)
@@ -818,13 +798,13 @@ describe('the newsletter tab\'s sizes, read from the classes it wears and compil
     }
   })
 
-  it('makes the tab\'s buttons, Preview email, Send test, Send and Stop sending 44px tall under 40rem, the width a phone has', async () => {
+  it('makes the tab\'s buttons, Preview email, Send and Stop sending 44px tall under 40rem, the width a phone has', async () => {
     api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING, SENT] }))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('153 addresses will get it.')
     const css = (await builder())(['max-sm:min-h-11'])
     expect(setBy(css, 'max-sm:min-h-11', 'min-height')).toEqual({ px: 44, media: 'width < 40rem' })
-    const controls = [...screen.getAllByRole('tab'), ...['Preview email', 'Send test', WORDS.send, 'Stop sending'].map((name) => screen.getByRole('button', { name }))]
+    const controls = [...screen.getAllByRole('tab'), ...['Preview email', WORDS.send, 'Stop sending'].map((name) => screen.getByRole('button', { name }))]
     for (const control of controls) expect(control.getAttribute('class')?.split(/\s+/), control.textContent ?? '').toContain('max-sm:min-h-11')
   })
 })
@@ -915,26 +895,20 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
       expect(within(rowOf(await screen.findByText('Sample group message two').then((el) => el.textContent!))).getByText('Sending…')).toBeTruthy()
     })
 
-    it('P4: writes the test note with no dash on the newsletter tab, and the same words on Specific people, which draws it from the same line', async () => {
+    it('P4: writes the test note with no dash on Specific people, and none on the newsletter tab, which has no test', async () => {
       draw(<AdminEmailPage embedded />)
       await screen.findByText('153 addresses will get it.')
-      expect(holders(NOTE_NOW)).toHaveLength(1)
-      expect(holders(NOTE_NOW)[0].textContent).toBe(NOTE_NOW)
+      expect(holders(NOTE_NOW)).toHaveLength(0)
       expect(document.body.textContent).not.toMatch(/[\u2013\u2014]/)
       fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
       expect(holders(NOTE_NOW)).toHaveLength(1)
+      expect(holders(NOTE_NOW)[0].textContent).toBe(NOTE_NOW)
       expect(document.body.textContent).not.toContain(NOTE_TODAY)
     })
 
-    it('P5: makes the admin\'s test address box on the newsletter tab 44px tall on a phone, as the Send test button beside it is', async () => {
+    it('P5: keeps the height of Specific people\'s test address box', async () => {
       draw(<AdminEmailPage embedded />)
       await screen.findByText('153 addresses will get it.')
-      const css = (await builder())(['max-sm:min-h-11'])
-      expect(setBy(css, 'max-sm:min-h-11', 'min-height')).toEqual({ px: 44, media: 'width < 40rem' })
-      const box = screen.getByPlaceholderText('you@example.com')
-      expect(box.getAttribute('class')?.split(/\s+/)).toContain('max-sm:min-h-11')
-      expect(screen.getByRole('button', { name: 'Send test' }).getAttribute('class')?.split(/\s+/)).toContain('max-sm:min-h-11')
-      // Specific people's box keeps today's height.
       fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
       expect(screen.getByPlaceholderText('you@example.com').getAttribute('class')?.split(/\s+/)).not.toContain('max-sm:min-h-11')
     })
@@ -1142,7 +1116,9 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
       expect(classes(opener.parentElement!)).toContain('space-y-1')
       expect(spaceBelowChildren(css, 'space-y-1')).toBe(4)
       expect(setBy(css, 'mt-0.5', 'margin-top')).toEqual({ px: 2, media: null })
-      // The note's 6px is its own mt-1.5, under the status line that is empty and wears no margin until a test answers.
+      // The note's 6px, on Specific people, is its own mt-1.5, under the status line that is empty and wears no margin until a test answers.
+      expect(opener.getAttribute('aria-controls')).toBe(who.id)
+      fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
       const note = holders('Test emails are marked [TEST]')[0]
       expect(classes(note)).toContain('mt-1.5')
       const status = note.previousElementSibling!
@@ -1151,7 +1127,6 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
       expect(classes(status).filter((c) => /^m[tby]?-/.test(c))).toEqual([])
       expect(setBy(css, 'mt-1.5', 'margin-top')).toEqual({ px: 6, media: null })
       expect(spaceBelowChildren(css, 'space-y-1')! + setBy(css, 'mt-0.5', 'margin-top')!.px).toBe(setBy(css, 'mt-1.5', 'margin-top')!.px)
-      expect(opener.getAttribute('aria-controls')).toBe(who.id)
     })
   })
 

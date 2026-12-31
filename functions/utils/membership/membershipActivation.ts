@@ -13,7 +13,10 @@
 // activates on whichever arrives first.
 
 import { scanDay } from '../../../domain/scanner/scanDay'
+import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { syncFamilyCoverage } from '../family'
+import { boughtRow } from './membershipTerms'
+import { renewedFrom } from './renewal'
 
 /**
  * A year on from whichever is later: today, or the membership already held.
@@ -33,18 +36,7 @@ export function renewalExpiry(
   currentExpiry: string | null | undefined,
   today: Date = new Date(),
 ): string {
-  const from = new Date(`${scanDay(today)}T00:00:00Z`)
-
-  if (currentExpiry) {
-    const existing = new Date(`${currentExpiry}T00:00:00Z`)
-    if (!Number.isNaN(existing.getTime()) && existing > from) {
-      existing.setUTCFullYear(existing.getUTCFullYear() + 1)
-      return existing.toISOString().slice(0, 10)
-    }
-  }
-
-  from.setUTCFullYear(from.getUTCFullYear() + 1)
-  return from.toISOString().slice(0, 10)
+  return renewedFrom(currentExpiry, scanDay(today))
 }
 
 /**
@@ -94,7 +86,10 @@ export async function activateMembershipPayment(
   if (payment?.status === 'completed') return 'already-completed'
   const tier = payment?.reference_id && KNOWN_TIERS.has(payment.reference_id) ? payment.reference_id : null
 
-  const [, claim] = await db.batch([
+  // What the payment adds is written down with it (membershipTerms.ts), so a refund can take exactly that back.
+  const day = scanDay()
+  const row = boughtRow(db, { memberId: params.memberId, paymentId: params.paymentId, tier, day, renewedSql: RENEWED_EXPIRY_SQL })
+  const writes = [
     db
       .prepare(
         `UPDATE members
@@ -103,7 +98,7 @@ export async function activateMembershipPayment(
           WHERE id = ?3
             AND EXISTS (SELECT 1 FROM payments WHERE id = ?4 AND status != 'completed')`,
       )
-      .bind(scanDay(), tier, params.memberId, params.paymentId),
+      .bind(day, tier, params.memberId, params.paymentId),
     db
       .prepare(
         `UPDATE payments
@@ -112,7 +107,16 @@ export async function activateMembershipPayment(
           WHERE id = ? AND status != 'completed'`,
       )
       .bind(params.paymentIntent ?? null, params.paymentId),
-  ])
+  ]
+  let results: D1Result[]
+  try {
+    results = await db.batch([row, ...writes])
+  } catch (err) {
+    // A database migration 0116 has not reached yet: the membership is still turned on, with nothing written down.
+    if (!isMissingTableOrColumn(err)) throw err
+    results = await db.batch(writes)
+  }
+  const claim = results[results.length - 1]
 
   if (!claim || claim.meta.changes === 0) return 'already-completed'
 

@@ -27,6 +27,7 @@ import {
   mailListChoices,
   mailLists,
   members,
+  membershipTerms,
   payments,
   registrationOrderLines,
   registrationOrders,
@@ -46,6 +47,7 @@ import {
   tournamentScheduleRounds,
   tournamentSchedules,
   tournamentSections,
+  uscfNameChecks,
   uscfRatingHistory,
 } from './schema'
 
@@ -122,6 +124,8 @@ export const membersRelations = relations(members, ({ one, many }) => ({
     relationName: 'adminAuditLog_actorId_members_id',
   }),
   uscfRatingHistories: many(uscfRatingHistory),
+  uscfNameChecks: many(uscfNameChecks),
+  membershipTerms: many(membershipTerms),
   scanUsages: many(scanUsage),
   lcaPosts_updatedBy: many(lcaPosts, {
     relationName: 'lcaPosts_updatedBy_members_id',
@@ -310,6 +314,20 @@ export const adminAuditLogRelations = relations(adminAuditLog, ({ one }) => ({
     fields: [adminAuditLog.actorId],
     references: [members.id],
     relationName: 'adminAuditLog_actorId_members_id',
+  }),
+}))
+
+export const uscfNameChecksRelations = relations(uscfNameChecks, ({ one }) => ({
+  member: one(members, {
+    fields: [uscfNameChecks.memberId],
+    references: [members.id],
+  }),
+}))
+
+export const membershipTermsRelations = relations(membershipTerms, ({ one }) => ({
+  member: one(members, {
+    fields: [membershipTerms.memberId],
+    references: [members.id],
   }),
 }))
 

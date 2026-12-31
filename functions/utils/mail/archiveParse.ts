@@ -6,6 +6,9 @@
 // parser cannot read: the facts are then taken from the top of the file by hand (looseHeaders), and a message with no
 // subject, no From or no body simply has none of them.
 //
+// The one-time links of an email about signing in are taken out of the words before anything is made from them
+// (domain/mail/signInLinks.ts), so none is in a snippet, in the text kept for searching or in the text the page shows.
+//
 // Nothing here makes HTML. A message's HTML part is turned into plain text (htmlToText in domain/mail/archive.ts) and
 // only text is ever drawn.
 import PostalMime from 'postal-mime'
@@ -24,6 +27,8 @@ import {
   searchTextOf,
   snippetOf,
 } from '../../../domain/mail/archive'
+import { cutSignInLinks } from '../../../domain/mail/signInLinks'
+import { fileWithoutLinks } from './archiveLinks'
 
 /** What the archive's row holds about a message, from its content. */
 export interface ArchiveFacts {
@@ -144,7 +149,9 @@ function factsFromLoose(raw: Raw): ArchiveFacts {
     const value = headers.get(name)
     return value ? oneLine(value, max) || null : null
   }
-  const words = /^text\/html/i.test(headers.get('content-type') ?? '') ? htmlToText(looseBody(raw)) : looseBody(raw)
+  // Read undecoded, a long line may be split by a "=" at its end; joined, a link in it is whole again.
+  const body = looseBody(raw).replace(/=\r?\n/g, '')
+  const words = cutSignInLinks(/^text\/html/i.test(headers.get('content-type') ?? '') ? htmlToText(body) : body)
   const subject = pick('subject', SUBJECT_MAX)
   const hasAttachments = /^multipart\/(mixed|signed)/i.test(headers.get('content-type') ?? '')
   return {
@@ -174,7 +181,7 @@ function bestFacts(email: Email, raw: Raw): ArchiveFacts {
 function factsFromEmail(email: Email): ArchiveFacts {
   const subject = email.subject ? oneLine(email.subject, SUBJECT_MAX) || null : null
   const hasAttachments = email.attachments.some(isAttachment)
-  const words = bodyText(email)
+  const words = cutSignInLinks(bodyText(email))
   // The first Authentication-Results header is the one the receiving server wrote; a sender's own come after it.
   const authResults = email.headers.find((h) => h.key === 'authentication-results')?.value ?? null
   return {
@@ -215,7 +222,7 @@ export async function readForPage(raw: Raw, textMax?: number): Promise<PageRead>
     const plain = (email.text ?? '').trim()
     const fromHtml = !plain && !!(email.html ?? '').trim()
     const max = textMax ?? TEXT_SHOWN_MAX
-    const whole = safeText(bodyText(email), Number.MAX_SAFE_INTEGER)
+    const whole = safeText(cutSignInLinks(bodyText(email)), Number.MAX_SAFE_INTEGER)
     const text = cutText(whole, max)
     const listed = email.attachments.filter(isAttachment)
     return {
@@ -247,6 +254,8 @@ export type AttachmentRead =
   | { status: 'missing' }
   | { status: 'too_large' }
   | { status: 'unreadable' }
+  /** It holds a sign-in link that could not be taken out. */
+  | { status: 'withheld' }
 
 /**
  * One attachment of a stored message, by its place in the list readForPage gives (so only one of the first
@@ -259,12 +268,11 @@ export async function readAttachment(raw: Raw, index: number): Promise<Attachmen
   try {
     const part = (await PostalMime.parse(raw)).attachments.filter(isAttachment)[index]
     if (!part) return { status: 'missing' }
-    return {
-      status: 'ok',
-      name: oneLine(part.filename ?? '', 200) || 'Unnamed file',
-      type: oneLine(part.mimeType, 100),
-      bytes: typeof part.content === 'string' ? new TextEncoder().encode(part.content) : new Uint8Array(part.content),
-    }
+    const name = oneLine(part.filename ?? '', 200) || 'Unnamed file'
+    const type = oneLine(part.mimeType, 100)
+    const content = typeof part.content === 'string' ? new TextEncoder().encode(part.content) : new Uint8Array(part.content)
+    const bytes = await fileWithoutLinks(content, type, name)
+    return bytes ? { status: 'ok', name, type, bytes } : { status: 'withheld' }
   } catch {
     return { status: 'unreadable' }
   }

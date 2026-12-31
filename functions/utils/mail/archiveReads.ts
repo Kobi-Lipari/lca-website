@@ -4,6 +4,7 @@
 // the row as the page's contract names it, the forwarding addresses as the page lists them, and the one place a read is written
 // to the Admin activity log. Nothing here changes a message or a file.
 import { ARCHIVE_PAGE_SIZE, isArchiveKey, isForwardStatus, oneLine, readDestinations, type ForwardStatus } from '../../../domain/mail/archive'
+import { LINK_MARKS, cutSignInLinks } from '../../../domain/mail/signInLinks'
 import { lcaTimeToMs } from '../time'
 import type { Env, MemberRow } from '../../types'
 import type { AdminAction } from '../admin/audit'
@@ -41,7 +42,8 @@ export function itemOf(row: ArchiveRow) {
     from: row.header_from || row.envelope_from,
     to: row.envelope_to,
     subject: row.subject,
-    snippet: row.snippet,
+    // Taken out again here for a row filed before the archive left these links out.
+    snippet: cutSignInLinks(row.snippet),
     size: row.size,
     hasAttachments: row.has_attachments === 1,
     forward: status,
@@ -58,6 +60,18 @@ export const noBucket = (env: Env): Response | null => (env.MAIL_ARCHIVE ? null 
 
 /** Escapes the characters LIKE reads as its own, for use with ESCAPE '\'. */
 export const likeOf = (text: string): string => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+
+/**
+ * A column of a message's text as far as the words search reads it: up to the first one-time sign-in link, when a row filed
+ * before the archive left these out still has one. LINK_MARKS are fixed words of this code, never anything typed.
+ */
+const searchable = (column: string): string => {
+  const firstMark = `min(${LINK_MARKS.map((mark) => `ifnull(nullif(instr(lower(${column}), '${mark}'), 0), length(${column}) + 1)`).join(', ')})`
+  return `lower(substr(${column}, 1, ${firstMark} - 1))`
+}
+
+/** The 422 for a file whose sign-in link could not be taken out. */
+export const linkInFile = (): Response => errorResponse('This file holds a personal sign-in link that could not be taken out, so it is not sent.', 422)
 
 export interface ArchiveFilters {
   address: string
@@ -126,7 +140,7 @@ export function whereOf(f: ArchiveFilters): { where: string; binds: string[] } {
   if (f.q) {
     // The subject, the 2,000 characters kept for searching (migration 0112) and the snippet: a row filed before that migration has
     // no kept text, and its snippet is the part of its text that can still be searched.
-    clauses.push(`(lower(coalesce(subject, '')) LIKE ? ESCAPE '\\' OR lower(search_text) LIKE ? ESCAPE '\\' OR lower(snippet) LIKE ? ESCAPE '\\')`)
+    clauses.push(`(lower(coalesce(subject, '')) LIKE ? ESCAPE '\\' OR ${searchable('search_text')} LIKE ? ESCAPE '\\' OR ${searchable('snippet')} LIKE ? ESCAPE '\\')`)
     binds.push(likeOf(f.q), likeOf(f.q), likeOf(f.q))
   }
   if (f.hideJunk) clauses.push('likely_junk = 0')

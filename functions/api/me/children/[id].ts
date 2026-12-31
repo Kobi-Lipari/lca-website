@@ -17,7 +17,7 @@ import { withCancelTimes } from '../../../utils/events/cancelColumn'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
 import { nameToWrite, readName, withNameParts } from '../../../utils/admin/members'
-import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
+import { isValidUscfId, refreshUscfBriefly } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { FAMILY_VIEW_ON } from '../../../utils/familyView'
@@ -162,7 +162,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       .run(),
     () => db.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?').bind(name.fullName, uscfId, childId).run(),
   )
-  if (uscfId && uscfId !== child.uscf_id) await refreshUscfSoon(context.env.DB, childId, uscfId)
+  if (uscfId && uscfId !== child.uscf_id) await refreshUscfBriefly(context, childId, uscfId)
 
   return jsonResponse({ children: await listChildren(context.env.DB, authed.member.id) })
 }

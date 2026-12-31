@@ -142,8 +142,6 @@ import {
   newsletterResponseSchema,
   newsletterStopResponseSchema,
   newsletterSummaryResponseSchema,
-  newsletterTestRequestSchema,
-  newsletterTestResponseSchema,
   sesEventsResponseSchema,
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
@@ -155,6 +153,9 @@ import {
   memberImportResponseSchema,
   nameChecksResponseSchema,
   namesSplitRequestSchema,
+  uscfNameFineRequestSchema,
+  uscfNameFineResponseSchema,
+  uscfNamesResponseSchema,
   namesSplitResponseSchema,
 } from './members'
 import { adminMeetingRequestSchema, adminMeetingResponseSchema, publicMeetingResponseSchema } from './meeting'
@@ -470,11 +471,7 @@ export const contracts = {
     DELETE: { request: newsletterTemplateRemoveRequestSchema, response: newsletterTemplateRemovedResponseSchema },
   },
   'admin/mail/newsletter/test': {
-    // Today's form, and the newsletter's own page's test of the stored letter, taken only while MAIL_PAGE_ON is set.
-    POST: {
-      request: newsletterTestRequestSchema.or(newsletterTestLetterRequestSchema),
-      response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
-    },
+    POST: { request: newsletterTestLetterRequestSchema, response: newsletterTestLetterResponseSchema },
   },
   'admin/members': {
     GET: { query: adminMembersQuerySchema, response: adminMembersResponseSchema },
@@ -488,6 +485,10 @@ export const contracts = {
   'admin/members/names': {
     GET: { response: nameChecksResponseSchema },
     POST: { request: namesSplitRequestSchema, response: namesSplitResponseSchema },
+  },
+  'admin/members/uscf-names': {
+    GET: { response: uscfNamesResponseSchema },
+    POST: { request: uscfNameFineRequestSchema, response: uscfNameFineResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },

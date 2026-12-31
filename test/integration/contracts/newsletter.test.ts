@@ -24,6 +24,7 @@ import { linkKeyCheck } from '../../../functions/utils/mail/links'
 import { createListCampaign } from '../../../functions/utils/mail/lists'
 import type { Env } from '../../../functions/types'
 import { seedAdmin, seedMember } from '../factories'
+import { letterFor } from '../letterTest'
 import { expectContract, flushWaitUntil, invoke, resetHarness } from '../harness'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'free', complaintStops: true }))
@@ -128,23 +129,25 @@ describe('POST /api/admin/mail/newsletter', () => {
 
 describe('POST /api/admin/mail/newsletter/test', () => {
   it('takes a body its request contract accepts and answers to its contract', async () => {
-    const body = { to: 'contract.tester@newsletter.test.lca', ...SAMPLE, from: 'the page' }
+    const admin = await seedAdmin()
+    const to = 'contract.tester@newsletter.test.lca'
+    const body = { ...(await letterFor(admin, { to, ...SAMPLE })), from: 'the page' }
     expect(test.request.safeParse(body).success).toBe(true)
-    const res = await invoke(testPost, { as: await seedAdmin(), method: 'POST', body })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body })
     expect(res.status).toBe(200)
-    expect(await expectContract(res, test.response)).toEqual({ sent: true })
+    expect(await expectContract(res, test.response)).toEqual({ sent: true, to })
   })
 
-  it('answers an address that is not one with the field errors, and a test the gate refuses with the error body', async () => {
+  it('answers a body with an address in place of the letter with the field errors, and a test to an account with no usable address with the error body', async () => {
     const admin = await seedAdmin()
-    const invalid = { to: 'not an address', ...SAMPLE }
-    expect(test.request.safeParse(invalid).success).toBe(false)
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: invalid })
+    const typed = { to: 'sample.reader@newsletter.test.lca', ...SAMPLE }
+    expect(test.request.safeParse(typed).success).toBe(false)
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: typed })
     expect(res.status).toBe(400)
-    expect(Object.keys((await expectContract(res, fieldErrorBodySchema)).fields)).toEqual(['to'])
-    const refused = await invoke(testPost, { as: admin, method: 'POST', body: { to: 'sample.reader@example.org', ...SAMPLE } })
-    expect(refused.status).toBe(424)
-    expect(await expectContract(refused, errorBodySchema)).toEqual({ error: 'Failed to send test email: Not sent: not a real address.' })
+    expect(Object.keys((await expectContract(res, fieldErrorBodySchema)).fields)).toEqual(['issueId', 'version'])
+    const refused = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: 'sample.reader@example.invalid', ...SAMPLE }) })
+    expect(refused.status).toBe(403)
+    expect(await expectContract(refused, errorBodySchema)).toEqual({ error: "A test goes to your own account's email address." })
   })
 })
 

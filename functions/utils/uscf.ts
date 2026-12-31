@@ -15,6 +15,8 @@
 // guessed by splitting on spaces, and membership expiry and status are
 // included, which the scraper never had.
 
+import { noteSavedId, noteUscfNames } from './membership/uscfNames'
+
 const RATING_CACHE_MS = 7 * 24 * 60 * 60 * 1000
 const API_BASE = 'https://ratings-api.uschess.org/api/v1'
 
@@ -290,11 +292,16 @@ export async function refreshMemberUscfRating(
   memberId: string,
   uscfId: string,
 ): Promise<number | null> {
+  return (await lookUpAndStore(db, memberId, uscfId))?.rating ?? null
+}
+
+/** The lookup and its writes: the player found, null for an ID US Chess does not know, undefined when it did not answer. */
+async function lookUpAndStore(db: D1Database, memberId: string, uscfId: string): Promise<UscfPlayer | null | undefined> {
   const { member, upstreamUnavailable } = await fetchMember(uscfId)
 
   // Don't overwrite a good stored rating with null just because US Chess was
   // briefly unreachable — leave the cached value and retry on the next pass.
-  if (upstreamUnavailable) return null
+  if (upstreamUnavailable) return undefined
 
   const player = member ? toPlayer(member) : null
   // A found player's rating is confirmed now; a lookup that found no one is
@@ -309,19 +316,42 @@ export async function refreshMemberUscfRating(
     )
     .bind(player?.rating ?? null, player ? 1 : 0, now, now, player?.expirationDate ?? null, uscfStateOf(member), memberId)
     .run()
-  return player?.rating ?? null
+  return player
 }
 
 /**
  * Look a newly added US Chess ID up straight away, so the rating and the
  * membership expiry show without waiting for the nightly check. Never fails
- * the request that triggered it: the nightly check is the backstop.
+ * the request that triggered it: the nightly check is the backstop. The name US Chess gives is compared with the
+ * member's for Admin's "US Chess names" (membership/uscfNames.ts).
  */
 export async function refreshUscfSoon(db: D1Database, memberId: string, uscfId: string | null): Promise<void> {
   if (!uscfId) return
   try {
-    await refreshMemberUscfRating(db, memberId, uscfId)
+    await noteSavedId(db, memberId, uscfId)
+    const player = await lookUpAndStore(db, memberId, uscfId)
+    if (player !== undefined) await noteUscfNames(db, [{ memberId, uscfId, name: player?.fullName ?? null }])
   } catch {
     /* the nightly sync will pick it up */
   }
+}
+
+/** How long an answer waits for the lookup of an ID that has already been saved. */
+export const LOOKUP_WAIT_MS = 3000
+
+/**
+ * refreshUscfSoon for a request that shows the rating in its answer: it waits a short time for the lookup, and one that
+ * takes longer finishes after the answer has gone.
+ */
+export async function refreshUscfBriefly(
+  context: { env: { DB: D1Database }; waitUntil: (work: Promise<unknown>) => void },
+  memberId: string,
+  uscfId: string | null,
+): Promise<void> {
+  if (!uscfId) return
+  const work = refreshUscfSoon(context.env.DB, memberId, uscfId)
+  context.waitUntil(work)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([work, new Promise<void>((done) => { timer = setTimeout(done, LOOKUP_WAIT_MS) })])
+  if (timer !== undefined) clearTimeout(timer)
 }

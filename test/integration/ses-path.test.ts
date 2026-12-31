@@ -40,7 +40,7 @@ import { DEFAULT_FROM, LIST_SENDERS, SENDER_NAME } from '../../domain/mail/addre
 import { EVENT_MAIL_STILL_COMES, LIST_FOOTER_WORDS, PREFERENCES_LABEL } from '../../domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
-import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { TEST_SERVICE_REFUSED, onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { NEWSLETTER_ROWS_UNREAD_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { onRequestPost as supportReplyPost } from '../../functions/api/admin/support/[id]'
@@ -58,6 +58,7 @@ import { ALREADY_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import { SES_KEY_MISSING } from '../../functions/utils/mail/ses'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedMember, seedPresident, seedSeat, seedTournament } from './factories'
+import { letterFor } from './letterTest'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness, sesSignatures, type SentEmail } from './harness'
 import { bindings, holdClock, noLongerReceives, noWaits, paidEntrants, runDaily } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
@@ -431,9 +432,9 @@ describe('the newsletter\'s test through Amazon SES', () => {
     const admin = await seedAdmin()
     const to = address('tester')
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sent: true })
+    expect(await res.json()).toEqual({ sent: true, to })
     const [sent] = emailOutbox.filter((e) => e.to === to)
     expect(sent).toMatchObject({ via: 'ses', from: NEWSLETTER_FROM, subject: `[TEST] ${SAMPLE.subject}`, tags: { kind: 'test', list: NEWSLETTER_LIST_ID } })
     expect(Object.keys(sent.headers!)).toEqual(['List-Unsubscribe', 'List-Unsubscribe-Post'])
@@ -448,7 +449,7 @@ describe('the newsletter\'s test through Amazon SES', () => {
     const contacts = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM mail_contacts').first<{ n: number }>())!.n
     turned.president = true
     const before = await contacts()
-    const refused = await invoke(testPost, { as: president, aal: 'aal1', method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const refused = await invoke(testPost, { as: president, aal: 'aal1', method: 'POST', body: await letterFor(president, { to: address('tester'), ...SAMPLE }) })
     expect(refused.status).toBe(403)
     expect(await refused.json()).toEqual({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true })
     expect([await contacts(), calls]).toEqual([before, []])
@@ -456,7 +457,7 @@ describe('the newsletter\'s test through Amazon SES', () => {
     turned.president = null
     const own = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(holder).first<{ email: string }>())!.email
     for (const [who, aal, to] of [[president, 'aal1', address('tester')], [holder, 'aal1', own], [president, 'aal2', address('tester')], [holder, 'aal2', own]] as const) {
-      expect((await invoke(testPost, { as: who, aal, method: 'POST', body: { to, ...SAMPLE } })).status, `${who} ${aal}`).toBe(200)
+      expect((await invoke(testPost, { as: who, aal, method: 'POST', body: await letterFor(who, { to, ...SAMPLE }) })).status, `${who} ${aal}`).toBe(200)
       expect(calls.at(-1), `${who} ${aal}`).toEqual({ via: 'ses', to })
     }
   })
@@ -481,20 +482,20 @@ describe('the newsletter\'s test through Amazon SES', () => {
   it('without Amazon SES\'s keys answers the words for a missing key and makes no request', async () => {
     const admin = await seedAdmin()
     const calls = watchMail()
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE }, env: { SES_SECRET_ACCESS_KEY: '' } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }), env: { SES_SECRET_ACCESS_KEY: '' } })
     expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers Amazon\'s refusal in Amazon\'s own words', async () => {
+  it('answers Amazon\'s refusal in plain words', async () => {
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = 400
-    const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    const res = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
     expect(res.status).toBe(424)
-    expect(await res.json()).toEqual({ error: 'Failed to send test email: Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage' })
+    expect(await res.json()).toEqual({ error: TEST_SERVICE_REFUSED })
   })
 })
 
@@ -508,9 +509,9 @@ describe('a test refused by the service answers 424 with its words, and Amazon\'
     emailBehavior.status = 400
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const to = address('tester')
-    const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
+    const ses = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to, ...SAMPLE }) })
     expect(ses.status).toBe(424)
-    expect(await ses.json()).toEqual({ error: `Failed to send test email: ${MESSAGE_REJECTED}` })
+    expect(await ses.json()).toEqual({ error: TEST_SERVICE_REFUSED })
     expect(warned(warn, 'newsletter test:')).toEqual([`newsletter test: not sent, ${MESSAGE_REJECTED}`])
     const logged = JSON.stringify(warn.mock.calls)
     for (const kept of [to, SAMPLE.subject, 'Example words']) expect(logged).not.toContain(kept)
@@ -805,7 +806,7 @@ describe('the key and the signature', () => {
       await sweepPendingCampaigns(bindings)
       // Closed, so the next answer's sweep leaves this campaign's words as they are.
       await env.DB.prepare(`UPDATE email_campaigns SET status = 'completed' WHERE id = ?`).bind(id).run()
-      const test = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+      const test = await invoke(testPost, { as: admin, method: 'POST', body: await letterFor(admin, { to: address('tester'), ...SAMPLE }) })
       answers.push(await test.json())
       const tournamentId = await seedTournament({ name: 'Sample Winter Open', sections: [{ name: 'Open', entryFee: 0 }] })
       const player = await member(address('player'))

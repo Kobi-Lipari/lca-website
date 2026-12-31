@@ -13,6 +13,8 @@
 // for those who had supplied an id.
 
 import { fetchUscfMemberDetail, type UscfSystemRating } from '../uscf'
+import { isMissingTableOrColumn } from '../clubs/migrationLag'
+import { noteUscfNames } from './uscfNames'
 
 /** Systems worth recording. The online variants move rarely and chart badly. */
 const TRACKED_SYSTEMS = new Set(['R', 'Q', 'B'])
@@ -29,6 +31,7 @@ export interface SnapshotResult {
 interface MemberRow {
   id: string
   uscf_id: string
+  waits: number
 }
 
 interface LastReading {
@@ -65,15 +68,21 @@ export async function snapshotMemberRatings(
   db: D1Database,
   opts: { limit?: number; stampUnanswered?: boolean } = {},
 ): Promise<SnapshotResult> {
-  const { results: members } = await db
+  // `waits` marks a member whose saved ID is still to have its name compared (./uscfNames.ts, migration 0117).
+  const queue = (waits: string) => db
     .prepare(
-      `SELECT id, uscf_id FROM members
+      `SELECT id, uscf_id, ${waits} AS waits FROM members
         WHERE uscf_id IS NOT NULL AND uscf_id != ''
         ORDER BY uscf_checked_at IS NOT NULL, uscf_checked_at
         LIMIT ?`,
     )
     .bind(opts.limit ?? 500)
     .all<MemberRow>()
+  const { results: members } = await queue("EXISTS (SELECT 1 FROM uscf_name_checks c WHERE c.member_id = members.id AND c.state = 'waiting')")
+    .catch((err: unknown) => {
+      if (!isMissingTableOrColumn(err)) throw err
+      return queue('0')
+    })
 
   if (!members?.length) return { checked: 0, changed: 0, unreachable: 0 }
 
@@ -102,6 +111,7 @@ export async function snapshotMemberRatings(
   const result: SnapshotResult = { checked: 0, changed: 0, unreachable: 0 }
   const writes: D1PreparedStatement[] = []
   const now = new Date().toISOString()
+  const names: Array<{ memberId: string; uscfId: string; name: string | null }> = []
 
   for (const member of members) {
     result.checked++
@@ -111,6 +121,7 @@ export async function snapshotMemberRatings(
       result.unreachable++
       continue
     }
+    if (member.waits) names.push({ memberId: member.id, uscfId: member.uscf_id, name: detail?.fullName ?? null })
     if (!detail) {
       if (opts.stampUnanswered) writes.push(db.prepare('UPDATE members SET uscf_checked_at = ? WHERE id = ?').bind(now, member.id))
       continue
@@ -140,6 +151,8 @@ export async function snapshotMemberRatings(
   }
 
   if (writes.length) await db.batch(writes)
+  // A saved ID whose name could not be read at the time is compared now.
+  await noteUscfNames(db, names)
   return result
 }
 

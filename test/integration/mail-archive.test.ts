@@ -683,3 +683,34 @@ describe('read only, but for the one remove', () => {
     expect((await bucket.list()).objects).toHaveLength(1)
   })
 })
+
+describe('the one-time links of an email about signing in, in mail filed before they were left out', () => {
+  const link = 'https://sample.supabase.co/auth/v1/verify?token=madeuptoken&type=recovery'
+  const file = ['From: a@sample.test.lca', 'To: info@louisianachess.org', 'Subject: Reset your password', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=b', '',
+    '--b', 'Content-Type: text/plain', '', `Reset it here: ${link} within the hour.`,
+    '--b', 'Content-Type: text/html; name="page.html"', 'Content-Disposition: attachment; filename="page.html"', '', `<a href="${link}">Reset</a>`, '--b--', ''].join('\r\n')
+  const words = `Reset it here: ${link} within the hour.`
+
+  it('are in no answer, and cannot be found by searching', async () => {
+    const admin = await seedAdmin()
+    const id = await seedMail({ n: 1, subject: 'Reset your password', snippet: words, searchText: words, file })
+    const listed = await list('', { as: admin })
+    expect(((await listed.json()) as { messages: Array<{ snippet: string }> }).messages[0].snippet).toBe('Reset it here: [sign-in link removed] within the hour.')
+    const opened = (await (await read(id, { as: admin })).json()) as { message: { text: string; snippet: string } }
+    expect(opened.message.text).toBe('Reset it here: [sign-in link removed] within the hour.')
+    expect(JSON.stringify(opened)).not.toContain('madeuptoken')
+
+    const saved = await download(id, { as: admin })
+    expect(saved.status).toBe(200)
+    const original = await saved.response.text()
+    expect(original).toContain('Reset it here: [sign-in link removed] within the hour.')
+    expect(original).toContain('<a href="#">Reset</a>')
+    expect(saved.response.headers.get('Content-Length')).toBe(String(original.length))
+    expect(await (await attachment(id, 0, { as: admin })).response.text()).toContain('<a href="#">Reset</a>')
+
+    const found = async (q: string) => ((await (await list(`?q=${encodeURIComponent(q)}`, { as: admin })).json()) as { total: number }).total
+    expect(await found('reset it here')).toBe(1)
+    expect(await found('reset your password')).toBe(1)
+    for (const q of ['token=m', 'madeuptoken', 'type=recovery']) expect(await found(q), q).toBe(0)
+  })
+})

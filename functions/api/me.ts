@@ -12,7 +12,7 @@ import {
 } from '../utils/admin/members'
 import { signupsPausedResponse } from '../utils/pauses'
 import { tooManyIdSaves } from '../utils/busy'
-import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
+import { isValidUscfId, refreshUscfBriefly, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { CANCEL_TIME_COLUMN, listedRow } from '../../domain/events/cancelled'
 import { syncSupabaseUserFullName } from '../utils/supabase'
@@ -41,6 +41,11 @@ const CHOICES_NOT_HERE = 'Email settings are not available just now. The link at
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
+/** The US Chess ID given at sign-up, looked up after the answer to a first sign-in has gone. */
+function lookUpFirstId(context: Parameters<PagesFunction<Env>>[0], member: MemberRow): void {
+  if (member.uscf_id) context.waitUntil(refreshUscfSoon(context.env.DB, member.id, member.uscf_id))
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireUser(context.request, context.env)
   if (isResponse(authResult)) return authResult
@@ -57,6 +62,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!member) {
     try {
       member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+      lookUpFirstId(context, member)
     } catch (err) {
       if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
       throw err
@@ -132,7 +138,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   let member: MemberRow
   try {
+    const first = !(await getMemberById(context.env.DB, authResult.id))
     member = await upsertMemberFromAuth(context.env.DB, authResult, context.env)
+    if (first) lookUpFirstId(context, member)
   } catch (err) {
     // New sign-ups paused on Admin (sitePauses): a first sign-in gets no record, and is told so.
     if (err instanceof SignupsPausedError) return signupsPausedResponse(context.env.DB)
@@ -216,7 +224,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   // A new or changed US Chess ID: fetch its rating and expiry now.
   if (updated.uscf_id && updated.uscf_id !== (before?.uscf_id ?? null)) {
-    await refreshUscfSoon(context.env.DB, updated.id, updated.uscf_id)
+    await refreshUscfBriefly(context, updated.id, updated.uscf_id)
     return jsonResponse({ member: (await getMemberById(context.env.DB, updated.id)) ?? updated })
   }
 

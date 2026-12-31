@@ -6,7 +6,7 @@
 //
 // Admin's Mail archive page (mailArchive); the same readers and the same 404 while MAIL_ARCHIVE_ON is unset as the list
 // (./../mail-archive.ts). Text only, never HTML: a message's HTML part is turned into plain text, and nothing the message
-// holds is made into markup. An attachment's content is never in this answer; it is sent one file at a time by
+// holds is made into markup. The one-time links of an email about signing in are taken out of the text (domain/mail/signInLinks.ts). An attachment's content is never in this answer; it is sent one file at a time by
 // ./[id]/attachment/[index].ts, and the whole original by ./[id]/download.ts. An id that is not 32 hex digits, or that no row has, answers 404, and the bucket is asked only for a
 // key of the archive's own shape (mail/YYYY/MM/<id>.eml), never for whatever a row happens to hold. A row whose file is
 // missing or cannot be read is still answered, from the row, with fileRead false. Each read is written to the Admin activity

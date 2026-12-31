@@ -43,7 +43,7 @@ import { onRequestPut as issuePut } from '../../functions/api/admin/mail/newslet
 import { onRequestPost as testPost, TEST_SERVICE_REFUSED } from '../../functions/api/admin/mail/newsletter/test'
 import { onRequestGet as preferencesGet } from '../../functions/api/mail/preferences/[token]'
 import { onRequestGet as unsubscribeGet } from '../../functions/api/mail/unsubscribe/[token]'
-import { listMessage, NO_CLEAR_ANSWER_WORDS } from '../../functions/utils/admin/campaigns'
+import { NO_CLEAR_ANSWER_WORDS } from '../../functions/utils/admin/campaigns'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY, MEDIA_MANAGER_SECOND_FACTOR } from '../../functions/utils/auth'
 import { listMailParts } from '../../functions/utils/mail/footer'
@@ -542,23 +542,6 @@ describe('(f) the link key and the mail service', () => {
     }
   })
 
-  it('answers today\'s form refused by the service in today\'s words, byte for byte, with the switch either way', async () => {
-    const admin = await seedAdmin()
-    const to = address('reader')
-    const bodies: string[] = []
-    for (const pageOn of [false, true]) {
-      flags.pageOn = pageOn
-      resetHarness()
-      emailBehavior.succeed = false
-      emailBehavior.status = 500
-      const res = await invoke(testPost, { method: 'POST', as: admin, body: { to, ...TODAY } })
-      expect(res.status, String(pageOn)).toBe(424)
-      bodies.push(await res.response.clone().text())
-    }
-    expect(bodies[1]).toBe(bodies[0])
-    expect(JSON.parse(bodies[0]).error).toBe('Failed to send test email: Amazon SES 500 InternalFailure: harness: simulated Amazon SES outage')
-  })
-
   it('sends one test for one press and two for two, each to the same address with the same contact\'s links', async () => {
     const admin = await seedAdmin()
     const letter = await saved(admin)
@@ -590,38 +573,15 @@ describe('(g) nothing is written on the letter', () => {
 })
 
 describe('(h) with MAIL_PAGE_ON unset', () => {
-  it('refuses the letter form exactly as today\'s endpoint refuses a body it cannot read: 400 with today\'s field words, sending nothing and writing nothing', async () => {
+  it('answers 404, sending nothing and writing nothing', async () => {
     flags.pageOn = false
     const admin = await seedAdmin()
     await seedLetter({ id: 'sample-letter-1', by: admin })
     const before = { rows: await rows(), traces: await traces(), contacts: await contacts() }
     const res = await testOf(admin, { id: 'sample-letter-1', version: 1 })
-    expect(res.status).toBe(400)
-    // As main's handler answers this body: its schema's words for each of today's three fields.
-    expect(await res.response.clone().text()).toBe(JSON.stringify({
-      error: 'Some fields are missing or not valid.',
-      fields: { to: 'Add the address the test goes to.', subject: 'Add a subject.', bodyHtml: 'Add the message.' },
-    }))
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ error: 'Not found' })
     expect({ rows: await rows(), traces: await traces(), contacts: await contacts() }).toEqual(before)
-  })
-
-  it('answers today\'s form as today with the switch either way: 200 { sent: true }, to the address typed, in today\'s layout, byte for byte', async () => {
-    const admin = await seedAdmin()
-    const to = address('reader')
-    const html: string[] = []
-    for (const pageOn of [false, true]) {
-      flags.pageOn = pageOn
-      resetHarness()
-      const res = await invoke(testPost, { method: 'POST', as: admin, body: { to, ...TODAY } })
-      expect(res.status, String(pageOn)).toBe(200)
-      expect(await res.response.clone().text(), String(pageOn)).toBe('{"sent":true}')
-      expect(emailOutbox.map((e) => [e.to, e.subject]), String(pageOn)).toEqual([[to, `[TEST] ${TODAY.subject}`]])
-      html.push(emailOutbox[0].html)
-    }
-    expect(html[1]).toBe(html[0])
-    const contactId = (await contactOf(to))!
-    const today = await listMessage(env as unknown as Env, { listId: NEWSLETTER_LIST_ID, contactId, subject: `[TEST] ${TODAY.subject}`, bodyHtml: TODAY.bodyHtml })
-    expect(html[0]).toBe(today.html)
   })
 
   it('gives the guard\'s answer and then the 404 with MAIL_LISTS_ON unset, for the letter form as for today\'s, writing nothing', async () => {

@@ -11,8 +11,10 @@
 //   checkout, an extra charge, a membership, a gift, or the rows of a household order.
 // - A charge refunded in full, or a dispute the cardholder won over the whole of it, marks each of its entries that
 //   reads "paid" as "refunded", the same flag an LCA admin sets by hand. The entry is not withdrawn: the organizers decide that.
-// - A membership is never changed here. Whether a refunded membership ends, and when, is the board's decision, so the
-//   organizers are told who it is and change it on the member's admin page.
+// - The same full refund or lost dispute takes back the membership time the payment bought, from everyone it was bought
+//   for: the payer, and each child on a Family membership (../membership/membershipTerms.ts). Time bought with another
+//   payment stays. A member whose record does not show for certain what the payment added is left as they are, and the
+//   organizers are told to look.
 // - A part refund, a dispute lost over part of a charge, and a dispute that has only been opened, change nothing and
 //   are told to the organizers.
 // - Every case is emailed to the contact address, once: the Stripe event's id is recorded (stripe_events), so a
@@ -24,6 +26,9 @@ import type { Env } from '../../types'
 import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
+import { formatDate } from '../../../domain/format/date'
+import { scanDay } from '../../../domain/scanner/scanDay'
+import { planTakeBack, type TakeBackLine } from '../membership/membershipTerms'
 import { money } from './settleTournament'
 
 /** The part of a Stripe charge or dispute these events carry that is read here. */
@@ -52,6 +57,7 @@ export const isReturnEvent = (type: string | undefined): type is ReturnEvent =>
 interface Row {
   id: string
   type: string
+  status: string
   reference_id: string | null
   amount: number
   full_name: string | null
@@ -70,9 +76,38 @@ function describe(row: Row): string {
   return `${who}: ${extra ? 'extra charge on the entry' : 'entry'} in ${row.event ?? 'an event no longer on the site'}, ${amount}`
 }
 
+/** What came of one member's membership, for the organizers. */
+function describeTakeBack(line: TakeBackLine): string {
+  const byHand = 'If it should end, change it on the member\'s admin page.'
+  switch (line.result) {
+    case 'taken': {
+      const now = line.now
+      const until = now?.expiry ? formatDate(now.expiry, { year: true, long: true }) : null
+      if (now?.status === 'active') return `${line.name}: the membership time this payment bought was taken back. ${until ? `The rest of the membership runs until ${until}.` : 'The membership they had before it is still active.'}`
+      return `${line.name}: the membership time this payment bought was taken back, and the membership has ended.${until ? ` Its last day was ${until}.` : ''}`
+    }
+    case 'same': return `${line.name}: nothing to take back. Their membership comes from another payment or was theirs already.`
+    case 'already': return `${line.name}: the membership time this payment bought was already taken back.`
+    case 'unpaid': return `${line.name}: this payment had not turned a membership on, so there was nothing to take back.`
+    case 'older': return `${line.name}: the membership was not changed${line.family ? ', nor any child\'s on it' : ''}, because the site has no record of what this payment added (it was made before the site kept one). ${byHand}`
+    case 'changed': return `${line.name}: the membership was not changed, because it was changed another way after this payment, so what the payment added is not certain. ${byHand}`
+  }
+}
+
+/** Whether this event was recorded before. False where the events table is not there yet. */
+async function alreadyRecorded(db: D1Database, eventId: string | null): Promise<boolean> {
+  if (!eventId) return false
+  try {
+    return (await db.prepare('SELECT 1 AS found FROM stripe_events WHERE id = ?').bind(eventId).first()) !== null
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    return false
+  }
+}
+
 /**
- * Marks these entries refunded, where they still read "paid", and records the event's id, in one batch: a delivery that
- * could not be written leaves neither, so Stripe's next one does it. `first` is false for an event already recorded,
+ * Marks these entries refunded, where they still read "paid", runs the writes that take membership time back, and
+ * records the event's id, in one batch: a delivery that could not be written leaves none of it, so Stripe's next one does it. `first` is false for an event already recorded,
  * which changes nothing. A database without the events table yet still marks, and answers as a first delivery.
  */
 async function recordReturn(
@@ -80,17 +115,22 @@ async function recordReturn(
   eventId: string | null,
   type: string,
   entryIds: readonly string[],
+  memberships: D1PreparedStatement[],
 ): Promise<{ first: boolean; marked: number }> {
   const mark = (unlessRecorded: string | null) => db.prepare(
     `UPDATE registrations SET payment_status = 'refunded'
       WHERE id IN (SELECT value FROM json_each(?1)) AND payment_status = 'paid'
         ${unlessRecorded === null ? '' : 'AND NOT EXISTS (SELECT 1 FROM stripe_events WHERE id = ?2)'}`,
   ).bind(JSON.stringify(entryIds), ...(unlessRecorded === null ? [] : [unlessRecorded]))
-  const markAlone = async () => (entryIds.length > 0 ? (await mark(null).run()).meta.changes ?? 0 : 0)
+  const markAlone = async () => {
+    if (memberships.length > 0) await db.batch(memberships)
+    return entryIds.length > 0 ? (await mark(null).run()).meta.changes ?? 0 : 0
+  }
   if (!eventId) return { first: true, marked: await markAlone() }
   try {
     const results = await db.batch([
       ...(entryIds.length > 0 ? [mark(eventId)] : []),
+      ...memberships,
       db.prepare('INSERT OR IGNORE INTO stripe_events (id, type) VALUES (?, ?)').bind(eventId, type),
     ])
     return {
@@ -119,7 +159,7 @@ export async function noteMoneyReturned(
 
   // The rows that carry the charge, and the rows of a household order paid by it (its membership rows carry the
   // intent too once activated, so the union keeps each row once).
-  const SELECT = `SELECT p.id, p.type, p.reference_id, p.amount, m.full_name,
+  const SELECT = `SELECT p.id, p.type, p.status, p.reference_id, p.amount, m.full_name,
          r.id AS registration_id, r.payment_status AS entry_status, t.name AS event
     FROM payments p
     LEFT JOIN members m ON m.id = p.member_id
@@ -155,11 +195,21 @@ export async function noteMoneyReturned(
         .filter((r) => r.type === 'tournament' && r.registration_id && !(r.reference_id ?? '').startsWith('extra:') && r.entry_status === 'paid')
         .map((r) => r.registration_id as string))]
     : []
-  const { first, marked: entriesMarked } = await recordReturn(db, eventId, type, entryIds)
+  // A delivery Stripe repeats has nothing left to do, and must not be read against memberships changed since.
+  if (await alreadyRecorded(db, eventId)) return { rows: rows.size, entriesMarked: 0 }
+  const memberships = list.filter((r) => r.type === 'membership')
+  const takenBack = moneyGone && memberships.length > 0
+    ? await planTakeBack(
+        db,
+        memberships.map((r) => ({ id: r.id, status: r.status, tier: r.reference_id, name: r.full_name ?? 'Someone no longer on the site' })),
+        scanDay(),
+        lost ? 'dispute' : 'refund',
+      )
+    : { lines: [], statements: [] }
+  const { first, marked: entriesMarked } = await recordReturn(db, eventId, type, entryIds, takenBack.statements)
   if (!first) return { rows: rows.size, entriesMarked: 0 }
 
   if (!env.CONTACT_EMAIL) return { rows: rows.size, entriesMarked }
-  const memberships = list.filter((r) => r.type === 'membership')
   const amountWords = charged !== null ? money(type === 'charge.refunded' && back !== null ? back : charged) : 'an amount Stripe did not state'
   let subject: string
   const lines: string[] = []
@@ -183,9 +233,7 @@ export async function noteMoneyReturned(
   if (entriesMarked > 0) {
     lines.push(`${entriesMarked === 1 ? 'The entry is' : `${entriesMarked} entries are`} now marked refunded on the site. No entry was withdrawn: withdraw the player on the event's Registration tab if they are not playing.`)
   }
-  if (moneyGone && memberships.length > 0) {
-    lines.push('A membership on this payment is still active on the site. If it should end, change it on the member\'s admin page.')
-  }
+  for (const line of takenBack.lines) lines.push(describeTakeBack(line))
   lines.push(`Stripe payment: ${intent}.`)
   await sendKept(env, 'refund_note', {
     to: env.CONTACT_EMAIL,

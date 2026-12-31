@@ -15,7 +15,7 @@ import { formatDate, formatTime } from '@/lib/format'; import { MAIL_ARCHIVE_FIL
 const FILTERS: { value: string; label: string }[] = [
   { value: '', label: 'All actions' },
   { value: 'role_change', label: 'Role changes' },
-  { value: 'membership_override', label: 'Membership overrides' },
+  { value: 'membership_override,membership_refunded', label: 'Membership overrides' },
   { value: 'club_change', label: 'Club changes' },
   { value: 'impersonation_start', label: 'Impersonation' },
   { value: 'tournament_create,tournament_publish,tournament_unpublish,tournament_delete,round_paired,round_delete,pairing_edit,tournament_complete,announcement_sent,director_assign,director_remove,registration_withdraw,registration_reinstate,waitlist_offer,tournament_submitted,tournament_approved,tournament_changes_asked', label: 'Events' },
@@ -60,6 +60,8 @@ const ACTION_META: Record<
     icon: CreditCard,
     className: 'bg-lca-gold/20 text-gold-ink-badge',
   },
+  uscf_name_fine: { label: 'US Chess name marked fine', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+  membership_refunded: { label: 'Membership refunded', icon: CreditCard, className: 'bg-info-100 text-info-800' },
   club_change: {
     label: 'Club change',
     icon: Building2,
@@ -155,6 +157,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
       return `${roleLabel(parsed.from)} → ${roleLabel(parsed.to)}`
     case 'club_change':
       return `${parsed.from ?? 'no club'} → ${parsed.to ?? 'no club'}`
+    case 'membership_refunded':
     case 'membership_override': {
       const from = parsed.from as { status?: string; expiry?: string } | undefined
       const to = parsed.to as { status?: string; expiry?: string } | undefined

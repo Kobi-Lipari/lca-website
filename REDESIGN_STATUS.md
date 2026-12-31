@@ -46,7 +46,7 @@ Status words: **on** (live), **built** (on `main`, switch off), **partial**, **w
 
 ## Migrations
 
-The highest migration on `main` is 0115; the next free number is 0116. Numbers 0062, 0063, 0064, 0080, 0083, 0084, 0088, 0095, 0096, 0099 and 0104 are not used. 0095 is held for the event page lifecycle: it is not written, cannot be undone once applied, and waits for a go-ahead and a careful review. Migration rules are in `migrations/README.md`.
+The highest migration on `main` is 0118; the next free number is 0119. Numbers 0062, 0063, 0064, 0080, 0083, 0084, 0088, 0095, 0096, 0099 and 0104 are not used. 0095 is held for the event page lifecycle: it is not written, cannot be undone once applied, and waits for a go-ahead and a careful review. Migration rules are in `migrations/README.md`.
 
 ## Waiting on the association
 

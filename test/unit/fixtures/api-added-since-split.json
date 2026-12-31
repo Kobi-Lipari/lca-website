@@ -266,7 +266,6 @@
     "sendNewsletter": "admin",
     "sendNewsletterIssue": "admin",
     "sendNewsletterIssueTest": "admin",
-    "sendNewsletterTest": "admin",
     "sendOverdueSuggestions": "clubs",
     "sendRepRequest": "clubs",
     "setClubNewsActiveUntil": "clubs",

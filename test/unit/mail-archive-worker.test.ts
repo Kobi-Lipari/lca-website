@@ -382,3 +382,18 @@ describe('the Worker entry and routeFor', () => {
     expect(await routeFor(run.env.DB, 'nobody@louisianachess.org')).toEqual([])
   })
 })
+
+describe('a message about signing in', () => {
+  const link = 'https://sample.supabase.co/auth/v1/verify?token=made-up-token&type=recovery'
+  const raw = `From: a@sample.test.lca\r\nTo: president@louisianachess.org\r\nSubject: Reset your password\r\nContent-Type: text/plain\r\n\r\nHello, ${link} works once.\r\n`
+
+  it('is passed on first, then filed and kept without its one-time link', async () => {
+    const run = setup()
+    await handleEmail(message(raw, { order: run.order }), run.env)
+    expect(run.order).toEqual(['put', 'route', `forward ${SHARED}`, 'insert', 'put'])
+    expect(run.puts[1].key).toBe(run.puts[0].key)
+    expect(run.puts[1].bytes).toBeLessThan(run.puts[0].bytes)
+    expect(run.inserts[0]).toContain('Hello, [sign-in link removed] works once.')
+    expect(JSON.stringify(run.inserts)).not.toContain('made-up-token')
+  })
+})

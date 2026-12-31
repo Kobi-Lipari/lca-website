@@ -16,6 +16,7 @@
 //   once Next stops being a link on the last page the focus is on the current
 //   page's link; Back returns to the page before;
 // - a search goes back to page 1, with the search in the address;
+// - "US Chess names" opened on the tab: 44 pixel targets, nothing for axe, and the focus kept;
 // - the page does not scroll sideways, and there is no script error and no
 //   request to another host.
 // Every call for the members and the board seats is answered in the browser,
@@ -135,6 +136,42 @@ for (const size of SIZES) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
       expect(errors).toEqual([])
+      expect(external).toEqual([])
+    })
+  }
+}
+
+for (const size of SIZES) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`US Chess names on the Members tab at ${size.width} by ${size.height}, ${scheme}: 44 pixels, nothing for axe, no sideways scroll, and the focus kept`, async ({ page, external, baseURL }, testInfo) => {
+      test.skip(scheme === 'dark' && testInfo.project.name !== 'a11y-on', 'only the a11y-on build has dark mode')
+      await standIn(page)
+      const rows = [
+        { id: 'member-0001-example', fullName: 'Player 0001', email: 'player-0001@example.org', uscfId: '70000001', uscfName: 'Robert Testwood', savedAt: '2026-12-30 18:00:00', guardian: 'Player 0002' },
+        { id: 'member-0003-example', fullName: 'Player 0003', email: 'player-0003@example.org', uscfId: '70000002', uscfName: null, savedAt: '2026-12-30 18:00:00', guardian: null },
+      ]
+      await page.route((url) => url.pathname === '/api/admin/members/uscf-names', (route) =>
+        route.fulfill({ status: 200, json: route.request().method() === 'POST' ? { ok: true } : { total: 2, members: rows } }))
+      await page.setViewportSize(size)
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      const visit = await signInAs(page, navPersona('admin'), baseURL!)
+      await page.goto('/admin/members')
+      await waitForMemberAnswers(visit)
+
+      const main = page.getByRole('main')
+      await main.getByRole('button', { name: 'US Chess names' }).click()
+      const panel = main.getByRole('region', { name: 'US Chess names' })
+      await expect(panel.getByRole('heading', { name: 'US Chess names' })).toBeFocused()
+      await expect(panel.getByText('2 names to look at.')).toBeVisible()
+      for (const box of await panel.locator('button, a').evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return { name: el.textContent, width: r.width, height: r.height } }))) {
+        expect(box.width >= 44 && box.height >= 44, `${box.name} is ${box.width} by ${box.height}`).toBe(true)
+      }
+      expect(await axeFindings(page)).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      await panel.getByRole('button', { name: 'Player 0001: this one is fine' }).click()
+      await expect(panel.getByText('Player 0001 is marked as fine.')).toBeFocused()
+      await panel.getByRole('button', { name: 'Close' }).click()
+      await expect(main.getByRole('button', { name: 'US Chess names' })).toBeFocused()
       expect(external).toEqual([])
     })
   }

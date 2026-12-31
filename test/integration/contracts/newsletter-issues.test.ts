@@ -346,12 +346,12 @@ describe('DELETE /api/admin/mail/newsletter/issues', () => {
 })
 
 describe('POST /api/admin/mail/newsletter/test, the test of the stored letter (page step 6)', () => {
-  it('takes either form through its request contract, and answers the letter form\'s 200 to its contract, with the address it went to', async () => {
+  it('takes the letter alone through its request contract, and answers its 200 to its contract, with the address it went to', async () => {
     const admin = await seedAdmin()
     const saved = await (await invoke(issuePut, { as: admin, method: 'PUT', body: SAVE })).json<{ id: string; version: number }>()
     const body = { issueId: saved.id, version: saved.version, from: 'the page' }
     expect(test.request.safeParse(body).success).toBe(true)
-    expect(test.request.safeParse({ to: 'contract.tester@newsletter.test.lca', subject: 'Sample newsletter one', bodyHtml: '<p>Sample words.</p>' }).success).toBe(true)
+    expect(test.request.safeParse({ to: 'contract.tester@newsletter.test.lca', subject: 'Sample newsletter one', bodyHtml: '<p>Sample words.</p>' }).success).toBe(false)
     for (const bad of [{ issueId: '', version: 1 }, { issueId: saved.id, version: 0 }, { issueId: saved.id }]) expect(test.request.safeParse(bad).success, JSON.stringify(bad)).toBe(false)
     const res = await invoke(testPost, { as: admin, method: 'POST', body })
     expect(res.status).toBe(200)

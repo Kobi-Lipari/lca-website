@@ -10,8 +10,10 @@
 //   3. files one row about it in the site's database (mail_archive: who, when, subject, size, a short snippet, the first 2,000
 //      characters of its text for the list's words search, a simple likely-junk flag, and how the passing on ended). The
 //      message is passed on before the slow work of reading it, so a message is never held up, or lost, by the archive.
-//   4. With HELP_REPLIES_ON set, a reply that arrives at a help request's own reply address is also added to that
-//      request (step 4 below). Unset, this step does nothing.
+//   4. If the message holds a one-time link of an email about signing in, the stored file is replaced by the same message
+//      without it. The people it was passed on to have it whole.
+//   5. With HELP_REPLIES_ON set, a reply that arrives at a help request's own reply address is also added to that
+//      request (step 5 below). Unset, this step does nothing.
 //
 // Mail is never lost to the archive's own trouble:
 //   - If the bucket or the database fails, or the message cannot be read, the failure is logged and the message is still passed on.
@@ -32,7 +34,8 @@ import {
   withoutPlusTag,
   type ForwardStatus,
 } from '../../../domain/mail/archive'
-import { parseForArchive, type ArchiveFacts } from '../../../functions/utils/mail/archiveParse'
+import { PARSE_MAX_BYTES, parseForArchive, type ArchiveFacts } from '../../../functions/utils/mail/archiveParse'
+import { messageWithoutLinks } from '../../../functions/utils/mail/archiveLinks'
 import { fileHelpReply } from '../../../functions/utils/mail/helpReplies'
 import { helpTicketOf } from '../../../domain/mail/helpReply'
 
@@ -74,6 +77,23 @@ function factsFromHeaders(headers: Headers | undefined): ArchiveFacts {
   }
   return { ...EMPTY_FACTS, headerFrom: get('from'), headerTo: get('to'), headerCc: get('cc'), subject: get('subject') }
 }
+
+/**
+ * Replaces a stored file by the same message without its one-time sign-in links, when it has any. A message too large to
+ * go through, or one whose link cannot be taken out, stays as it came; the site takes these links out of whatever it shows,
+ * and sends no file that still has one.
+ */
+async function storeWithoutLinks(env: Env, key: string, raw: ArrayBuffer, id: string): Promise<void> {
+  if (raw.byteLength > PARSE_MAX_BYTES) return
+  try {
+    const file = await messageWithoutLinks(raw)
+    if (file && file.byteLength > 0 && !sameBytes(file, new Uint8Array(raw))) await env.MAIL_ARCHIVE.put(key, file, { httpMetadata: { contentType: 'message/rfc822' } })
+  } catch (err) {
+    problem('could not take the sign-in links out of the file', id, err)
+  }
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.byteLength === b.byteLength && a.every((byte, i) => byte === b[i])
 
 /** One message in, handled as the header above says. Throws only when the message could not be passed on to anyone. */
 export async function handleEmail(message: MailMessage, env: Env, now: Date = new Date()): Promise<void> {
@@ -139,7 +159,10 @@ export async function handleEmail(message: MailMessage, env: Env, now: Date = ne
     problem('could not file the row', id, err)
   }
 
-  // 4. A reply about a help request, sent to the reply address the site's own email carried, is also filed with that
+  // 4. The stored file without its one-time sign-in links, once the message is on its way and filed.
+  if (raw && storedKey) await storeWithoutLinks(env, storedKey, raw, id)
+
+  // 5. A reply about a help request, sent to the reply address the site's own email carried, is also filed with that
   // request (functions/utils/mail/helpReplies.ts), while HELP_REPLIES_ON is set. The message has been kept and passed on
   // already, so nothing here can hold it up or lose it; a failure is logged and the reply is simply mail, as before.
   if (raw && helpTicketOf(to)) {

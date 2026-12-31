@@ -24,7 +24,7 @@ export { TEST_NO_SUBJECT, TEST_NO_SUBJECT_OR_WORDS, TEST_NO_WORDS, testTooLong }
 export { NOBODY_ON_THE_LIST, SEND_CHANGED, SEND_NO_SUBJECT, SEND_NO_SUBJECT_OR_WORDS, SEND_NO_WORDS, sendTooLong } from '../../../domain/mail/newsletterWords'
 export const LINK_KEY_MISSING = 'Not sent: the mail link key is missing on this deployment.'
 export const NOTHING_SENDING = 'No newsletter is sending.'
-/** The test send's refusal of an address other than the sender's own, for anyone the Media manager seat admits (checkpoint M's review). */
+/** The test send's refusal for an account with no address mail can reach: a test goes nowhere else. */
 export const TEST_TO_OWN_ADDRESS = "A test goes to your own account's email address."
 
 /**

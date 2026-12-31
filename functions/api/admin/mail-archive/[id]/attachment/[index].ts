@@ -16,7 +16,7 @@
 import { ATTACHMENTS_SHOWN_MAX, isArchiveId, isArchiveKey } from '../../../../../../domain/mail/archive'
 import type { Env } from '../../../../../types'
 import { isResponse, requireMailArchiveReader } from '../../../../../utils/auth'
-import { attachmentFilename, noBucket, notRecorded, recordRead, switchedOff } from '../../../../../utils/mail/archiveReads'
+import { attachmentFilename, linkInFile, noBucket, notRecorded, recordRead, switchedOff } from '../../../../../utils/mail/archiveReads'
 import { readAttachment } from '../../../../../utils/mail/archiveParse'
 import { errorResponse, handleOptions } from '../../../../../utils/response'
 
@@ -49,6 +49,7 @@ export const onRequestGet: PagesFunction<Env, 'id' | 'index'> = async (context) 
   }
   if (read.status === 'too_large') return errorResponse('This message is too large to open one file from here. Download the original instead.', 413)
   if (read.status === 'unreadable') return errorResponse('The attachment could not be read. Download the original instead.', 422)
+  if (read.status === 'withheld') return linkInFile()
   if (read.status !== 'ok') return errorResponse('Not found', 404)
 
   if (!(await recordRead(context.env, authed.member, 'mail_archive_download', { id, attachment: index }))) return notRecorded()

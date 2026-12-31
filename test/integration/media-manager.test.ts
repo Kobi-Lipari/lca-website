@@ -87,6 +87,7 @@ import { createListCampaign } from '../../functions/utils/mail/lists'
 import { LINK_KEY_MISSING, NOTHING_SENDING } from '../../functions/utils/mail/newsletterAnswers'
 import type { Env } from '../../functions/types'
 import { seedAdmin, seedClub, seedMember, seedPresident, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
+import { letterFor } from './letterTest'
 import { emailOutbox, fetchCount, invoke, resetHarness, type InvokeOptions } from './harness'
 import { countingDb } from './mailRuns'
 
@@ -287,9 +288,9 @@ describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second 
 
     // The test goes to the media manager's own account's address (checkpoint M's review).
     const to = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(seated.id).first<{ email: string }>())!.email
-    const test = await invoke(testPost, { as: seated.id, method: 'POST', body: { to, ...SAMPLE } })
+    const test = await invoke(testPost, { as: seated.id, method: 'POST', body: await letterFor(seated.id, { to, ...SAMPLE }) })
     expect(test.status).toBe(200)
-    expect(await test.json()).toEqual({ sent: true })
+    expect(await test.json()).toEqual({ sent: true, to })
     expect(emailOutbox.map((e) => [e.to, e.subject])).toEqual([[to, `[TEST] ${SAMPLE.subject}`]])
 
     const nothing = await invoke(stopPost, { as: seated.id, method: 'POST' })
@@ -377,8 +378,8 @@ describe('(c) the second factor', () => {
     const send = await invoke(newsletterPost, { as: seated.id, aal: 'aal1', method: 'POST', body: SAMPLE, env: { MAIL_LINK_SECRET: '' } })
     expect(await written(send)).toEqual(answerOf(503, { error: LINK_KEY_MISSING }))
     const to = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(seated.id).first<{ email: string }>())!.email
-    const test = await invoke(testPost, { as: seated.id, aal: 'aal1', method: 'POST', body: { to, ...SAMPLE } })
-    expect(await written(test)).toEqual(answerOf(200, { sent: true }))
+    const test = await invoke(testPost, { as: seated.id, aal: 'aal1', method: 'POST', body: await letterFor(seated.id, { to, ...SAMPLE }) })
+    expect(await written(test)).toEqual(answerOf(200, { sent: true, to }))
     expect(emailOutbox.map((e) => [e.to, e.subject])).toEqual([[to, `[TEST] ${SAMPLE.subject}`]])
     const stop = await invoke(stopPost, { as: seated.id, aal: 'aal1', method: 'POST' })
     expect(await written(stop)).toEqual(answerOf(409, { error: NOTHING_SENDING }))
