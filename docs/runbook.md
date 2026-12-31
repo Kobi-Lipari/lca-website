@@ -231,6 +231,11 @@ keeps one entry with the message's id, the reason and who removed it, and nothin
 message could not be fully removed, try again: the second try finishes it. To remove one without the page, delete its row from
 `mail_archive` and its file from the bucket in the Cloudflare dashboard.
 
+**Sign-in links.** An email about signing in ("Reset your password", a one-time sign-in link) reaches the person it was for as it
+was sent. The archive keeps the message without its link: the text reads `[sign-in link removed]` where it was. For messages kept
+before the archive did this, the page takes the link out of what it shows and of the files it downloads, and the words search reads
+their text only up to the link. The rule is `domain/mail/signInLinks.ts`.
+
 **Searching and junk.** The Messages tab's words search reads the subject and the first 2,000 characters of each message's text
 (messages kept before migration `0112` are searched by their subject and their first 300 characters). The Worker flags a message as
 likely junk when it files it: the receiving server's own check says the sender failed SPF or DKIM, or the message has no subject, no
