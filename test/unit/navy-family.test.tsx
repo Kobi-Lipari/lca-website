@@ -289,8 +289,8 @@ describe('the one footer, with navyFamily on', () => {
     expect(footer.className).toContain('border-lca-gold')
     const logo = footer.querySelector<HTMLImageElement>('[data-slot="footer-brand"] [data-slot="footer-logo"] img[data-slot="lca-logo"]')!
     expect(logo.getAttribute('alt')).toBe('')
-    // Reserved at 180 by 180 from 768 up, so nothing shifts as it loads.
-    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['180', '180'])
+    // Reserved at 208 by 208 from 768 up, so nothing shifts as it loads.
+    expect([logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['208', '208'])
     // Above the Join and Donate buttons.
     const brand = footer.querySelector('[data-slot="footer-brand"]')!
     // With newMembership on, Donate is a link to the Give page.

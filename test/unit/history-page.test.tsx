@@ -153,7 +153,7 @@ describe('the ways to the page', () => {
   it('are the About menu, the About tabs, the footer and search', () => {
     expect(navEntry('history').href).toBe('/history')
     expect(aboutMenu().rows).toContain('history')
-    expect(footerColumns().find((c) => c.title === 'Governance')!.links).toContain('history')
+    expect(footerColumns().find((c) => c.title === 'About')!.links).toContain('history')
     expect(searchPages()).toContain('history')
     expect(aboutTabs().map((t) => t.href)).toContain('/history')
     expect(tabOf('/history')?.id).toBe('history')

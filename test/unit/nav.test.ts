@@ -463,25 +463,25 @@ describe('the footer and the trust line', () => {
   it('has four columns of entries by id, adding Calendar, Results and Suggest a club only while they are live', () => {
     const columns = (features: Features) => footerColumns(features).map((c) => [c.title, labels(c.links)])
     expect(columns(ALL_OFF)).toEqual([
-      ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Glossary']],
+      ['Play', ['Tournaments', 'Scholastic', 'Run a tournament', 'Scoresheet scanner']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
-      ['Governance', ['About LCA', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting']],
+      ['About', ['About LCA', 'Our history', 'Board and regions', 'Bylaws and rules', 'Minutes', 'Annual meeting', 'State champions']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
-      ['Contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help']],
+      ['Help and contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help', 'Glossary']],
     ])
     for (const features of [ALL_OFF, ALL_ON]) expect(footerColumns(features).flatMap((c) => c.links), 'no Donate in a column').not.toContain('donate')
     const play = (features: Features) => labels(footerColumns(features)[0].links)
-    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Calendar', 'Glossary'])
-    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Run a tournament', 'Results', 'Glossary'])
+    expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Calendar', 'Scholastic', 'Run a tournament', 'Scoresheet scanner'])
+    expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Results', 'Scholastic', 'Run a tournament', 'Scoresheet scanner'])
     expect(labels(footerColumns(withOn('newClubs'))[1].links)).toEqual(['Clubs', 'Club map', 'List or update your club', 'Suggest a club', 'News', 'LCA on Facebook ↗'])
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })
 
-  it('keeps no link in the trust line, the Governance column holding the governance pages (decisions 118 and 121)', () => {
+  it('keeps no link in the trust line, the About column holding the governance pages (decisions 118 and 121)', () => {
     expect(TRUST_LINE_LINKS).toEqual([])
-    const about = footerColumns(ALL_OFF).find((c) => c.title === 'Governance')!.links
+    const about = footerColumns(ALL_OFF).find((c) => c.title === 'About')!.links
     // The column lists the real pages, and no Governance link under its own title (decision 121).
-    expect(about).toEqual(['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'])
+    expect(about).toEqual(['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting', 'stateChampions'])
     expect(about).not.toContain('governance')
     // No link twice in the footer's columns and its brand block.
     for (const features of [ALL_OFF, ALL_ON]) {
@@ -599,8 +599,7 @@ describe('the About menu and Donate', () => {
     for (const features of [ALL_OFF, withOn('newAbout', 'newNews')]) {
       expect(['aboutLca', 'annualMeeting', 'contact'].map((id) => navEntry(id as NavId, features).href)).toEqual(['/about', '/meeting', '/contact'])
       const about = footerColumns(features)[2].links.map((id) => navEntry(id, features).href)
-      expect(about).toEqual(['/about', '/history', ...at(features).slice(0, 3), '/meeting'])
-      expect(footerColumns(features)[0].links.map((id) => navEntry(id, features).href)).toContain(at(features)[3])
+      expect(about).toEqual(['/about', '/history', ...at(features).slice(0, 3), '/meeting', at(features)[3]])
     }
   })
 

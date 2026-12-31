@@ -174,7 +174,7 @@ const ENTRIES = {
   facebook: { label: 'LCA on Facebook ↗', kind: 'facebook', href: FACEBOOK_URL },
   instagram: { label: 'LCA on Instagram ↗', kind: 'instagram', href: INSTAGRAM_URL, liveWith: 'instagram' },
 
-  // The footer's Contact column, beside Contact and Donate.
+  // The footer's Help and contact column, beside Contact.
   email: { label: LCA_EMAIL, kind: 'email', href: `mailto:${LCA_EMAIL}` },
   membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: PAGES.support.name, kind: 'page', href: '/support' },
@@ -788,24 +788,27 @@ export function navSheet(input: SheetInput, features: Features = FEATURES): NavS
 /** One column of the footer. */
 export interface FooterColumn {
   readonly title: string
+  /** The name its nav goes by for a screen reader, where the heading alone would repeat another nav's on the same page. */
+  readonly name?: string
   readonly links: readonly NavId[]
 }
 
 /**
  * The footer's four columns. Donate is the brand block's button alone, not
  * also the Contact column's last link, as the chrome design review that
- * followed decision 118 asked: no item twice in the footer.
+ * followed decision 118 asked: no item twice in the footer. About holds State champions, and Help and contact the
+ * glossary.
  */
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
-  { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'runTournament', 'calendar', 'results', 'glossary'] },
+  { title: 'Play', links: ['tournaments', 'calendar', 'results', 'scholastic', 'runTournament', 'scanner'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
-  { title: 'Governance', links: ['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
-  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'] },
+  { title: 'About', name: 'About LCA', links: ['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting', 'stateChampions'] },
+  { title: 'Help and contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor', 'glossary'] },
 ]
 
 /** The footer's four columns, each link an entry by id, with the links that are not live yet left out. */
 export function footerColumns(features: Features = FEATURES): FooterColumn[] {
-  return FOOTER_COLUMNS.map((column) => ({ title: column.title, links: live(column.links, features) }))
+  return FOOTER_COLUMNS.map((column) => ({ ...column, links: live(column.links, features) }))
 }
 
 /** The buttons beside the footer's mark. */

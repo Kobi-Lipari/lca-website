@@ -3,7 +3,7 @@
 // The full LCA logo in the footer with quietHeader on, read on the navy build (the a11y-navy project), the one test build that
 // draws the footer the site ships: the switches file is served with quietHeader on, and at 390 and 1280 pixels, light and dark:
 //
-// - the footer of an inner page has the logo, 88 pixels wide on the phone and 128 on the wide window
+// - the footer of an inner page has the logo, 88 pixels wide on the phone and 208 on the wide window
 // - About LCA has none in its words and none in its header
 // - neither page scrolls sideways, and axe finds nothing under the WCAG 2.0, 2.1 and 2.2 A and AA rules
 //
@@ -35,7 +35,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page.locator('[data-slot="page-seal"]'), route).toHaveCount(0)
         const foot = page.locator('[data-slot="footer-logo"] img')
         await expect(foot, route).toBeVisible()
-        expect(Math.round((await foot.boundingBox())!.width), route).toBe(width < 768 ? 88 : 128)
+        expect(Math.round((await foot.boundingBox())!.width), route).toBe(width < 768 ? 88 : 208)
         await expect(page.locator('main img[data-slot="lca-logo"]'), route).toHaveCount(0)
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${route}: sideways scroll`).toBeLessThanOrEqual(0)
         const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()

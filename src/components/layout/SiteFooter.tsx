@@ -15,8 +15,8 @@
 // One navy footer with a 3 pixel gold line along its top, in three parts:
 //
 // - the brand block, never folded (in the navy family's footer, it
-//   opens with the official logo drawn large, 180 pixels from 768 up and 64
-//   below, over the buttons, and says no name or sentence of its own): the rook mark (LcaMark), as the header
+//   opens with the official logo drawn large, 208 pixels from 768 up and 64
+//   or 88 below, over the buttons, and says no sentence of its own): the rook mark (LcaMark), as the header
 //   draws it, at 44 pixels in white on the navy with no plate, since the
 //   chrome design review that followed decision 118 (the official logo was
 //   here before), beside the association's name in words, so the mark is
@@ -24,7 +24,7 @@
 //   rule (Join LCA for a visitor signed out, Renew once a membership has
 //   expired, nothing for an active member), beside Donate, which takes the
 //   phone's row alone when no join link is drawn;
-// - the four columns, Play, Community, About LCA and Contact, each a nav
+// - the four columns, Play, Community, About and Help and contact, each a nav
 //   named by its heading. From 768 pixels up the headings are plain and
 //   every list shows. Below 768, and where the window's width cannot be
 //   asked, each heading holds a button that opens and closes its list,
@@ -158,14 +158,16 @@ interface FooterGroupProps {
   /** The fold button took the focus, and lost it, so the footer knows which column's button holds it. */
   onFoldFocus: (title: string) => void
   onFoldBlur: () => void
+  /** The navy family's footer, whose links are set a little larger. */
+  family?: boolean
 }
 
-/** One column: a nav named by its heading, over its list. */
-function FooterGroup({ column, folds, open, onToggle, onDonate, onFoldFocus, onFoldBlur }: FooterGroupProps) {
+/** One column: a nav named by its heading, or by the model's name for it, over its list. */
+function FooterGroup({ column, folds, open, onToggle, onDonate, onFoldFocus, onFoldBlur, family }: FooterGroupProps) {
   const headingId = useId()
   const listId = useId()
   return (
-    <nav aria-labelledby={headingId} data-slot="footer-column" className={folds ? 'border-t border-white/15' : undefined}>
+    <nav aria-labelledby={column.name ? undefined : headingId} aria-label={column.name} data-slot="footer-column" className={folds ? 'border-t border-white/15' : undefined}>
       {folds ? (
         <h2 id={headingId}>
           <button
@@ -186,10 +188,10 @@ function FooterGroup({ column, folds, open, onToggle, onDonate, onFoldFocus, onF
           {column.title}
         </h2>
       )}
-      <ul id={listId} hidden={folds && !open} className={folds ? 'px-4 pb-2.5' : undefined}>
+      <ul id={listId} hidden={folds && !open} className={folds ? 'px-4 pb-2.5' : family ? '[&>li]:flex' : undefined}>
         {column.links.map((id) => (
           <li key={id}>
-            <EntryLink id={id} className={linkClass(folds)} onDonate={onDonate} />
+            <EntryLink id={id} className={linkClass(folds || !!family)} onDonate={onDonate} />
           </li>
         ))}
       </ul>
@@ -272,6 +274,8 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
   const join = slot ? navEntry(slot) : null
   const donate = navEntry('donate')
   const columns = footerColumns()
+  // The navy family's footer from 768 up: the logo and the buttons under it at the left, the four columns beside them.
+  const beside = !!family && !folds
 
   function openDonate(from: HTMLElement) {
     donateFrom.current = from
@@ -307,24 +311,40 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
           <DonateDialog open={donation.open} onOpenChange={donation.setOpen} returnFocus={() => donateFrom.current} />
         </OnDemand>
       )}
-      {/* The phone's layout puts each part under the one before; the tablet's sets the brand block across the top
-          over the four columns in two, and the desktop's the brand block and the four columns in one row of five. */}
-      <div className={cn('mx-auto max-w-6xl', folds ? undefined : wide ? 'px-8 pt-[42px]' : 'px-6 pt-[42px]')}>
-        <div className={folds ? undefined : cn('grid gap-x-8 gap-y-9', wide ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2')}>
-          <div data-slot="footer-brand" className={folds ? 'px-4 pt-6 pb-5' : wide ? undefined : 'col-span-2'}>
-            {/* The navy family's official logo, large, above the buttons: 64 pixels on the phone, 180 from 768 up. The
-                picture carries its own white ground, so it reads the same on navy in light and dark. Its words are empty
-                since the footer's bottom line says the name. */}
-            {family && FEATURES.quietHeader && (
-              // With quietHeader the page headers carry no logo, so this is its place on the site's pages: 128 pixels, large enough to read, and 88 on a phone beside the name in words. The picture keeps that width while it is still on its way.
-              <div data-slot="footer-logo" className={folds ? 'mb-4 flex items-center gap-3.5 [&>img]:shrink-0' : 'mb-5'}>
-                <LcaLogo width={folds ? 88 : 128} height={folds ? 88 : 128} alt="" later />
-                {folds && <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-xl leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>}
+      {/* The phone's layout puts each part under the one before. In the navy family's footer the wider two set the logo
+          at the left of the four columns, which are in two below 1024 and in one row from there, on the homepage's own
+          width and left edge. Without the family, the tablet's sets the brand block across the top over the four columns
+          in two, and the desktop's the brand block and the four columns in one row of five. */}
+      <div className={cn('mx-auto', beside ? cn('max-w-[1200px] pt-12', wide ? 'px-10' : 'px-7') : cn('max-w-6xl', folds ? undefined : wide ? 'px-8 pt-[42px]' : 'px-6 pt-[42px]'))}>
+        <div
+          className={
+            folds
+              ? undefined
+              : beside
+                ? 'grid grid-cols-[clamp(160px,18vw,208px)_minmax(0,1fr)] items-start gap-x-[clamp(32px,5vw,72px)]'
+                : cn('grid gap-x-8 gap-y-9', wide ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2')
+          }
+        >
+          <div data-slot="footer-brand" className={folds ? 'px-4 pt-6 pb-5' : wide || beside ? undefined : 'col-span-2'}>
+            {/* The navy family's official logo, large, above the buttons: 208 pixels from 768 up, narrowing with a window
+                under 1156 to no less than 160. On a phone it is 64, or with quietHeader 88 beside the name in words,
+                since the page headers carry no logo then and this is its place on the site's pages. The picture carries
+                its own white ground, so it reads the same on navy in light and dark, and keeps its box while it is on
+                its way. Its words are empty since the footer's bottom line says the name. */}
+            {beside && (
+              <div data-slot="footer-logo" className="mb-6 [&>img]:h-auto [&>img]:w-full">
+                <LcaLogo width={208} height={208} alt="" later />
               </div>
             )}
-            {family && !FEATURES.quietHeader && (
-              <div data-slot="footer-logo" className={folds ? 'mb-4' : 'mb-5'}>
-                <LcaLogo width={folds ? 64 : 180} height={folds ? 64 : 180} alt="" later />
+            {family && folds && FEATURES.quietHeader && (
+              <div data-slot="footer-logo" className="mb-4 flex items-center gap-3.5 [&>img]:shrink-0">
+                <LcaLogo width={88} height={88} alt="" later />
+                <span className="font-[family-name:var(--font-fraunces,Georgia,serif)] text-xl leading-tight font-semibold tracking-[-0.01em]">Louisiana Chess Association</span>
+              </div>
+            )}
+            {family && folds && !FEATURES.quietHeader && (
+              <div data-slot="footer-logo" className="mb-4">
+                <LcaLogo width={64} height={64} alt="" later />
               </div>
             )}
             {!family && (
@@ -337,31 +357,35 @@ export function SiteFooter({ family }: SiteFooterProps = {}) {
               </>
             )}
             {/* Two columns on a phone only when a join link stands beside Donate, which otherwise takes the row. */}
-            <div className={folds ? cn('grid', join?.href ? 'grid-cols-2' : 'grid-cols-1', 'gap-2.5') : 'flex flex-wrap gap-2.5'}>
+            <div className={folds || beside ? cn('grid', join?.href ? 'grid-cols-2' : 'grid-cols-1', 'gap-2.5') : 'flex flex-wrap gap-2.5'}>
               {FOOTER_BRAND_ACTIONS.map((id) => {
                 if (id === 'joinLca') {
                   return join?.href ? (
-                    <Button key={id} asChild variant="gold" className={brandButtonClass(folds)}>
+                    <Button key={id} asChild variant="gold" className={cn(brandButtonClass(folds), beside && 'px-2')}>
                       <Link to={join.href}>{join.label}</Link>
                     </Button>
                   ) : null
                 }
-                return <EntryLink key={id} id={id} className={cn(brandButtonClass(folds), OUTLINED)} onDonate={openDonate} />
+                return <EntryLink key={id} id={id} className={cn(brandButtonClass(folds), OUTLINED, beside && 'px-2')} onDonate={openDonate} />
               })}
             </div>
           </div>
-          {columns.map((column) => (
-            <FooterGroup
-              key={column.title}
-              column={column}
-              folds={folds}
-              open={!!open[column.title]}
-              onToggle={() => setOpen((now) => ({ ...now, [column.title]: !now[column.title] }))}
-              onDonate={openDonate}
-              onFoldFocus={noteFoldFocus}
-              onFoldBlur={forgetFoldFocus}
-            />
-          ))}
+          {/* Beside the logo the columns have a grid of their own; elsewhere each is a child of the grid above. */}
+          <div data-slot="footer-columns" className={beside ? cn('grid gap-x-6', wide ? 'grid-cols-[repeat(4,auto)] justify-between' : 'grid-cols-2 gap-y-7') : 'contents'}>
+            {columns.map((column) => (
+              <FooterGroup
+                key={column.title}
+                column={column}
+                folds={folds}
+                family={family}
+                open={!!open[column.title]}
+                onToggle={() => setOpen((now) => ({ ...now, [column.title]: !now[column.title] }))}
+                onDonate={openDonate}
+                onFoldFocus={noteFoldFocus}
+                onFoldBlur={forgetFoldFocus}
+              />
+            ))}
+          </div>
         </div>
         <div
           data-slot="footer-base"

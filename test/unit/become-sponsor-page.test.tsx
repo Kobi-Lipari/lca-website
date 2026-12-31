@@ -128,13 +128,13 @@ describe('the switch', () => {
     expect(footerColumns().flatMap((c) => c.links)).toContain('becomeSponsor')
   })
 
-  it('puts the footer link in the Contact column when on, and only then', () => {
+  it('puts the footer link in the Help and contact column when on, and only then', () => {
     const on = footerColumns({ ...FEATURES, becomeSponsor: true })
-    const contact = on.find((c) => c.title === 'Contact')!
-    expect(contact.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor'])
+    const contact = on.find((c) => c.title === 'Help and contact')!
+    expect(contact.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor', 'glossary'])
     expect(navEntry('becomeSponsor', { ...FEATURES, becomeSponsor: true })).toMatchObject({ label: 'Become a sponsor', href: '/sponsor', live: true })
     expect(navEntry('becomeSponsor', { ...FEATURES, becomeSponsor: false }).live).toBe(false)
-    const off = footerColumns({ ...FEATURES, becomeSponsor: false }).find((c) => c.title === 'Contact')!
-    expect(off.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp'])
+    const off = footerColumns({ ...FEATURES, becomeSponsor: false }).find((c) => c.title === 'Help and contact')!
+    expect(off.links).toEqual(['email', 'contact', 'membershipHelp', 'websiteHelp', 'glossary'])
   })
 })
