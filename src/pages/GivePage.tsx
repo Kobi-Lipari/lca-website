@@ -7,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { GiveForm } from '@/areas/membership/components/GiveForm'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/areas/governance/api'
 import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { GIVE_DEFAULT_AMOUNT, GIVE_MAX, GIVE_MIN } from '@domain/membership/give'
 
 const CONTACT = 'info@louisianachess.org'
@@ -19,7 +19,7 @@ function keptAmount(raw: string | null): number {
 }
 
 export function GivePage() {
-  usePageTitle('Donate')
+  usePageMeta('give')
   const [params] = useSearchParams()
   const cancelled = params.get('cancelled') === '1'
   const amount = keptAmount(params.get('amount'))

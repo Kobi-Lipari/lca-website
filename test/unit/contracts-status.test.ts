@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { contracts } from '../../domain/contracts'
 import { PENDING_CONTRACTS, PENDING_COUNT } from './contracts-pending'
 import { collectRouteFiles, exportedMethods } from './routes'
+import { notFixedPage } from './helpers/fixedPageFiles'
 
 const ROOT = join(__dirname, '../..')
 const status = readFileSync(join(ROOT, 'docs/history/REDESIGN_STATUS-2026-11-18.md'), 'utf8')
@@ -54,6 +55,7 @@ describe('REDESIGN_STATUS.md, step 7', () => {
       .filter((r) => r.segments[0] !== 'api' && r.segments[0] !== 'utils' && r.segments[0] !== 'db')
       .map((r) => r.file.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((f) => exportedMethods(readFileSync(join(ROOT, f), 'utf8')).length > 0)
+      .filter(notFixedPage)
     expect(pageFiles.sort()).toEqual(['functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     // functions/index.ts, the page function of `/` that writes the hero picture's preload, is WS03's, and the status record
     // names it in WS03's own entry; step 7's record names the five it found.

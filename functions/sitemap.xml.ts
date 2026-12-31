@@ -6,9 +6,12 @@
 // call) the request is passed on with context.next(), so the address answers
 // what the site answers there today, and nothing is read. With it set the
 // answer is an XML document by the sitemap protocol
-// (https://www.sitemaps.org/protocol.html) that lists two kinds of page and
+// (https://www.sitemaps.org/protocol.html) that lists three kinds of page and
 // nothing else:
 //
+// - every public page with one fixed address, from src/lib/pageNames.ts
+//   (fixedPagePaths in functions/utils/fixedPage.ts), but the home page and
+//   a page that asks search engines not to list it;
 // - every club page a visitor is served, once, at the club's own address,
 //   its slug or its id while it has none, with the club's told_updated_at as
 //   its last change where the stored value reads as a date; and
@@ -31,6 +34,7 @@ import { hasPublicName } from '../domain/events/publicName'
 import { CLUB_PAGES_ON } from './utils/clubs/pages'
 import { ADDRESS_MAX, asSlug, clubAddress, clubNamedBy } from './utils/clubs/pageAnswer'
 import { clubPagePath } from './utils/clubs/pageHtml'
+import { fixedPagePaths } from './utils/fixedPage'
 import { isReservedSlug } from '../domain/clubs/slug'
 
 /** The protocol's namespace for a list of pages. */
@@ -107,6 +111,11 @@ async function servedAtOwnAddress(db: D1Database, club: ClubRow): Promise<boolea
   return found !== null && found.id === club.id
 }
 
+/** Every public page with one fixed address, in the table's order. None keeps a time of its last change. */
+function fixedEntries(env: Env, request: Request): Entry[] {
+  return fixedPagePaths().map((path) => ({ loc: siteAddress(env, request, path), lastmod: null }))
+}
+
 /** Every club page a visitor is served, once each, in the order of their addresses. */
 async function clubEntries(env: Env, request: Request): Promise<Entry[]> {
   const db = env.DB
@@ -163,7 +172,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   try {
     const clubs = await clubEntries(context.env, context.request)
     const events = await eventEntries(context.env, context.request)
-    return new Response(sitemapXml([...clubs, ...events]), {
+    return new Response(sitemapXml([...fixedEntries(context.env, context.request), ...clubs, ...events]), {
       status: 200,
       headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': KEPT_AN_HOUR },
     })

@@ -36,7 +36,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/auth-context'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta, usePageTitle } from '@/hooks/usePageTitle'
 import { createMembershipCheckout, getMyChildren, type ApiChild, type ApiMember } from '@/lib/api'
 import { ChildScholasticBuy } from '@/areas/households/components/ChildScholasticBuy'
 import { membershipWords } from '@/areas/households/childPageWords'
@@ -279,7 +279,7 @@ function TierScreen({ tier, onPick, back, mode }: { tier: MembershipTier | null;
   const ref = useStepFocus()
   const [picked, setPicked] = useState<MembershipTier | null>(tier)
   const [error, setError] = useState<string | null>(null)
-  usePageTitle('Pick a membership')
+  usePageMeta('join')
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!picked) {

@@ -102,3 +102,22 @@ for (const width of [1280, 390]) {
     })
   }
 }
+
+test('the HTML the server sends holds each page\'s own title, description and address before any script runs', async ({ request }) => {
+  for (const [key, info] of Object.entries(PAGES).filter(([name]) => name !== 'home')) {
+    const response = await request.get(info.path)
+    expect(response.status(), key).toBe(200)
+    expect(response.headers()['x-frame-options'], key).toBe('SAMEORIGIN')
+    const html = await response.text()
+    expect(html, key).toContain(`<title>${info.name} | Louisiana Chess Association</title>`)
+    expect(html, key).toContain(`content="${info.description}"`)
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1] ?? ''
+    expect(new URL(canonical).pathname, key).toBe(info.path)
+  }
+  // The home page and an address the site does not have are answered as before.
+  for (const path of ['/', '/no-such-page']) {
+    const html = await (await request.get(path)).text()
+    expect(html, path).toContain('<title>Louisiana Chess Association</title>')
+    expect(html, path).not.toContain('rel="canonical"')
+  }
+})

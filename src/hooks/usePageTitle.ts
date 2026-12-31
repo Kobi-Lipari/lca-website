@@ -1,6 +1,19 @@
 import { useEffect } from 'react'
 import { PAGES, tabTitle, type PageKey } from '@/lib/pageNames'
 
+/** The address the site was opened at, which the canonical link the server wrote is for. */
+const OPENED_AT = globalThis.location?.pathname
+
+/**
+ * Takes out the canonical link and its og:url once the visitor has moved to
+ * another page: they name the page the site was opened at, and a phone's
+ * Share button sends the canonical link in place of the address on screen.
+ */
+function dropOldAddress() {
+  if (window.location.pathname === OPENED_AT) return
+  for (const tag of document.head.querySelectorAll('link[rel="canonical"], meta[property="og:url"]')) tag.remove()
+}
+
 /** The page's meta description tag, made when the page's own head has none. */
 function descriptionTag(): HTMLMetaElement {
   let tag = document.head.querySelector<HTMLMetaElement>('meta[name="description"]')
@@ -19,6 +32,7 @@ function descriptionTag(): HTMLMetaElement {
  */
 export function usePageTitle(title: string, description?: string) {
   useEffect(() => {
+    dropOldAddress()
     const previous = document.title
     document.title = tabTitle(title)
     const tag = description ? descriptionTag() : null

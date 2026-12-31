@@ -11,6 +11,7 @@
 import { jsonLdScript } from '../../../domain/events/jsonLd'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { escapeHtmlAttribute } from '../../../domain/format/html'
+import { tabTitle } from '../../../src/lib/pageNames'
 
 export interface LinkPreview {
   title: string
@@ -29,8 +30,6 @@ export interface LinkPreview {
   /** Event structured data, written into the head as a script of type application/ld+json (domain/events/jsonLd.ts). Only for a listed event. */
   jsonLd?: Record<string, unknown> | null
 }
-
-const SITE_NAME = 'Louisiana Chess Association'
 
 export function clip(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -94,7 +93,7 @@ export function withLinkPreview(
   return rewriter
     .on('title', {
       element(el) {
-        el.setInnerContent(`${title} | ${SITE_NAME}`)
+        el.setInnerContent(tabTitle(title))
       },
     })
     .on('meta', {

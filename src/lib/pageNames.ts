@@ -14,6 +14,13 @@
 // page, and a page that is its own section, has Home and itself. The sign-in
 // pages (log in, create account, forgot password) have no breadcrumb.
 //
+// The server reads this table too: each page's function under functions/
+// (functions/utils/fixedPage.ts) writes the same title and description into
+// the HTML it sends, with the canonical link at the page's address here, and
+// functions/sitemap.xml.ts lists the pages. So this file imports nothing. A
+// page added here needs its function file; test/unit/fixed-pages.test.ts says
+// which is missing.
+//
 // test/unit/page-names.test.ts pins these rules.
 
 export const SITE_NAME = 'Louisiana Chess Association'
@@ -32,6 +39,8 @@ export interface PageInfo {
   readonly section?: PageSection
   /** Pages that show no breadcrumb at all (the sign-in pages). */
   readonly noTrail?: true
+  /** Pages that ask search engines not to list them, so the sitemap leaves them out. */
+  readonly noIndex?: true
 }
 
 export const PAGES = {
@@ -73,19 +82,19 @@ export const PAGES = {
   },
   board: {
     name: 'Board and regions',
-    path: '/governance/board',
+    path: '/about/board',
     description: 'Meet the volunteer officers and regional representatives who lead chess in Louisiana, and send a message to any of them through the site.',
     section: 'about',
   },
   bylaws: {
     name: 'Bylaws and rules',
-    path: '/governance/bylaws',
+    path: '/about/bylaws',
     description: 'Read the LCA bylaws and tournament rules, along with proposed amendments and the policy documents the board has posted for members.',
     section: 'about',
   },
   minutes: {
     name: 'Minutes',
-    path: '/governance/minutes',
+    path: '/about/minutes',
     description: "Read the minutes of LCA board meetings and the treasurer's reports, organized by year, as the board has posted them for members.",
     section: 'about',
   },
@@ -124,6 +133,7 @@ export const PAGES = {
     name: 'Search',
     path: '/search',
     description: 'Search the Louisiana Chess Association website for tournaments, clubs, news and more, or go straight to one of the popular places below the box.',
+    noIndex: true,
   },
   login: {
     name: 'Log in',
@@ -154,6 +164,32 @@ export const PAGES = {
     path: '/run-a-tournament',
     description: 'How to get your chess event on the LCA calendar, so players across Louisiana can find it. List or sanction an event with the association.',
     section: 'tournaments',
+  },
+  suggestClub: {
+    name: 'Suggest a club',
+    path: '/clubs/suggest',
+    description: 'Know a Louisiana chess club that is not in the directory, or want to start one? Tell the Louisiana Chess Association about it with one short form.',
+    section: 'clubs',
+  },
+  results: {
+    name: 'Results',
+    path: '/results',
+    description: 'Results of finished Louisiana Chess Association tournaments, newest first, with who won each section. Browse by year or see the state championships.',
+  },
+  glossary: {
+    name: 'Chess words',
+    path: '/glossary',
+    description: 'Chess words in plain English: what the terms on Louisiana tournament and club pages mean, for new players, parents and anyone coming back to the game.',
+  },
+  join: {
+    name: 'Pick a membership',
+    path: '/join',
+    description: 'Join the Louisiana Chess Association online. Pick a membership, see the price for a year and who it is for, then answer a few short questions.',
+  },
+  give: {
+    name: 'Donate',
+    path: '/give',
+    description: 'Donate to Louisiana chess. Give an amount you choose to the Louisiana Chess Association, and see where the money goes and other ways to help.',
   },
 } as const satisfies Record<string, PageInfo>
 

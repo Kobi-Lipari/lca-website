@@ -28,6 +28,7 @@ import { resolveSiteUrl } from '../utils/site'
 import { CLUB_PAGES_ON } from '../utils/clubs/pages'
 import { addressAsGiven, asSlug, clubAddress, clubNamedBy, clubPageAnswer } from '../utils/clubs/pageAnswer'
 import { clubJsonLd, clubPageBody, clubPagePath, escapeHtml, pageDescription, pageTitle, sharePhoto } from '../utils/clubs/pageHtml'
+import { shellForPage, withoutShellValidators } from '../utils/pageShell'
 import { isReservedSlug } from '../../domain/clubs/slug'
 import { townState } from '../../domain/clubs/pageMeta'
 
@@ -115,29 +116,6 @@ function withPageHead(page: Response, head: { title: string; cardTitle: string; 
       },
     })
     .transform(page)
-}
-
-/** The headers by which a reader asks whether its copy is still good, and those by which the shell answers it. */
-const ASKED_VALIDATORS = ['If-None-Match', 'If-Modified-Since']
-const SHELL_VALIDATORS = ['ETag', 'Last-Modified']
-
-/**
- * The shell, asked without the reader's validators. The shell's ETag stands
- * for index.html, not for the club's words, so a reader holding it must not be
- * told by the asset server that a page whose words have since changed is
- * unchanged.
- */
-function shellForPage(context: Parameters<PagesFunction<Env>>[0]): Promise<Response> {
-  const headers = new Headers(context.request.headers)
-  for (const name of ASKED_VALIDATORS) headers.delete(name)
-  return context.next(new Request(context.request, { headers }))
-}
-
-/** The written page with the shell's validators taken off, since they would name the shell and not the page. */
-function withoutShellValidators(page: Response): Response {
-  const out = new Response(page.body, page)
-  for (const name of SHELL_VALIDATORS) out.headers.delete(name)
-  return out
 }
 
 /** The new club page at its own address, a 301 to it from any other that finds the club, or the plain shell. */

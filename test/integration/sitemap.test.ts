@@ -20,6 +20,7 @@ import { seedAdmin, seedClub, seedMember, seedTournament } from './factories'
 import { countingDb } from './mailRuns'
 
 import { onRequestGet as sitemapGet } from '../../functions/sitemap.xml'
+import { fixedPagePaths } from '../../functions/utils/fixedPage'
 import { onRequestGet as routeGet } from '../../functions/clubs/[id]'
 import { RESERVED_SLUGS } from '../../domain/clubs/slug'
 
@@ -143,6 +144,8 @@ async function makeClub(opts: { id?: string; slug?: string | null; told?: string
   return { id, slug, m }
 }
 
+/** The public fixed pages' addresses, which open every sitemap. */
+const FIXED = fixedPagePaths().map((path) => `${SITE}${path}`)
 const clubLoc = (address: string) => `${SITE}/clubs/${encodeURIComponent(address)}`
 const eventLoc = (id: string) => `${SITE}/tournaments/${encodeURIComponent(id)}`
 
@@ -220,7 +223,7 @@ describe('GET /sitemap.xml with CLUB_PAGES_ON set', () => {
     await env.DB.prepare('INSERT INTO club_slug_history (old_slug, club_id) VALUES (?, ?)').bind(old, plain.id).run()
 
     const urls = await urlsFor()
-    const clubLocs = urls.map((u) => u.loc).filter((loc) => loc.startsWith(`${SITE}/clubs/`))
+    const clubLocs = urls.map((u) => u.loc).filter((loc) => loc.startsWith(`${SITE}/clubs/`) && !FIXED.includes(loc))
     expect(new Set(clubLocs).size).toBe(clubLocs.length)
 
     // The club route is the measure: for every club, its page where the route serves one.
@@ -256,13 +259,15 @@ describe('GET /sitemap.xml with CLUB_PAGES_ON set', () => {
     for (const url of urls.filter((u) => u.loc.startsWith(`${SITE}/tournaments/`))) expect(url.lastmod).toBeNull()
   })
 
-  it('lists nothing but club and event pages: no admin, member, workspace or form address, no old slug and no query', async () => {
+  it('lists nothing but the public fixed pages, club pages and event pages: no admin, member, workspace or form address, no old slug and no query', async () => {
     await makeClub({ told: '2026-11-02 15:00:00' })
     await seedTournament({ name: 'Example Open', date: '2026-12-05' })
     const urls = await urlsFor({ url: `${SITE}/sitemap.xml?extra=/admin` })
     expect(urls.length).toBeGreaterThan(1)
     // One path part under /clubs/ or /tournaments/ and nothing after it: no other page, no page under an event and no query.
-    for (const { loc } of urls) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
+    expect(urls.slice(0, FIXED.length).map((u) => u.loc)).toEqual(FIXED)
+    expect(FIXED).toEqual(expect.arrayContaining(['/tournaments', '/clubs', '/champions', '/membership', '/scholastic', '/about', '/history', '/contact', '/news'].map((path) => `${SITE}${path}`)))
+    for (const { loc } of urls.slice(FIXED.length)) expect(loc, loc).toMatch(/^https:\/\/www\.louisianachess\.org\/(?:clubs|tournaments)\/[^/?#]+$/)
   })
 
   it('keeps every address on this site\'s own host, whatever the request\'s host, headers or query say', async () => {

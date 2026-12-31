@@ -16,7 +16,7 @@ import { useSearchParams } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
 import { WhatNext } from '@/components/forms/WhatNext'
 import { Card } from '@/components/ui/card'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { usePageMeta } from '@/hooks/usePageTitle'
 import { SuggestClubForm } from '@/areas/clubs/components/SuggestClubForm'
 import { NEXT_NOTE, NEXT_STEPS, START_QUERY, kindOfQuery } from '@/areas/clubs/suggestClub'
 import { FEATURES } from '@/lib/features'
@@ -26,7 +26,7 @@ export function SuggestClubPage() {
   const [params, setParams] = useSearchParams()
   const kind = kindOfQuery(params.get('kind'))
   const title = CLUB_REQUEST_TITLES[kind]
-  usePageTitle(title)
+  usePageMeta('suggestClub', title)
 
   function choose(next: ClubRequestKind) {
     setParams(next === 'start_club' ? { kind: START_QUERY } : {}, { replace: true })
