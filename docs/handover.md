@@ -95,8 +95,11 @@ Keep at least two people with access to everything.
   If the repository has been quiet, open **Actions** and turn it back on.
 - **The Facebook and Instagram tokens** can expire. News then stops changing.
   Make a new token and update the secret (runbook, "Changing a secret").
-- **The clearinghouse sync Worker** is not deployed by any workflow (runbook,
-  "Where everything runs").
+- **The clearinghouse sync Worker** deploys by itself when
+  `workers/clearinghouse-sync/` changes on `main`
+  (`deploy-clearinghouse-sync.yml`). It refuses a sheet that is empty or lacks
+  most of the listings, and Admin, **Scheduled jobs**, then shows the run as
+  failed (runbook, "Where everything runs").
 - **Nothing pages anyone.** Look at Admin, **Scheduled jobs**, and at the
   Actions tab after any change.
 
