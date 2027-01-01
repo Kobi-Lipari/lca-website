@@ -37,6 +37,7 @@ import {
   markFailed,
   markFailedIfSpent,
   markSent,
+  mayFollowPlayer,
   purgeOld,
   readEvent,
   readQueued,
@@ -81,6 +82,23 @@ async function startOf(db: D1Database, tournamentId: string, round: number): Pro
   return Number.isFinite(ms) ? ms : null
 }
 
+/** The email's subject from its lines; a line about the event itself names no one. */
+const subjectOf = (round: number, eventName: string, lines: ReadonlyArray<{ name: string; reason: string }>): string =>
+  roundSubject(round, lines.filter((l) => l.reason !== 'follower' || l.name !== eventName).map((l) => l.name))
+
+/**
+ * A queued email as it may be sent now: without the lines of a followed player its reader may no longer follow, or null
+ * when no line is left. An email can wait overnight, and the right to follow can end in that time.
+ */
+async function stillAllowed(db: D1Database, payload: RoundAlertPayload): Promise<RoundAlertPayload | null> {
+  const lines: RoundAlertPayload['lines'] = []
+  for (const line of payload.lines) {
+    if (!line.follow || (await mayFollowPlayer(db, line.follow.memberId, line.follow.key))) lines.push(line)
+  }
+  if (lines.length === payload.lines.length) return payload
+  return lines.length === 0 ? null : { ...payload, lines, subject: subjectOf(payload.round, payload.tournamentName, lines) }
+}
+
 export async function enqueueRoundAlerts(db: D1Database, ask: PublishAsk): Promise<EnqueueResult> {
   if (ask.notify !== true) return { skipped: 'not_asked', queued: 0, keys: [] }
   if (!ROUND_ALERTS_ON) return { skipped: 'off', queued: 0, keys: [] }
@@ -106,8 +124,8 @@ export async function enqueueRoundAlerts(db: D1Database, ask: PublishAsk): Promi
         tournamentId: ask.tournamentId,
         tournamentName: event.name,
         round: ask.round,
-        subject: roundSubject(ask.round, plan.lines.filter((l) => l.reason !== 'follower' || l.name !== event.name).map((l) => l.name)),
-        lines: plan.lines.map(({ name, text, reason }) => ({ name, text, reason })),
+        subject: subjectOf(ask.round, event.name, plan.lines),
+        lines: plan.lines.map(({ name, text, reason, memberId, followKey }) => ({ name, text, reason, ...(followKey ? { follow: { memberId, key: followKey } } : {}) })),
         memberIds: plan.memberIds,
         startsAtMs,
         organizer,
@@ -165,6 +183,13 @@ export async function sendRoundAlerts(env: AlertsEnv, opts: { now?: number; keys
       held += 1
       continue
     }
+    const allowed = await stillAllowed(env.DB, payload)
+    if (allowed === null) {
+      // Nothing in it is for this reader any more: closed unsent, and no failure.
+      await markFailed(env.DB, row.id)
+      continue
+    }
+    payload = allowed
     let token: string
     try {
       token = await signToken(env.SIGNING_SECRET, UNSUBSCRIBE_PURPOSE, { m: payload.memberIds.join(','), t: payload.tournamentId }, UNSUBSCRIBE_TTL_SECONDS, new Date(now))

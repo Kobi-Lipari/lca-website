@@ -32,6 +32,8 @@ export interface AlertLine {
   memberId: string
   /** The section the line is about (its id, or its name for an entry that has no id yet); null for a line about the event itself. */
   sectionId: string | null
+  /** The US Chess id followed, on a line a person gets by following a player; left out on every other line. */
+  followKey?: string
 }
 
 /** A person's candidate lines, before the grouping: the address they go to. */
@@ -98,7 +100,7 @@ export function planAlerts(candidates: readonly CandidateLine[]): PlannedAlert[]
     const memberIds = [...new Set(lines.map((l) => l.memberId))].sort()
     planned.push({
       address,
-      lines: lines.map(({ name, text, reason, memberId, sectionId }) => ({ name, text, reason, memberId, sectionId })),
+      lines: lines.map(({ name, text, reason, memberId, sectionId, followKey }) => ({ name, text, reason, memberId, sectionId, ...(followKey ? { followKey } : {}) })),
       memberIds,
       keyMemberId: memberIds[0],
       sectionIds: [...new Set(lines.map((l) => l.sectionId).filter((x): x is string => x !== null))].sort(),

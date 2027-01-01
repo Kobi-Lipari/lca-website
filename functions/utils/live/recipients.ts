@@ -80,7 +80,7 @@ export async function recipientsForRound(db: D1Database, args: RecipientArgs): P
       // Someone who already gets this entry's own line is not told twice.
       if (holderOf(e) === f.memberId) continue
       hasPlayerLine.add(f.memberId)
-      lines.push({ address: f.email, name: firstNameOf(e), text: whereWords(e), reason: 'follower', memberId: f.memberId, sectionId: e.sectionKey })
+      lines.push({ address: f.email, name: firstNameOf(e), text: whereWords(e), reason: 'follower', memberId: f.memberId, sectionId: e.sectionKey, followKey: f.key })
     }
   }
   for (const f of followers) {

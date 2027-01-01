@@ -16,6 +16,7 @@ import type { NameCheck } from '../../../../domain/members/nameParts'
 import { withCancelTimes } from '../../../utils/events/cancelColumn'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
+import { dropLostPlayerFollows } from '../../../utils/live/alertsDb'
 import { nameToWrite, readName, withNameParts } from '../../../utils/admin/members'
 import { isValidUscfId, refreshUscfBriefly } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
@@ -166,6 +167,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       .run(),
     () => db.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?').bind(name.fullName, uscfId, childId).run(),
   )
+  if (uscfId !== child.uscf_id) await dropLostPlayerFollows(db, [child.uscf_id])
   if (uscfId && uscfId !== child.uscf_id) await refreshUscfBriefly(context, childId, uscfId)
 
   return jsonResponse({ children: await listChildren(context.env.DB, authed.member.id) })
@@ -249,6 +251,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   }
+  await dropLostPlayerFollows(context.env.DB, [child.uscf_id])
 
   return jsonResponse({ children: await listChildren(context.env.DB, authed.member.id) })
 }

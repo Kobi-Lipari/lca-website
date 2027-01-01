@@ -5,14 +5,16 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestDelete as followsDelete, onRequestGet as followsGet, onRequestPost as followsPost } from '../../functions/api/me/follows'
-import { enqueueRoundAlerts } from '../../functions/utils/live/roundAlerts'
+import { onRequestPatch as mePatch } from '../../functions/api/me'
+import { onRequestPatch as childPatch } from '../../functions/api/me/children/[id]'
+import { enqueueRoundAlerts, sendRoundAlerts } from '../../functions/utils/live/roundAlerts'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { onRequestPost as unsubscribePost } from '../../functions/api/round-alerts/unsubscribe/[token]'
 import { UNSUBSCRIBE_PURPOSE } from '../../functions/utils/live/alerts'
 import { MAX_FOLLOWS } from '../../functions/utils/live/alertsDb'
 import { signToken } from '../../functions/utils/tokens'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from './factories'
-import { invoke, resetHarness } from './harness'
+import { emailOutbox, invoke, resetHarness } from './harness'
 import { clearAlertTables } from './helpers/alertTables'
 
 const flags = vi.hoisted(() => ({ follower: true }))
@@ -164,5 +166,72 @@ describe('follows', () => {
     // A second press changes nothing.
     expect((await invoke(unsubscribePost, { method: 'POST', params: { token }, headers: { Accept: 'application/json' }, env: KEY as never })).status).toBe(200)
     expect(await keysOf(me)).toEqual([`event:${other}`, 'player:30000001'])
+  })
+})
+
+describe('the right to follow a player, asked again', () => {
+  const ID = '30000091'
+  const held = async (who: string) => (await env.DB.prepare("SELECT target_key AS k FROM follows WHERE member_id = ? AND target_kind = 'player'").bind(who).all<{ k: string }>()).results.map((r) => r.k)
+  const queued = async () => (await env.DB.prepare('SELECT email FROM notifications ORDER BY email').all<{ email: string }>()).results.map((r) => r.email)
+  const childOf = async (guardian: string, name = 'Leo') => {
+    const id = await seedMember({ fullName: `${name} Sample`, email: `${name.toLowerCase()}@sample.test.lca`, uscfId: ID })
+    await env.DB.prepare('UPDATE members SET guardian_id = ?, first_name = ? WHERE id = ?').bind(guardian, name, id).run()
+    return id
+  }
+  const follow = async (who: string) => expect((await invoke(followsPost, { method: 'POST', as: who, body: { kind: 'player', key: ID }, env: KEY })).status).toBe(200)
+
+  it('a follow goes when the person\'s own US Chess ID is changed or taken off, and the one of a guardian stays', async () => {
+    const me = await seedMember({ uscfId: ID })
+    await follow(me)
+    expect((await invoke(mePatch, { method: 'PATCH', as: me, body: { uscfId: null }, env: KEY })).status).toBe(200)
+    expect(await held(me)).toEqual([])
+    const parent = await seedMember()
+    await childOf(parent)
+    await follow(parent)
+    expect((await invoke(mePatch, { method: 'PATCH', as: parent, body: { firstName: 'Pat', lastName: 'Sample' }, env: KEY })).status).toBe(200)
+    expect(await held(parent)).toEqual([ID])
+  })
+
+  it('a guardian\'s follow goes when the child\'s ID is taken off', async () => {
+    const parent = await seedMember()
+    const kid = await childOf(parent)
+    await follow(parent)
+    expect((await invoke(childPatch, { method: 'PATCH', as: parent, params: { id: kid }, body: { uscfId: null }, env: KEY })).status).toBe(200)
+    expect(await held(parent)).toEqual([])
+  })
+
+  it('a follow left behind by a child moved to another guardian gets no line', async () => {
+    const before = await seedMember({ email: 'before@sample.test.lca' })
+    const after = await seedMember({ email: 'after@sample.test.lca' })
+    const kid = await childOf(before)
+    await follow(before)
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(after, kid).run()
+    const t = await seedTournament({ name: 'Sample Open' })
+    await seedRegistration({ tournamentId: t, memberId: kid })
+    await enqueueRoundAlerts(env.DB, { tournamentId: t, round: 1, notify: true })
+    expect(await queued()).toEqual(['after@sample.test.lca'])
+  })
+
+  it('an email already waiting loses the line of a player its reader may no longer follow, and is not sent with no line left', async () => {
+    const t = await seedTournament({ name: 'Sample Open' })
+    const day = Date.parse('2026-12-12T18:00:00Z')
+    // Someone who plays and follows a second profile of theirs held apart, so the email has a line of each kind.
+    const plays = await seedMember({ fullName: 'Ada Sample', email: 'ada@sample.test.lca' })
+    const only = await seedMember({ fullName: 'Bea Sample', email: 'bea@sample.test.lca' })
+    const other = await seedMember({ fullName: 'Cal Sample', email: 'cal@sample.test.lca' })
+    const kid = await seedMember({ fullName: 'Leo Sample', email: 'cal@sample.test.lca', uscfId: ID })
+    await env.DB.prepare("UPDATE members SET guardian_id = ?, first_name = 'Leo' WHERE id = ?").bind(other, kid).run()
+    // Both hold the ID too as the round is published, which is what lets them follow it.
+    await env.DB.prepare('UPDATE members SET uscf_id = ? WHERE id IN (?, ?)').bind(ID, plays, only).run()
+    await follow(plays)
+    await follow(only)
+    await seedRegistration({ tournamentId: t, memberId: plays })
+    await seedRegistration({ tournamentId: t, memberId: kid })
+    await enqueueRoundAlerts(env.DB, { tournamentId: t, round: 1, notify: true })
+    expect(await queued()).toEqual(['ada@sample.test.lca', 'bea@sample.test.lca', 'cal@sample.test.lca'])
+    await env.DB.prepare('UPDATE members SET uscf_id = NULL WHERE id IN (?, ?)').bind(plays, only).run()
+    expect(await sendRoundAlerts({ ...env, ...KEY } as never, { now: day })).toMatchObject({ outcome: 'ok', sentCount: 2, failedCount: 0 })
+    expect(emailOutbox.map((e) => [e.to, e.subject]).sort()).toEqual([['ada@sample.test.lca', 'Round 1 pairings: Ada'], ['cal@sample.test.lca', 'Round 1 pairings: Leo']])
+    expect((await env.DB.prepare("SELECT status FROM notifications WHERE email = 'bea@sample.test.lca'").first<{ status: string }>())?.status).toBe('failed')
   })
 })

@@ -12,6 +12,7 @@ import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '..
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
 import { ONLY_ADMIN_SQL } from '../../../utils/admin/members'
+import { dropLostPlayerFollows } from '../../../utils/live/alertsDb'
 import { escapeHtml, trySendEmail } from '../../../utils/email'
 import { formatEventDate } from '../../../utils/emailLayout'
 import { centralToday } from '../../../utils/search'
@@ -745,6 +746,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   } catch (err) {
     return failedBatch(err, db, conds, memberId, choicesJson, expected, parts, today)
   }
+
+  // A guardian's follow of a child's profile deleted here goes too; the member's own follows, those of children moved to
+  // another guardian among them, went with the member (migration 0101's cascade).
+  await dropLostPlayerFollows(context.env.DB, [existing.uscf_id])
 
   // The member is gone: the portrait kept for the Board page leaves the bucket with them. Its address was public
   // (/api/officer-photos/member-<id>) and is served from the bucket alone, so a file left there would go on showing

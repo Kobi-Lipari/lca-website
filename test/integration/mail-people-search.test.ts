@@ -64,6 +64,15 @@ beforeEach(() => {
   flags.listsOn = true
 })
 
+it('never finds a child\'s profile, which a guardian holds, nor counts one among the members of a name', async () => {
+  const admin = await seedMember({ role: 'lca_admin' })
+  const name = unique('Zelda Sample')
+  const adult = await seedMember({ fullName: name })
+  const child = await seedMember({ fullName: name })
+  await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(admin, child).run()
+  expect((await read(admin, `?q=${encodeURIComponent(name)}`)).body.people).toEqual([{ id: adult, name }])
+})
+
 describe('who may search', () => {
   it('lets in an LCA admin with a second factor, the President seat\'s holder and the Media manager seat\'s holder', async () => {
     const name = unique('Quinby Sample')
