@@ -8,6 +8,7 @@
 // - the Minutes page's line naming the years that have none, only when some are missing;
 // - the Governance menu without State Champions, and with it while the switch is off.
 // Every document, date and address here is made up.
+import './holdRecordsPageOff'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -148,7 +148,7 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
 
   // Board documents are changed on their own pages: the President and the Secretary - Treasurer.
   if (role !== 'lca_admin' && (holder.president || holder.treasurerSeat)) {
-    rows.push({ id: 'documents', name: 'Minutes and reports', line: 'Post minutes and treasurer’s reports. Bylaws are on the Bylaws page.', href: '/about/minutes' })
+    rows.push({ id: 'documents', name: 'Minutes and reports', line: features.recordsPage ? 'Post minutes, treasurer’s reports, bylaws and amendments.' : 'Post minutes and treasurer’s reports. Bylaws are on the Bylaws page.', href: features.recordsPage ? '/about/records#manage' : '/about/minutes' })
   }
 
   // The mail archive (mailArchive): an LCA admin, and the holders of the President and Secretary-Treasurer seats whatever their role.

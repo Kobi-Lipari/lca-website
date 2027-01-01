@@ -72,6 +72,8 @@ export const HERITAGE_ROUTES_ABOUT: readonly string[] = [
   '/about/board',
   '/about/bylaws',
   '/about/minutes',
+  '/about/records',
+  '/about/records/:id',
   '/meeting',
   '/champions',
 ]
@@ -109,6 +111,11 @@ function normalise(pathname: string): string {
   return trimmed === '' ? '/' : trimmed
 }
 
+/** Whether a path is at a route; a part of the route that starts with ":" stands for any one part. */
+function matches(route: string, path: string): boolean {
+  return route === path || (route.includes('/:') && route.split('/').length === path.split('/').length && route.split('/').every((part, i) => part.startsWith(':') || part === path.split('/')[i]))
+}
+
 function under(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`)
 }
@@ -123,7 +130,7 @@ function under(path: string, prefix: string): boolean {
 export function routeScope(pathname: string, switches: { newAbout?: boolean; aboutChampions?: boolean; scholastic?: boolean } = {}): ThemeScopeName {
   const path = normalise(pathname)
   if (ALWAYS_BASE_PREFIXES.some((prefix) => under(path, prefix))) return 'base'
-  if (heritageRoutes({ newAbout: switches.newAbout ?? false, aboutChampions: switches.aboutChampions ?? false }).includes(path)) return 'heritage'
+  if (heritageRoutes({ newAbout: switches.newAbout ?? false, aboutChampions: switches.aboutChampions ?? false }).some((route) => matches(route, path))) return 'heritage'
   // Only the Scholastic page itself, and only once its look is switched on: never registration, checkout, an event page, pairings or standings.
   if (switches.scholastic && path === '/scholastic') return 'scholastic'
   return 'base'

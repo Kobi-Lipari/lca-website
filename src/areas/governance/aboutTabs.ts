@@ -8,7 +8,7 @@ import { FEATURES } from '@/lib/features'
 import { PAGES } from '@/lib/pageNames'
 
 export interface AboutTab {
-  id: 'about' | 'history' | 'board' | 'bylaws' | 'minutes' | 'meeting' | 'champions'
+  id: 'about' | 'history' | 'board' | 'bylaws' | 'minutes' | 'records' | 'meeting' | 'champions'
   label: string
   href: string
 }
@@ -25,9 +25,13 @@ export const ABOUT_TABS: readonly AboutTab[] = [
 /** The Champions tab, in the last place. */
 export const CHAMPIONS_TAB: AboutTab = { id: 'champions', label: 'State champions', href: '/about/champions' }
 
-/** The tabs on screen: those above, and the Champions tab with aboutChampions on, until State champions is a page of its own (championsPage). */
+/** The Records tab, in the place of Minutes with recordsPage on. */
+const RECORDS_TAB: AboutTab = { id: 'records', label: PAGES.records.name, href: PAGES.records.path }
+
+/** The tabs on screen: those above, with Records in the place of Minutes (recordsPage), and the Champions tab with aboutChampions on, until State champions is a page of its own (championsPage). */
 export function aboutTabs(): readonly AboutTab[] {
-  return FEATURES.aboutChampions && !FEATURES.championsPage ? [...ABOUT_TABS, CHAMPIONS_TAB] : ABOUT_TABS
+  const tabs = FEATURES.recordsPage ? ABOUT_TABS.map((tab) => (tab.id === 'minutes' ? RECORDS_TAB : tab)) : ABOUT_TABS
+  return FEATURES.aboutChampions && !FEATURES.championsPage ? [...tabs, CHAMPIONS_TAB] : tabs
 }
 
 /** The tab an address is on: the longest tab address the path is at or under. */

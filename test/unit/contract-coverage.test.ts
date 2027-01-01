@@ -46,6 +46,8 @@ const EXCLUDED: Record<string, string> = {
     "Serves the events list as an iCalendar feed (text/calendar), the file behind webcal://, not JSON and not the site's HTML (WS04).",
   'GET /clubs/[id]':
     "Page route: serves the site's HTML with the club's link-preview tags in the head, not JSON.",
+  'GET /about/records/[id]':
+    "Page route: serves the site's HTML with the record's own title, description and canonical link in the head, not JSON.",
   'GET /news/[slug]':
     "Page route: serves the site's HTML with the post's link-preview tags in the head, not JSON.",
   'GET /news/rss.xml':
@@ -193,6 +195,7 @@ describe('contract coverage', () => {
   it('excludes only the page routes outside functions/api and the four picture addresses, each with a reason', () => {
     const pageRoutes = real.endpoints.filter((e) => !e.file.startsWith('functions/api/'))
     expect(pageRoutes.map((e) => e.file).filter(notFixedPage).sort()).toEqual([
+      'functions/about/records/[id].ts',
       'functions/assets/[[path]].ts',
       'functions/clubs/[id].ts',
       'functions/news/[slug].ts',

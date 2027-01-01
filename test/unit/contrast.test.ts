@@ -1089,7 +1089,10 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     // and month names are gold ink words on the light grounds (the date blocks' month twice, the list's All tournaments,
     // Details twice and the show-all button, and one link at the foot of each of four side cards), and the Start here band and News section (homeDoorsV2, homeNewsV2), and the honour roll's years and compact membership band's ticks and links (homeChampionsV2, homeMembershipV2), under the new look.
     // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month, drawn in two elements.
+    // The Records pages add a heading's number and a provision's number, on a record's sheet.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual([
+      'src/areas/governance/components/RecordBody.tsx',
+      'src/areas/governance/components/RecordBody.tsx',
       'src/components/DateBlock.tsx',
       'src/components/DateBlock.tsx',
       'src/components/home/ChampionCard.tsx',
@@ -1153,7 +1156,7 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
 
   it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link, and its photo stand-in', () => {
     const inHeritage = pairs.filter((p) => heritageFiles.has(p.where.split(':')[0]))
-    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/areas/events/components/ChampionHeadlines.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/areas/events/components/ChampionHeadlines.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx', 'src/areas/governance/components/RecordBody.tsx', 'src/areas/governance/components/YearByYear.tsx']))
     // The champions' label and icons moved into ChampionHeadlines.tsx when the Champions tab began to draw them too (WS14).
     for (const [look, tokens] of Object.entries(LOOKS).filter(([look]) => look.startsWith('heritage'))) {
       for (const pair of inHeritage) for (const [base, r] of goldRatios(pair, tokens)) expect(r, `${look} ${pair.where} ${pair.words} over ${base}`).toBeGreaterThanOrEqual(pair.icon ? 3 : 4.5)

@@ -7,6 +7,7 @@
 // was, class for class. Contrast is read from the tokens: the marker 3:1 and
 // the words 4.5:1, in the light and the dark look.
 import './holdChampionsPageOff'
+import './holdRecordsPageOff'
 import { cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'

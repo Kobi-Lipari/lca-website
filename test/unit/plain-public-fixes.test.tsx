@@ -40,12 +40,12 @@ describe('the About records', () => {
   it("send the treasurer's reports link to the reports", async () => {
     held.docs = { treasurer: [REPORT] }
     draw(<RecordsList />)
-    expect(screen.getByRole('link', { name: "Treasurer's reports" }).getAttribute('href')).toBe('/about/minutes#treasurer')
+    expect(screen.getByRole('link', { name: "Treasurer's reports" }).getAttribute('href')).toBe('/about/records#treasurer')
   })
 
-  it("so does the Membership page's report link", () => {
+  it("the Membership page's report link opens the report itself", () => {
     draw(<WhatYourDuesDo report={REPORT as never} />)
-    expect(screen.getByRole('link', { name: /treasurer.s report/ }).getAttribute('href')).toBe('/about/minutes#treasurer')
+    expect(screen.getByRole('link', { name: /treasurer.s report/ }).getAttribute('href')).toBe(`/about/records/${REPORT.id}`)
   })
 })
 

@@ -6,7 +6,7 @@
 // call) the request is passed on with context.next(), so the address answers
 // what the site answers there today, and nothing is read. With it set the
 // answer is an XML document by the sitemap protocol
-// (https://www.sitemaps.org/protocol.html) that lists three kinds of page and
+// (https://www.sitemaps.org/protocol.html) that lists four kinds of page and
 // nothing else:
 //
 // - every public page with one fixed address, from src/lib/pageNames.ts
@@ -14,7 +14,8 @@
 //   a page that asks search engines not to list it;
 // - every club page a visitor is served, once, at the club's own address,
 //   its slug or its id while it has none, with the club's told_updated_at as
-//   its last change where the stored value reads as a date; and
+//   its last change where the stored value reads as a date;
+// - every record of the association that has a page of its own (domain/governance/records.ts), newest first; and
 // - every listed event's page, /tournaments/{id}, the events read through
 //   listedWhere (functions/utils/events/listing.ts), so a hidden draft is
 //   never in it.
@@ -35,6 +36,7 @@ import { CLUB_PAGES_ON } from './utils/clubs/pages'
 import { ADDRESS_MAX, asSlug, clubAddress, clubNamedBy } from './utils/clubs/pageAnswer'
 import { clubPagePath } from './utils/clubs/pageHtml'
 import { fixedPagePaths } from './utils/fixedPage'
+import { byNewest, currentBylaws, recordKind, recordPath, type RecordDoc } from '../domain/governance/records'
 import { isReservedSlug } from '../domain/clubs/slug'
 
 /** The protocol's namespace for a list of pages. */
@@ -158,6 +160,20 @@ async function eventEntries(env: Env, request: Request): Promise<Entry[]> {
   return entries
 }
 
+/** Every record with a page of its own: the bylaws in force are on the Bylaws page, which the fixed pages list. */
+async function recordEntries(env: Env, request: Request): Promise<Entry[]> {
+  const { results } = await env.DB.prepare('SELECT id, category, title, doc_date, year FROM governance_documents').all<RecordDoc>()
+  const docs = (results ?? []).filter((doc) => recordKind(doc) !== null)
+  const current = currentBylaws(docs)
+  return docs
+    .filter((doc) => doc !== current)
+    .sort((a, b) => byNewest(a, b) || a.id.localeCompare(b.id))
+    .map((doc) => recordPath(doc, current))
+    // As for a club: an id of "." or ".." would name another page, so it is left out.
+    .filter((path) => new URL(path, request.url).pathname === path)
+    .map((path) => ({ loc: siteAddress(env, request, path), lastmod: null }))
+}
+
 /** The document: the urlset with its namespace, and a url with its loc and, where it has one, its lastmod. */
 function sitemapXml(entries: readonly Entry[]): string {
   const urls = entries.map((entry) => {
@@ -171,8 +187,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!CLUB_PAGES_ON) return context.next()
   try {
     const clubs = await clubEntries(context.env, context.request)
+    const records = await recordEntries(context.env, context.request)
     const events = await eventEntries(context.env, context.request)
-    return new Response(sitemapXml([...fixedEntries(context.env, context.request), ...clubs, ...events]), {
+    return new Response(sitemapXml([...fixedEntries(context.env, context.request), ...clubs, ...records, ...events]), {
       status: 200,
       headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': KEPT_AN_HOUR },
     })

@@ -41,6 +41,8 @@ export interface PageInfo {
   readonly noTrail?: true
   /** Pages that ask search engines not to list them, so the sitemap leaves them out. */
   readonly noIndex?: true
+  /** The page that has taken this one's place, so the sitemap leaves it out; its address leads there. */
+  readonly movedTo?: string
 }
 
 export const PAGES = {
@@ -98,11 +100,18 @@ export const PAGES = {
     description: 'Read the LCA bylaws and tournament rules, along with proposed amendments and the policy documents the board has posted for members.',
     section: 'about',
   },
+  records: {
+    name: 'Records',
+    path: '/about/records',
+    description: "The Louisiana Chess Association's records by year: meeting minutes, treasurer's reports and amendments, with the bylaws and rules in force today.",
+    section: 'about',
+  },
   minutes: {
     name: 'Minutes',
     path: '/about/minutes',
     description: "Read the minutes of LCA board meetings and the treasurer's reports, organized by year, as the board has posted them for members.",
     section: 'about',
+    movedTo: '/about/records',
   },
   annualMeeting: {
     name: 'Annual meeting',

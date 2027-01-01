@@ -14,7 +14,7 @@ import { onRequest } from '../../functions/_middleware'
 import { isAppRoute } from '../../functions/utils/appRoutes'
 import { movedAddresses } from '../../domain/site/movedAddresses'
 
-const MOVED = movedAddresses({ newAbout: FEATURES.newAbout, newMembership: FEATURES.newMembership, championsPage: FEATURES.championsPage, chrome: FEATURES.newNav && FEATURES.newLook })
+const MOVED = movedAddresses({ newAbout: FEATURES.newAbout, newMembership: FEATURES.newMembership, championsPage: FEATURES.championsPage, recordsPage: FEATURES.recordsPage, chrome: FEATURES.newNav && FEATURES.newLook })
 /** A stand-in for the built files: the list of moved addresses, when the build wrote one. */
 const files = (moved: unknown) => ({ fetch: async () => (moved ? Response.json(moved) : html()) })
 
@@ -88,9 +88,9 @@ describe('what passes through as it is', () => {
 
 describe('an old address', () => {
   it('is not moved by a build that wrote no list, or whose switches are off', async () => {
-    for (const moved of [null, movedAddresses({ newAbout: false, newMembership: false, championsPage: false, chrome: false })]) {
+    for (const moved of [null, movedAddresses({ newAbout: false, newMembership: false, championsPage: false, recordsPage: false, chrome: false })]) {
       const behind = html()
-      for (const path of ['/donate', '/governance/board', '/about/champions']) expect((await ask(path, behind, 'GET', moved)).res.status, path).toBe(200)
+      for (const path of ['/donate', '/governance/board', '/about/champions', '/about/minutes']) expect((await ask(path, behind, 'GET', moved)).res.status, path).toBe(200)
     }
   })
 
@@ -100,7 +100,9 @@ describe('an old address', () => {
     ['/donate/success?session_id=cs_1', '/give/thanks?session_id=cs_1'],
     ['/governance', '/about/board'],
     ['/governance/board', '/about/board'],
-    ['/governance/minutes', '/about/minutes'],
+    ['/governance/minutes', '/about/records'],
+    ['/about/minutes', '/about/records'],
+    ['/about/minutes/?year=2025', '/about/records?year=2025'],
     ['/Governance/Bylaws/', '/about/bylaws'],
     ['/governance/rules', '/about/bylaws#tournament-rules'],
     ['/governance/other', '/about'],

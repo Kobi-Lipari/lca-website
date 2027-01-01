@@ -51,6 +51,7 @@ function sourcesUnder(dir: string): Array<{ path: string; text: string }> {
 describe('the sitemap route in the tree', () => {
   it('is one of the handler files outside functions/api: the fixed pages (test/unit/fixed-pages.test.ts holds their list), the link previews, the news feed, the home page\'s preload, the robots file and itself', () => {
     expect(pageRouteFiles().filter(notFixedPage)).toEqual([
+      'functions/about/records/[id].ts',
       'functions/assets/[[path]].ts',
       'functions/clubs/[id].ts',
       'functions/index.ts',

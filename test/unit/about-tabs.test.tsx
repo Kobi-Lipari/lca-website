@@ -5,6 +5,7 @@
 // under each tab's title, State champions as the last tab (aboutChampions is on), and
 // no em or en dash or old initials in the pages' words.
 import './holdChampionsPageOff'
+import './holdRecordsPageOff'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'

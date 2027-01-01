@@ -21,10 +21,10 @@ import { shellForPage, withoutShellValidators } from './pageShell'
 /** Every page in the table but the home page. */
 export type FixedPageKey = Exclude<PageKey, 'home'>
 
-/** The addresses the sitemap lists: every fixed page that does not ask search engines to leave it out. */
+/** The addresses the sitemap lists: every fixed page but those whose place another page has taken and those that ask search engines to leave them out. */
 export function fixedPagePaths(): string[] {
   return Object.entries<PageInfo>(PAGES)
-    .filter(([key, page]) => key !== 'home' && !page.noIndex)
+    .filter(([key, page]) => key !== 'home' && !page.noIndex && !page.movedTo)
     .map(([, page]) => page.path)
 }
 

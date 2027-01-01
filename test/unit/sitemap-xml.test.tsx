@@ -49,6 +49,7 @@ function standIn(clubs: Club[], events: string[]) {
     all: async () => {
       asked.push(sql)
       if (/FROM clubs ORDER BY/.test(sql)) return { results: clubs }
+      if (/FROM governance_documents/.test(sql)) return { results: [] }
       if (/FROM tournaments t WHERE/.test(sql)) return { results: events.map((id) => ({ id })) }
       throw new Error(`a read the stand-in does not know: ${sql}`)
     },

@@ -3,6 +3,8 @@
 // Where the money goes, told as the work it pays for (WS12). No amounts, no
 // bars. One link to the newest treasurer's report, or one plain line when none
 // is published.
+import { recordsHome, reportHref } from '@/lib/recordLinks'
+import { FEATURES } from '@/lib/features'
 import { Link } from 'react-router-dom'
 import { GraduationCap, Globe, Landmark, Swords } from 'lucide-react'
 import type { ApiGovernanceDocument } from '@/areas/governance/api'
@@ -44,11 +46,11 @@ export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | nul
         </ul>
         <p className="mt-6 min-h-11 text-sm text-ink">
           {report ? (
-            <Link to="/about/minutes#treasurer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
+            <Link to={reportHref(report)} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
               The figures are in the treasurer&rsquo;s report{report.year ? `, ${report.year}` : ''} &rarr;
             </Link>
           ) : (
-            <>The treasurer publishes a report after each fiscal year; the latest is on the <Link to="/about/minutes" className="font-medium underline underline-offset-2">Minutes page</Link>.</>
+            <>The treasurer publishes a report after each fiscal year; the latest is on the <Link to={FEATURES.recordsPage ? reportHref() : recordsHome().path} className="font-medium underline underline-offset-2">{recordsHome().name} page</Link>.</>
           )}
         </p>
       </div>

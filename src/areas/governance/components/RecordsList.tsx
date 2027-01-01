@@ -6,13 +6,17 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
+import { recordsHome } from '@/lib/recordLinks'
 import { latestStamp, lastUpdatedWords } from '@/areas/governance/lastUpdated'
+
+const MINUTES_HOME = recordsHome().path
 
 const RECORDS: ReadonlyArray<{ category: ApiGovernanceDocument['category']; label: string; to: string }> = [
   { category: 'bylaws', label: 'Bylaws', to: '/about/bylaws' },
   { category: 'rules', label: 'Rules and policies', to: '/about/bylaws#rules' },
-  { category: 'minutes', label: 'Meeting minutes', to: '/about/minutes' },
-  { category: 'treasurer', label: "Treasurer's reports", to: '/about/minutes#treasurer' },
+  { category: 'minutes', label: 'Meeting minutes', to: FEATURES.recordsPage ? `${MINUTES_HOME}#minutes` : MINUTES_HOME },
+  { category: 'treasurer', label: "Treasurer's reports", to: `${MINUTES_HOME}#treasurer` },
 ]
 
 export function RecordsList() {

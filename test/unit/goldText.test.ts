@@ -769,7 +769,8 @@ describe('the gold guard on the tree', () => {
     // The contact page's mailing address and Board and regions rows add two icons on light grounds: 115.
     // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month's gold ink words: 116.
     // The homepage's event rows' Details link is an underlined ink link, not gold (the button roles), which takes one away: 115.
-    expect(ink.length).toBe(115)
+    // The Records pages add three on light sheets and rows: a heading's number, a provision's number and a row's arrow: 118.
+    expect(ink.length).toBe(118)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',

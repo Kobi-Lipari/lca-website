@@ -14,7 +14,7 @@ import { isAppRoute } from './utils/appRoutes'
 import { shellForPage, withoutShellValidators } from './utils/pageShell'
 
 /** The addresses that can have moved, so the build's list is read for these alone. */
-const MAY_HAVE_MOVED = /^\/(donate|signup|state-champions|governance|about\/champions)(\/|$)/i
+const MAY_HAVE_MOVED = /^\/(donate|signup|state-champions|governance|about\/(?:champions|minutes))(\/|$)/i
 
 /** The list the build wrote; empty when it wrote none or it cannot be read. */
 async function movedList(context: Parameters<PagesFunction<Env>>[0]): Promise<MovedAddresses> {
