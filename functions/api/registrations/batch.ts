@@ -66,6 +66,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     .first<{
       id: string
       name: string
+      date: string
+      club_id: string | null
+      requires_lca_membership: number | null
       status: string
       registration_status: string
       registration_closes_at: string | null
