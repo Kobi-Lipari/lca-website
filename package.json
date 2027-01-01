@@ -64,7 +64,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "0.45.3",
     "lucide-react": "^1.17.0",
-    "mammoth": "^1.12.0",
+    "mammoth": "^1.12.3",
     "pdfjs-dist": "^6.2.108",
     "postal-mime": "4.2.0",
     "qrcode-generator": "2.0.4",
@@ -119,6 +119,6 @@
   "overrides": {
     "playwright-core": "1.63.0",
     "undici": "7.30.5",
-    "ws@^8.0.0": "8.23.2"
+    "ws@^8.0.0": "8.23.4"
   }
 }
