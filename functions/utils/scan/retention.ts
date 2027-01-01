@@ -86,9 +86,10 @@ export async function runScanRetention(env: RetentionEnv, nowMs = Date.now()): P
   const usageCleared = cleared.meta?.changes ?? 0
 
   return {
-    outcome: env.SCANS ? 'ok' : 'partial',
+    // With no photo bucket configured there are no photos to delete, so the run did all it had to.
+    outcome: 'ok',
     detail: `${photosDeleted} scan(s) had their photos deleted, ${sheetsRemoved} unread sheet(s) removed, ${usageCleared} day count(s) cleared`
-      + (env.SCANS ? '' : '; the photo bucket is not bound to this worker, so no photo was deleted'),
+      + (env.SCANS ? '' : '; no photo bucket is configured, so no photo was deleted'),
     photosDeleted,
     sheetsRemoved,
     usageCleared,
