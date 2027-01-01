@@ -43,6 +43,7 @@ import { MAX_ANNOUNCEMENTS } from '../../../domain/mail/eventFacts'
 import { STOPPED_WORDS, type CampaignEnv } from '../admin/campaigns'
 import { requestCloseStatement, tellRequesters } from './announceClose'
 import { auditId } from '../admin/auditId'
+import { giveUpModifier } from './emailPauses'
 import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
 /**
@@ -368,7 +369,7 @@ export async function createListCampaign(
   // it the statement is today's and names no letter.
   const scheduled = args.notWhileScheduled
     ? `
-            AND NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?2 AND ${holdsTimeSql('i.send_at')} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL)`
+            AND NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?2 AND ${holdsTimeSql('i.send_at', await giveUpModifier(db))} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL)`
     : ''
   const results = await db.batch([
     db

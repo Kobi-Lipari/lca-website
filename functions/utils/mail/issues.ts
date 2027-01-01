@@ -66,6 +66,7 @@ import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { startSubject } from '../../../domain/mail/letterSubject'
 import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
 import { auditId } from '../admin/auditId'
+import { giveUpModifier } from './emailPauses'
 import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
 import { escapeHtmlText } from '../../../domain/format/html'
@@ -310,9 +311,9 @@ export interface StateRow {
 /**
  * One letter of a list by its id, as StateRow, with its last writer's name and its send's maker and time, and its
  * schedule; nothing for a letter not the list's. A save, a start, the schedule's writes and the page's send
- * (createLetterCampaign) each read it in their own batch.
+ * (createLetterCampaign) each read it in their own batch. `modifier`, here and in busyStatement, is giveUpModifier's answer.
  */
-export const letterStateStatement = (db: D1Database, id: string, listId: string) =>
+export const letterStateStatement = (db: D1Database, id: string, listId: string, modifier: string = GIVE_UP_MODIFIER) =>
   db
     .prepare(
       `SELECT i.version, i.updated_at, i.campaign_id, i.set_aside_at, m.full_name AS saved_by, c.created_at AS sent_at, s.full_name AS sent_by,
@@ -325,7 +326,7 @@ export const letterStateStatement = (db: D1Database, id: string, listId: string)
          LEFT JOIN members k ON k.id = i.scheduled_by
         WHERE i.id = ?1 AND i.list_id = ?2`,
     )
-    .bind(id, listId, CLOSE_MODIFIER, GIVE_UP_MODIFIER)
+    .bind(id, listId, CLOSE_MODIFIER, modifier)
 
 /** What keeps a list from a new letter or a time (decision 56, answer 3): its letter that holds a time, or a send that is sending. */
 export interface BusyRow {
@@ -340,13 +341,13 @@ export interface BusyRow {
  * who made each and when: the scheduled letter first. A start, the schedule's writes and Group email's plain newsletter
  * read it in the batch that wrote nothing, to say why.
  */
-export const busyStatement = (db: D1Database, listId: string) =>
+export const busyStatement = (db: D1Database, listId: string, modifier: string = GIVE_UP_MODIFIER) =>
   db
     .prepare(
       `SELECT kind, send_at, at, by_name FROM (
          SELECT 'scheduled' AS kind, i.send_at AS send_at, COALESCE(i.scheduled_at, i.updated_at) AS at, k.full_name AS by_name, 0 AS ord
            FROM newsletter_issues i LEFT JOIN members k ON k.id = i.scheduled_by
-          WHERE i.list_id = ?1 AND ${holdsTimeSql('i.send_at')} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL
+          WHERE i.list_id = ?1 AND ${holdsTimeSql('i.send_at', modifier)} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL
          UNION ALL
          SELECT 'sending', NULL, c.created_at, s.full_name, 1
            FROM email_campaigns c LEFT JOIN members s ON s.id = c.created_by
@@ -474,6 +475,7 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
   // Rule 8: while MAIL_LATER_ON is set, a scheduled letter closes for changes CLOSE_MINUTES before its time, here in the
   // UPDATE's own WHERE, so no save can land between a read and the send. From GIVE_UP_HOURS past its time it is a draft
   // again (rule 19), which may be saved whether or not the worker has run: the worker never sends it.
+  const modifier = await giveUpModifier(db)
   const retaken = args.retaken ? ', club_id = ?12, event_json = ?13' : ''
   const logoSet = logo === null ? '' : `, show_logo = ?${args.retaken ? 14 : 12}`
   const [update, read] = await db.batch([
@@ -485,11 +487,11 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
             AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10) OR send_at < datetime('now', ?11))`,
       )
       .bind(
-        args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER,
+        args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, modifier,
         ...(args.retaken ? [args.retaken.clubId, args.retaken.eventJson] : []),
         ...(logo === null ? [] : [logo]),
       ),
-    letterStateStatement(db, args.id, args.listId),
+    letterStateStatement(db, args.id, args.listId, modifier),
   ])
   const row = (read.results as StateRow[])[0]
   if (!row) return { notFound: true }
@@ -608,6 +610,7 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   const subject = request ? request.subject : startSubject(kind, args.monthLabel, args.announcement?.eventJson ?? null)
   const hash = request ? null : await wordsHash(letter.cleaned)
   const later = MAIL_LATER_ON ? 1 : 0
+  const modifier = await giveUpModifier(db)
   const event = args.announcement ?? null
   /** The four columns of an announcement's club and event, bound after each statement's own: all null for the newsletter. */
   const eventBinds = [event?.clubId ?? null, event?.eventKind ?? null, event?.eventId ?? null, event?.eventJson ?? null]
@@ -619,7 +622,7 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   const open = await openIssue(db, args.listId)
   /** Rule 5, written into each statement: no letter of the list (bound at ?list) holds a time and no send on it is sending. */
   const free = (list: string, laterAt: string) =>
-    `(${laterAt} = 0 OR (NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ${list} AND ${holdsTimeSql('j.send_at')} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)
+    `(${laterAt} = 0 OR (NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ${list} AND ${holdsTimeSql('j.send_at', modifier)} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)
                         AND NOT EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ${list} AND c.status = 'sending')))`
   /** The new letter, made only while the list has no open letter and, when it takes the place of `replaces`, only once that one is set aside. */
   const insert = (replaces: string | null) =>
@@ -705,7 +708,7 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   }
   if (fromRequest) statements.push(beingWritten())
 
-  const reads = [openStatement(db, args.listId), busyStatement(db, args.listId)]
+  const reads = [openStatement(db, args.listId), busyStatement(db, args.listId, modifier)]
   if (open !== null) reads.push(letterStateStatement(db, open.letter.id, args.listId))
   const results = await db.batch([...statements, ...reads])
   const wrote = results[writeAt]?.meta.changes === 1

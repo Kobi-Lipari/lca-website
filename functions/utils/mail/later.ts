@@ -11,7 +11,8 @@
 // sendDueLetter reads the one open letter whose time has come, at its
 // version, and checks it in this order:
 // a. Too late, first and in a statement of its own: more than GIVE_UP_HOURS
-//    past its time (rule 19, decision 56, answer 8), a draft again.
+//    past its time (rule 19, decision 56, answer 8), a draft again. Time in
+//    which email was paused is not counted (./emailPauses).
 // b. What waiting will not mend (rule 17; decision 90, choice 5), a
 //    draft again at once with the reason: nobody changed it (rule 13: its
 //    words are the last newsletter's that reached anyone, whichever way it
@@ -92,6 +93,7 @@ import {
   centralDayTime,
   isUnchanged,
   sendAtWords,
+  timeStanding,
   wordsHash,
   type HeldCause,
   type LaterCause,
@@ -110,6 +112,7 @@ import { LIST_ALONE, createLetterCampaign, listCounts } from './lists'
 import { parseChoice, startedHashes, storedExtrasAllowed } from './schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_TOURNAMENTS_ON } from './switches'
 import { emailPaused } from '../siteSettingsRead'
+import { giveUpModifier } from './emailPauses'
 
 /** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
 export const LATER_JOB = 'five_minute:newsletter_later'
@@ -189,7 +192,7 @@ interface DueRow {
   show_logo: number | null
 }
 
-const dueStatement = (db: D1Database, listId: string) =>
+const dueStatement = (db: D1Database, listId: string, modifier: string) =>
   db
     .prepare(
       `SELECT i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.send_at, i.scheduled_by, i.link_check, i.send_choice,
@@ -207,7 +210,7 @@ const dueStatement = (db: D1Database, listId: string) =>
         ORDER BY i.send_at, i.rowid
         LIMIT 1`,
     )
-    .bind(listId, GIVE_UP_MODIFIER)
+    .bind(listId, modifier)
 
 /** What the phase did with the due letter. */
 export type DueOutcome =
@@ -240,10 +243,13 @@ async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promis
 }
 
 /** Why waiting will not mend the letter (rule 17), in the order the design gives, or null when nothing holds it. */
-async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Promise<LaterCause | null> {
-  // A club tournament announcement's own causes, first, judged on the Central day of the letter's own time (change B).
+async function lastingCause(env: CampaignEnv, listId: string, row: DueRow, modifier: string): Promise<LaterCause | null> {
+  // A club tournament announcement's own causes, first, judged on the Central day of the letter's own time (change B), or
+  // on today once a pause has held it past the GIVE_UP_HOURS, so no announcement goes out for an event that is over.
   if (listId === TOURNAMENTS_LIST_ID) {
-    const { cause } = await announcementState(env.DB, row, centralDate(fromSendAt(row.send_at)))
+    const now = Date.now()
+    const heldByPause = modifier !== GIVE_UP_MODIFIER && timeStanding(row.send_at, now) === 'too_late'
+    const { cause } = await announcementState(env.DB, row, centralDate(heldByPause ? now : fromSendAt(row.send_at)))
     if (cause) return cause
   }
 
@@ -286,7 +292,7 @@ async function waitingWords(env: CampaignEnv, listId: string, row: DueRow): Prom
  * more than GIVE_UP_HOURS past it) that empties the time and writes the reason, moving the version; then, in the same
  * batch and only when that statement changed the row, the activity row in the scheduler's name. Answers whether it took.
  */
-async function hold(db: D1Database, listId: string, row: DueRow, cause: LaterCause): Promise<boolean> {
+async function hold(db: D1Database, listId: string, row: DueRow, cause: LaterCause, modifier: string): Promise<boolean> {
   const reason = heldReason(listId, cause)
   const late = cause === 'tooLate' ? ` AND send_at < datetime('now', ?6)` : ''
   const detail = { month: row.month_label, sendAt: row.send_at, ...(centralDayTime(row.send_at) ?? {}), cause, reason, list: listId }
@@ -297,7 +303,7 @@ async function hold(db: D1Database, listId: string, row: DueRow, cause: LaterCau
             SET send_at = NULL, scheduled_by = NULL, scheduled_at = NULL, link_check = NULL, held_reason = ?5, version = version + 1
           WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND send_at = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL${late}`,
       )
-      .bind(row.id, listId, row.version, row.send_at, reason, ...(late ? [GIVE_UP_MODIFIER] : [])),
+      .bind(row.id, listId, row.version, row.send_at, reason, ...(late ? [modifier] : [])),
     // changes() is the hold's own count, the statement just before this one in the batch's one transaction.
     db
       .prepare(
@@ -324,8 +330,8 @@ async function tellMailers(env: CampaignEnv, listId: string, row: DueRow, reason
   return { told, notTold }
 }
 
-async function held(env: CampaignEnv, listId: string, row: DueRow, cause: LaterCause): Promise<LaterReport> {
-  if (!(await hold(env.DB, listId, row, cause))) return lost()
+async function held(env: CampaignEnv, listId: string, row: DueRow, cause: LaterCause, modifier: string = GIVE_UP_MODIFIER): Promise<LaterReport> {
+  if (!(await hold(env.DB, listId, row, cause, modifier))) return lost()
   const reason = heldReason(listId, cause)
   const { told, notTold } = await tellMailers(env, listId, row, reason)
   return {
@@ -358,15 +364,16 @@ const lost = (): LaterReport => ({ outcome: 'ok', detail: 'The letter changed af
  */
 export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTER_LIST_ID): Promise<LaterReport> {
   const db = env.DB
-  const row = await dueStatement(db, listId).first<DueRow>()
+  const modifier = await giveUpModifier(db)
+  const row = await dueStatement(db, listId, modifier).first<DueRow>()
   if (!row) return { outcome: 'ok', detail: `No ${letterNoun(listId)} was due.`, letter: { kind: 'none' } }
 
-  if (row.too_late === 1) return held(env, listId, row, 'tooLate')
+  if (row.too_late === 1) return held(env, listId, row, 'tooLate', modifier)
 
   // A list with no sender sends nothing: its letter waits, before anything that would draw the email is read.
   if (!listHasSender(listId)) return wait(db, listId, row, NO_SENDER_WAITING_WORDS)
 
-  const cause = await lastingCause(env, listId, row)
+  const cause = await lastingCause(env, listId, row, modifier)
   if (cause) return held(env, listId, row, cause)
 
   const waiting = await waitingWords(env, listId, row)

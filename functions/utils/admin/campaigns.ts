@@ -32,6 +32,7 @@ import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { EMAIL_ADDRESS } from '../../../domain/format/emailAddress'
 import { emailPaused } from '../siteSettingsRead'
+import { limitWithPauses } from '../mail/emailPauses'
 
 /**
  * The bindings the campaign send path needs.
@@ -129,6 +130,7 @@ const CLAIM_HELD_MS = 10 * 60_000
 /**
  * How long a Group email campaign may stay sending: once it was made more than a day ago, the
  * sweep fails what it has left (GAVE_UP_WORDS) and closes it, so a send that cannot get through stops being tried.
+ * Time in which all email was paused in Site settings is not counted (limitWithPauses).
  * This is the one bound on a stuck send: a later answer (a throttle, an account on hold) is about the
  * whole account, not the row, so no row is failed for how many times it was put back.
  */
@@ -874,15 +876,16 @@ function storedStamp(ms: number): string {
 }
 
 /**
- * The three statements that give up every Group email campaign made more than a day ago that is still sending, as
+ * The three statements that give up every Group email campaign made more than `limitMs` ago (a day, and the time email
+ * was paused in it) that is still sending, as
  * stopListCampaign stops a newsletter: its untried rows (pending, and not marked sending) are failed with GAVE_UP_WORDS
  * and counted in failed_count, and the campaign is closed, 'failed' when nothing went and something failed, else
  * 'completed'. The cutoff is worked out once and bound to all three, so the count, the rows and the close always name
  * the same campaigns. A row already marked sending is left to its run, or to writeOffClosed once its claim has expired.
  * A list campaign is never given up here. Once closed, a campaign no longer matches, so a second sweep changes nothing.
  */
-function giveUpGroupEmail(db: D1Database, now: number = Date.now()): D1PreparedStatement[] {
-  const cutoff = storedStamp(now - GIVE_UP_AFTER_MS)
+function giveUpGroupEmail(db: D1Database, limitMs: number, now: number = Date.now()): D1PreparedStatement[] {
+  const cutoff = storedStamp(now - limitMs)
   const untried = (row: string) => `${row}status = 'pending' AND ${row}sending_at IS NULL`
   return [
     db
@@ -1232,8 +1235,9 @@ async function sweepBySize(
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   const { sweepBatch, sweepCampaigns } = sizes()
+  const limitMs = await limitWithPauses(env.DB, GIVE_UP_AFTER_MS)
   const [, givenUpRows, givenUpCampaigns, closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
-    ...giveUpGroupEmail(env.DB),
+    ...giveUpGroupEmail(env.DB, limitMs),
     ...writeOffClosed(env.DB),
     env.DB.prepare(`SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT ?`).bind(sweepCampaigns),
     // Change F: a stopped send whose last rows in flight were just written off closes its request here.

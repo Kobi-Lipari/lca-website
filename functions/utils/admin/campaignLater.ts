@@ -28,7 +28,8 @@
 //   one indexed read that writes nothing; only when it says yes does the run
 //   call sendDueCampaigns inside recordRun. Each due letter is checked in
 //   this order and held, with the reason in words and nothing sent, when:
-//   more than GIVE_UP_HOURS past its time; sending later (MAIL_LATER_ON) is
+//   more than GIVE_UP_HOURS past its time, time in which email was paused
+//   not counted; sending later (MAIL_LATER_ON) is
 //   now off; the account of the person who gave the time is gone, or that
 //   person may no longer send one, by the rule requireListMailer asks of a
 //   person who sends now since decision 110 (an LCA admin, the President
@@ -97,6 +98,7 @@ import {
   type CampaignEnv,
 } from './campaigns'
 import { emailPaused } from '../siteSettingsRead'
+import { giveUpModifier } from '../mail/emailPauses'
 
 /** The phase's job in automation_runs, by the five-minute run's own naming. */
 export const CAMPAIGN_LATER_JOB = 'five_minute:group_email_later'
@@ -109,10 +111,10 @@ export const DUE_PER_RUN = 5
 
 /**
  * SQL for a waiting letter more than GIVE_UP_HOURS past its time: the worker will only hold it, so Sent reads it as not
- * sent, with the too late words, whether or not the worker has run. `s` is the table's alias with its dot. Holds only
- * constants.
+ * sent, with the too late words, whether or not the worker has run. `s` is the table's alias with its dot, and
+ * `modifier` how far back its time may be, giveUpModifier's answer. Holds only constants and that modifier.
  */
-export const staleScheduleSql = (s = ''): string => `(${s}status = 'waiting' AND ${s}send_at < datetime('now', '${GIVE_UP_MODIFIER}'))`
+export const staleScheduleSql = (s = '', modifier: string = GIVE_UP_MODIFIER): string => `(${s}status = 'waiting' AND ${s}send_at < datetime('now', '${modifier}'))`
 
 /** Eight random hex characters, for an id. */
 function hex8(): string {
@@ -571,7 +573,7 @@ export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: ()
         ORDER BY s.send_at, s.rowid
         LIMIT ?2`,
     )
-    .bind(GIVE_UP_MODIFIER, DUE_PER_RUN)
+    .bind(await giveUpModifier(db), DUE_PER_RUN)
     .all<DueRow>()
   await hooks.afterRead?.()
 

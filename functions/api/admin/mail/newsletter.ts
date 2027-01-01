@@ -46,6 +46,7 @@ import { newsletterRequestSchema, type NewsletterResponse, type NewsletterSummar
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { drainCampaign } from '../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../utils/auth'
+import { giveUpModifier } from '../../../utils/mail/emailPauses'
 import { linkKeyCheck } from '../../../utils/mail/links'
 import { createListCampaign, listCounts, listSummary } from '../../../utils/mail/lists'
 import { busyStatement, type BusyRow } from '../../../utils/mail/issues'
@@ -124,7 +125,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     notWhileScheduled,
   })
   if (!made) {
-    const busy = notWhileScheduled ? await busyStatement(db, listId).first<BusyRow>() : null
+    const busy = notWhileScheduled ? await busyStatement(db, listId, await giveUpModifier(db)).first<BusyRow>() : null
     if (busy?.kind === 'scheduled') return errorResponse(tabWhileScheduled(busy.send_at), 409)
     return errorResponse(ALREADY_SENDING, 409)
   }

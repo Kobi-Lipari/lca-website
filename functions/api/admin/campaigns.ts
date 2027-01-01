@@ -51,6 +51,7 @@ import {
   type CampaignFilter,
 } from '../../utils/admin/campaigns'
 import { newScheduleId, repeatWords, scheduleStatements, staleScheduleSql } from '../../utils/admin/campaignLater'
+import { giveUpModifier } from '../../utils/mail/emailPauses'
 import { MAIL_LATER_ON } from '../../utils/mail/switches'
 import { sentWords } from '../../utils/mail/sentWords'
 import {
@@ -96,7 +97,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // list_id tells the page a Group email campaign (none) from a newsletter's send, so it offers Stop on Group email's.
   const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const db = context.env.DB
-  const stale = staleScheduleSql('s.')
+  const stale = staleScheduleSql('s.', await giveUpModifier(db))
   const columns = (status: string, reason: string) =>
     `'schedule' AS kind, s.id, s.subject, s.total_recipients, 0 AS sent_count, 0 AS failed_count, ${status} AS status, s.created_at,
      s.ended_at AS completed_at, NULL AS list_id, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${reason} AS held_reason`
