@@ -5,7 +5,7 @@
 // and the founding notice's clipping the homepage links to.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,6 +14,8 @@ vi.mock('@/areas/events/api', async (original) => ({ ...(await original<object>(
 
 const { HistoryTimeline, LongerHistoryTimeline } = await import('@/areas/governance/components/HistoryTimeline')
 const { HISTORY_PARTS, LONGER_PARTS, PRESIDENTS, withChampionDates } = await import('@/areas/governance/historyEntries')
+const { SHORT_LINES, shortLine } = await import('@/areas/governance/historyShortLines')
+const { historyItems } = await import('@/areas/governance/aboutHistory')
 const { AboutPage } = await import('@/pages/AboutPage')
 const { FOUNDING_CLIPPING_PATH, FOUNDING_NOTICE_HREF } = await import('@/lib/foundingNotice')
 const { navEntry, aboutMenu, footerColumns, searchPages, sectionFor } = await import('@/lib/nav')
@@ -72,7 +74,7 @@ describe('the dates', () => {
       return own
     }), ...PRESIDENTS.map((p) => p.source.href)]
     for (const href of links) {
-      if (href === '/champions') continue
+      if (href === '/champions' || href === '/about/minutes') continue
       expect(href).toMatch(/^https:\/\//)
       expect(HOSTS, href).toContain(new URL(href).host)
     }
@@ -179,8 +181,74 @@ describe('the timeline', () => {
     const section = screen.getByRole('heading', { level: 2, name: 'Presidents' }).closest('section')!
     const lists = [...section.querySelectorAll('ol')].map((ol) => ol.querySelectorAll('li').length)
     expect(lists).toEqual([2, PRESIDENTS.length - 2])
-    for (const li of section.querySelectorAll('li')) expect(within(li).getByRole('link').getAttribute('href')).toBeTruthy()
+    const rows = [...section.querySelectorAll('li')]
+    expect(rows.map((li) => within(li).getByRole('link').getAttribute('href'))).toEqual(PRESIDENTS.map((p) => p.source.href))
+    expect(rows.slice(-2).map((li) => li.querySelector('p')!.textContent)).toEqual(['Stewart Krielow', 'Alton Jamison'])
     expect(within(section).getByRole('link', { name: 'Write to us.' }).getAttribute('href')).toBe('/contact')
+  })
+})
+
+describe('the folds', () => {
+  const rows = (container: HTMLElement) => [...container.querySelectorAll('details')]
+
+  it('have one short line for each year of the longer history, in the words kept together', () => {
+    expect(Object.keys(SHORT_LINES).map(Number)).toEqual(ENTRIES.map((e) => e.year))
+    for (const line of Object.values(SHORT_LINES)) expect(line).not.toMatch(/[–—]|\s-\s|USCF/)
+    const state = (year: number) => ({ year, kind: 'state' as const })
+    const items = historyItems([state(1946), state(1948), state(1949), { year: 2009, kind: 'scholastic' }])
+    for (const item of items) expect(shortLine(3000, [item.text]), item.text).not.toBe(item.text)
+  })
+
+  it('are a row for each year of the longer history, open where there is a clipping, with every word in the page', () => {
+    const { container } = drawLonger()
+    expect(rows(container).map((d) => [d.id, d.open])).toEqual(ENTRIES.map((e) => [`y${e.year}`, !!e.clipping]))
+    for (const e of ENTRIES) {
+      const row = container.querySelector(`#y${e.year}`)!
+      expect(row.querySelector('summary')!.textContent).toBe(`${e.year}${SHORT_LINES[e.year]}`)
+      for (const text of e.says) expect(row.textContent).toContain(text)
+      for (const source of e.sources ?? []) expect(row.textContent).toContain(source.name)
+    }
+  })
+
+  it('all open and all close from one button, which follows the rows', async () => {
+    const { container } = drawLonger()
+    fireEvent.click(screen.getByRole('button', { name: 'Open all' }))
+    expect(rows(container).every((d) => d.open)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Close all' }))
+    expect(rows(container).some((d) => d.open)).toBe(false)
+    for (const d of rows(container)) d.open = true
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close all' })).toBeTruthy())
+  })
+
+  it('open a row the address names, by its year or its clipping', () => {
+    for (const [hash, id] of [['#y1845', 'y1845'], ['#since-1909', 'y1909']]) {
+      const scroll = vi.fn()
+      Element.prototype.scrollIntoView = scroll
+      const { container } = render(<MemoryRouter initialEntries={[`/history/longer${hash}`]}><LongerHistoryTimeline /></MemoryRouter>)
+      const row = container.querySelector<HTMLDetailsElement>(`#${id}`)!
+      expect(row.open).toBe(true)
+      expect(scroll.mock.contexts).toEqual([row])
+      expect(document.activeElement).toBe(row.querySelector('summary'))
+      cleanup()
+    }
+  })
+
+  it('fold on Our history only where a year has two sources or more, saying how many', () => {
+    const { container } = draw()
+    const folded = SHORT.filter((e) => (e.sources?.length ?? 0) > 1)
+    expect(rows(container).map((d) => d.querySelector('summary')!.textContent)).toEqual(folded.map((e) => `Sources (${e.sources!.length})`))
+    for (const e of SHORT.filter((x) => x.sources?.length === 1)) {
+      expect(within(container.querySelector<HTMLElement>(`#y${e.year}`)!).getAllByRole('link', { name: new RegExp(e.sources![0].name.slice(0, 12)) }).length).toBeGreaterThan(0)
+    }
+  })
+
+  it('open for printing and shut again after', () => {
+    const { container } = drawLonger()
+    const before = rows(container).map((d) => d.open)
+    window.dispatchEvent(new Event('beforeprint'))
+    expect(rows(container).every((d) => d.open)).toBe(true)
+    window.dispatchEvent(new Event('afterprint'))
+    expect(rows(container).map((d) => d.open)).toEqual(before)
   })
 })
 

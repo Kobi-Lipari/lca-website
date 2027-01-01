@@ -55,3 +55,51 @@ for (const address of ['/history#since-1909', '/about#since-1909']) {
     await expect(figure).toBeInViewport({ ratio: 0.9 })
   })
 }
+
+test('a row of The longer history opens from the keyboard and from its address, and Open all opens the rest', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== ON, 'the About tabs are on in the a11y-on build only')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openDrawn(page, '/history/longer', [page.locator('#y1845')])
+  const row = page.locator('#y1845')
+  const words = row.getByText('The first to win 15 games is the winner.')
+  await expect(words).toBeHidden()
+  await row.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  await expect(words).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(words).toBeHidden()
+  await page.getByRole('button', { name: 'Open all' }).click()
+  await expect(words).toBeVisible()
+  await expect(page.locator('[data-slot="history"] details:not([open])')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close all' }).click()
+  await expect(page.locator('[data-slot="history"] details[open]')).toHaveCount(0)
+})
+
+for (const [hash, row] of [['#since-1909', '#y1909'], ['#y1964', '#y1964']] as const) {
+  test(`/history/longer${hash} opens its row and goes to it`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== ON, 'the About tabs are on in the a11y-on build only')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/history/longer${hash}`)
+    await expect(page.locator(row)).toHaveAttribute('open', '')
+    await expect(page.locator(`${row} summary`)).toBeFocused()
+    await expect(page.locator(`${row} summary`)).toBeInViewport({ ratio: 1 })
+  })
+}
+
+for (const { route, name } of HISTORY_PAGES) {
+  test(`${route} fits 320 pixels with everything open, its controls 44 pixels tall, and prints what is folded`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== ON, 'the About tabs are on in the a11y-on build only')
+    await page.setViewportSize({ width: 320, height: 700 })
+    await openDrawn(page, route, [page.getByRole('heading', { level: 1, name }), page.locator('#since-1909')])
+    const controls = page.locator('[data-slot="history"] :is(summary, button, nav a, li > a, figcaption a)')
+    for (const box of await controls.evaluateAll((all) => all.filter((el) => el.getClientRects().length).map((el) => el.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44)
+    // Printed: the words of a closed fold take their room without its being opened.
+    const folded = page.locator('[data-slot="history"] details:not([open]) > :not(summary)').first()
+    await expect(folded).toBeHidden()
+    await page.emulateMedia({ media: 'print' })
+    await expect.poll(() => folded.evaluate((el) => el.checkVisibility({ contentVisibilityAuto: true }) && el.getBoundingClientRect().height > 0)).toBe(true)
+    await page.emulateMedia({ media: 'screen' })
+    await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  })
+}

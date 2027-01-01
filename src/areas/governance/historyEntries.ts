@@ -660,6 +660,8 @@ export const PRESIDENTS: readonly { year: number; name: string; home?: string; s
   { year: 1954, name: 'Otto Claitor', home: 'Baton Rouge', source: { name: 'Chess Life, September 20, 1954', href: chessLife('1954/1954_09_2', 1) } },
   { year: 1955, name: 'A. L. McAuley', home: 'New Orleans', source: { name: 'Chess Life, September 20, 1955', href: chessLife('1955/1955_09_2', 3) } },
   { year: 2022, name: 'Adriana Schneider', source: { name: 'LCA update, September 29, 2022', href: 'https://groups.google.com/g/louisiana-chess-association/c/9FY_h-CHKYs' } },
+  { year: 2025, name: 'Stewart Krielow', source: { name: 'Annual meeting minutes, September 3, 2025', href: '/about/minutes' } },
+  { year: 2026, name: 'Alton Jamison', source: { name: 'Annual meeting minutes, September 7, 2026', href: '/about/minutes' } },
 ]
 
 /**
