@@ -17,7 +17,7 @@ export function HomeCard({ facts, cardLink }: { facts: CardFacts; cardLink: bool
       <p data-slot="home-card-name" className="mt-4 break-words text-[26px] leading-tight font-semibold font-[family-name:var(--font-fraunces,Georgia,serif)] tracking-[-0.01em]">{facts.name}</p>
       <p className="mt-1 text-[15px] text-white/80">{facts.through ?? 'LCA member'}</p>
       {cardLink && (
-        <Button asChild variant="outline" className="mt-4 h-11 w-full border-white/60 bg-transparent text-base font-semibold text-white hover:bg-transparent hover:text-white hover:underline dark:border-white/60 dark:bg-transparent dark:hover:bg-transparent">
+        <Button asChild variant="outline" className="mt-4 h-12 w-full border-white/60 bg-transparent text-base font-semibold text-white hover:bg-transparent hover:text-white hover:underline dark:border-white/60 dark:bg-transparent dark:hover:bg-transparent">
           <Link to="/dashboard/card">Show my card</Link>
         </Button>
       )}
