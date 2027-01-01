@@ -38,7 +38,7 @@ import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
 import { joinAndEnterOn, membershipRequiredForAll } from '../../utils/registration/membershipGate'
 import { alreadyPaid, closeEarlierCheckouts, keepPriceConfirmation, SCHOLASTIC_NOT_FOR_PARENT } from '../membership/checkout'
 import { PRICE_FOR, priceConfirmation, tickRefusal } from '../../../domain/membership/priceFor'
-import { REVIEW_WORDS, loadOrder, releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
+import { EARLIER_ORDER_PAID, REVIEW_WORDS, closeOpenOrdersSelling, loadOrder, releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 import { needsMembershipAtCheckout } from '../../../domain/membership/requirement'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '../../../domain/households/family'
 import {
@@ -301,6 +301,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('Could not work out the total. Please try again.', 500)
   }
 
+  // An earlier order still waiting that sells one of these people a membership is closed first, so the two cannot both
+  // be paid. One that turns out to be paid is recorded, and nothing is sold here.
+  const siteUrl = resolveSiteUrl(context.env, context.request)
+  const gettingMembership = new Set([
+    ...membershipPayments.map((m) => m.memberId),
+    ...cart.plan.purchases.filter((m) => m.tier === 'family').flatMap((m) => m.playerIds),
+  ])
+  for (const id of gettingMembership) {
+    if ((await closeOpenOrdersSelling(context.env, siteUrl, id)) === 'paid') return errorResponse(EARLIER_ORDER_PAID, 409)
+  }
+
   let session: { id: string; url: string } | null = null
   if (chargedCents > 0) {
     // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
@@ -334,13 +345,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       memberId: r.memberId,
       section: r.section,
       sectionId: r.sectionId,
-      // Free entries wait too: nothing is confirmed until the whole order settles.
+      // Free entries wait too: nothing is confirmed until the whole order settles. Each row carries the order's
+      // payment page, a free one as well, so while the order is unpaid its entries take no place
+      // (utils/registration/seats.ts) and the page is found with the event's other open ones.
       paymentStatus: 'pending',
       byeRounds: r.byeRounds,
       grade: r.grade,
       paymentId: r.paymentId,
       amount: r.cents / 100,
-      stripeSessionId: r.cents <= 0 ? null : session?.id ?? null,
+      stripeSessionId: session?.id ?? null,
     } as const))),
     db.prepare(
       `INSERT INTO registration_orders (id, payer_member_id, tournament_id, idempotency_key, status, total_cents, plan_json, stripe_session_id, checkout_url)
@@ -410,13 +423,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       await closeEarlierCheckouts(context, m.memberId, m.paymentId)
     }
   }
-  await markCheckoutStarted(db, [...entryRows.filter((r) => r.cents > 0).map((r) => r.paymentId), ...membershipPayments.map((m) => m.paymentId)])
+  await markCheckoutStarted(db, session ? [...entryRows.map((r) => r.paymentId), ...membershipPayments.map((m) => m.paymentId)] : [])
 
   // Nothing to pay: the order is complete now, memberships (none can be charged here) and entries included. When
   // that cannot be recorded just now, the order is given back rather than left waiting for a payment that will never
   // come: its seats are free and the payer is asked to try again.
   if (chargedCents === 0) {
-    const siteUrl = resolveSiteUrl(context.env, context.request)
     let outcome = await settleHouseholdOrder(context.env, siteUrl, { orderId, paymentIntent: null, chargedCents: 0 })
     if (outcome === 'retry') outcome = await settleHouseholdOrder(context.env, siteUrl, { orderId, paymentIntent: null, chargedCents: 0 })
     if (outcome === 'retry') {

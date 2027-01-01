@@ -29,6 +29,11 @@
 // made is not on record and is not asked about here; the webhook remains its
 // only path. Every other checkout a payer can be sent to is on its row.
 //
+// Memberships and donations bought on their own have the same gap when the
+// payer never comes back to the site's own page: their checkouts are asked
+// about as well (pendingOtherCheckouts), by the admin's press only, and a paid
+// one is recorded as the webhook records it.
+//
 // Callers: the event page when the payer comes back from Stripe (only that
 // person's own entries and their children's), and an LCA admin's "Check with
 // Stripe now" (every pending row within a week, newest checkout first, capped).
@@ -36,6 +41,8 @@
 import type { Env } from '../../types'
 import { loadOrder, settleHouseholdOrder } from '../registration/householdOrders'
 import { retrieveCheckoutSession } from '../stripe'
+import { activateMembershipPayment } from '../membership/membershipActivation'
+import { sendMembershipConfirmation } from '../membership/confirmationEmail'
 import { settleFamilyCheckout, settleSingleCheckout } from './settleTournament'
 
 /** What one look at the pending checkouts came to. */
@@ -98,6 +105,39 @@ export async function pendingTournamentCheckouts(
   return (results ?? []).map((r) => r.session_id)
 }
 
+/** The fewest membership and donation checkouts one press asks about, however many entry checkouts are waiting. */
+export const RECONCILE_OTHER_MIN = 5
+
+/**
+ * The sessions on pending membership and donation payment rows, newest checkout first, within the window. A session
+ * that is also a household order's is left to the order's own entry rows.
+ */
+export async function pendingOtherCheckouts(db: D1Database, limit: number): Promise<string[]> {
+  const capped = Math.max(0, Math.min(Math.floor(limit), RECONCILE_LIMIT))
+  if (capped === 0) return []
+  const { results } = await db.prepare(
+    `SELECT p.stripe_session_id AS session_id, MAX(COALESCE(p.checkout_at, p.created_at)) AS started
+       FROM payments p
+      WHERE p.type IN ('membership', 'donation') AND p.status = 'pending' AND p.stripe_session_id IS NOT NULL
+        AND COALESCE(p.checkout_at, p.created_at) > datetime('now', '-${RECONCILE_WINDOW_DAYS} days')
+        AND NOT EXISTS (SELECT 1 FROM payments t WHERE t.stripe_session_id = p.stripe_session_id AND t.type = 'tournament')
+      GROUP BY p.stripe_session_id
+      ORDER BY started DESC, p.stripe_session_id
+      LIMIT ${capped}`,
+  ).all<PendingCheckout>()
+  return (results ?? []).map((r) => r.session_id)
+}
+
+/**
+ * The checkouts one admin press asks about: entries first, with room always kept for a few memberships and
+ * donations, and never more than RECONCILE_LIMIT together.
+ */
+export async function pendingCheckoutsForAdmin(db: D1Database): Promise<string[]> {
+  const entries = await pendingTournamentCheckouts(db)
+  const others = await pendingOtherCheckouts(db, Math.max(RECONCILE_OTHER_MIN, RECONCILE_LIMIT - entries.length))
+  return [...entries.slice(0, RECONCILE_LIMIT - others.length), ...others]
+}
+
 /**
  * Asks Stripe about each given checkout and settles the ones it says are paid. Never throws for one checkout: a
  * failure is counted and the rest are still asked about.
@@ -145,8 +185,25 @@ export async function reconcileTournamentCheckouts(
           report.failed++
           continue
         }
+      } else if (type === 'membership' && session.metadata.payment_id && session.metadata.member_id) {
+        // The claim is on the payment row itself, so a membership the webhook or the buyer's return recorded is left alone.
+        const paymentId = session.metadata.payment_id
+        const activation = await activateMembershipPayment(env.DB, { paymentId, memberId: session.metadata.member_id, paymentIntent: session.payment_intent })
+        if (activation === 'activated') await sendMembershipConfirmation(env, siteUrl, paymentId)
+        if (activation !== 'activated' && activation !== 'already-completed') {
+          report.failed++
+          continue
+        }
+        outcome = 'ok'
+      } else if (type === 'donation' && session.metadata.payment_id) {
+        // Only the row this checkout was made for, and only while it still waits.
+        await env.DB.prepare(
+          `UPDATE payments SET status = 'completed', stripe_payment_intent = ?
+            WHERE id = ? AND type = 'donation' AND status = 'pending' AND stripe_session_id = ?`,
+        ).bind(session.payment_intent, session.metadata.payment_id, sessionId).run()
+        outcome = 'ok'
       } else {
-        // A checkout of another kind on a tournament row is not one this can settle; the admin list shows the row.
+        // A checkout of another kind is not one this can settle; the admin list shows the row.
         report.failed++
         continue
       }

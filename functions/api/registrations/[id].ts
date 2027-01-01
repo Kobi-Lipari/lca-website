@@ -39,6 +39,7 @@ import { updateRegistrationRequestSchema } from '../../../domain/contracts/regis
 import { checkByeRequest } from '../../utils/registration/byes'
 import { eventIsCancelled } from '../../utils/events/cancelColumn'
 import { CANCELLED_REFUSALS } from '../../../domain/events/cancelled'
+import { noPlaceFor } from '../../utils/registration/seats'
 import {
   expireUnneededCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions,
 } from '../../utils/payments/staleCheckouts'
@@ -274,8 +275,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     // rules, as a new entry does (functions/api/registrations.ts): the
     // rating on file now, and the grade range confirmed at entry. Directors
     // and LCA admins can still place a player in any section by hand
-    // (domain/events/sectionRules.ts). The event's player limit is not
-    // checked: the entry already holds its place, so a move adds no one.
+    // (domain/events/sectionRules.ts). The event's player limit is checked
+    // only where a move would confirm an entry that holds no place yet
+    // (FULL_TO_MOVE, below); any other move adds no one.
     if (!isManager) {
       // Once registration has closed, a new entry is refused
       // (functions/api/registrations.ts and batch.ts), and so is a move:
@@ -369,6 +371,12 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
 
     if (payment?.status === 'pending' && registration.payment_status === 'pending' && (oldFee !== newFee || oldAmount !== newAmount)) {
+      // An unpaid online entry holds no place (utils/registration/seats.ts). Moved to a section with nothing due it
+      // would be confirmed, which takes one, so a player's own move is refused once the event has filled, as Pay now
+      // is. The director can still place the player by hand.
+      if (newAmount <= 0 && !isManager && await noPlaceFor(context.env.DB, registration.tournament_id, registrationId)) {
+        return errorResponse(FULL_TO_MOVE, 409)
+      }
       if (newAmount <= 0) {
         // Nothing is due now, so the entry is settled as a free entry is at
         // registration (functions/api/registrations.ts): the payment is
@@ -644,6 +652,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const notes = [ownFeeNote, feeNote].filter((note): note is string => !!note)
   return jsonResponse({ registration: responseRegistration, feeNote: notes.length > 0 ? notes.join(' ') : null })
 }
+
+/** A player's move to a section with nothing due, for an entry that holds no place in an event that has since filled. */
+export const FULL_TO_MOVE = 'This tournament is full now, so the entry could not be confirmed in that section and nothing was changed. Ask the tournament director about a spot.'
 
 /** The answer when a payment for the entry landed while its section was being changed: nothing was changed. */
 export const PAYMENT_MOVED = 'A payment for this entry came in while the section was being changed, so nothing was changed. Please look at the entry again.'

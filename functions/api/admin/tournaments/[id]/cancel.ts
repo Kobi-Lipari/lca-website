@@ -149,7 +149,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Payment pages still open for unpaid entries are closed, after the entrants are read: a household order whose page
   // closes gives its unpaid entries back, as it does when the page lapses. A page that cannot be closed and is paid is
   // still recorded, and the organizers are told (utils/payments/settleTournament.ts).
-  expireCheckoutsLater(context, await eventCheckoutSessions(db, tournamentId))
+  // An order's page is read from the order as well, so one that is on no entry's payment row is closed too.
+  const orderPages = await db.prepare(
+    `SELECT stripe_session_id AS id FROM registration_orders WHERE tournament_id = ? AND status = 'pending' AND stripe_session_id IS NOT NULL`,
+  ).bind(tournamentId).all<{ id: string }>().then((r) => (r.results ?? []).map((row) => row.id), () => [] as string[])
+  expireCheckoutsLater(context, [...new Set([...(await eventCheckoutSessions(db, tournamentId)), ...orderPages])])
   const note = cancelNote(body?.note)
   let email: CancelAnswer['email'] = null
   let emailProblem: string | null = null

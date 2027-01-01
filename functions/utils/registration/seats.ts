@@ -12,7 +12,10 @@
 //   starts with HAND_PAYMENT);
 // - an entry with no card checkout at all.
 // The unpaid online entry stays on the entry list and can still be paid for
-// while there is room.
+// while there is room. It is known by its payment row: a checkout on it
+// (stripe_session_id), or the time one was begun for it (checkout_at,
+// migration 0075), which stays when a closed payment page is taken off the row
+// (functions/api/registrations/[id].ts).
 
 /** How the payment row of a place a director gave by hand begins. */
 export const HAND_PAYMENT = 'pay-hand-'
@@ -21,7 +24,7 @@ export const HAND_PAYMENT = 'pay-hand-'
 export const holdsPlaceSql = (r: string) => `(${r}.withdrawn_at IS NULL AND ${r}.waitlisted_at IS NULL AND NOT (
      ${r}.payment_status = 'pending'
      AND EXISTS (SELECT 1 FROM payments hp WHERE hp.reference_id = ${r}.id AND hp.type = 'tournament' AND hp.status != 'completed'
-                   AND hp.stripe_session_id IS NOT NULL AND hp.id NOT LIKE '${HAND_PAYMENT}%')
+                   AND (hp.stripe_session_id IS NOT NULL OR hp.checkout_at IS NOT NULL) AND hp.id NOT LIKE '${HAND_PAYMENT}%')
      AND NOT EXISTS (SELECT 1 FROM members hm WHERE hm.id = ${r}.member_id AND hm.role = 'guest')))`
 
 /**

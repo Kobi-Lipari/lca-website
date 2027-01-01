@@ -7,9 +7,14 @@ import { onRequestPost as addChild } from '../../functions/api/me/children'
 import { onRequestPatch as editChild } from '../../functions/api/me/children/[id]'
 import { USCF_ID_SAVES_AN_HOUR } from '../../functions/utils/busy'
 import { seedMember } from './factories'
-import { invoke, resetHarness, stripeSessions } from './harness'
+import { invoke, resetHarness, stripeBehavior, stripeSessions } from './harness'
 
-beforeEach(resetHarness)
+// Each payment page opened here is still open and unpaid: one that was paid is recorded and nothing more is sold.
+beforeEach(() => {
+  resetHarness()
+  stripeBehavior.sessionPaymentStatus = 'unpaid'
+  stripeBehavior.sessionStatus = 'open'
+})
 
 describe('membership checkouts', () => {
   it('stop at the hour\'s count for one account, and not for another', async () => {
