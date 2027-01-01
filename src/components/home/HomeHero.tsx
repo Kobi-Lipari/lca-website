@@ -332,9 +332,10 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   // LCA's own next event leads the card; an outside event stays only when it is the one to show.
   const event = nextUpEvent(pick.event ?? nextUpcoming(events, now), events, now)
   const summary = calendarSummary(events, now)
+  const counted = summary.count === 1 ? '1 event' : `${summary.count} events`
   const status =
     !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
-      ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
+      ? { wide: `${counted} on the calendar · next one ${shortDayWords(summary.nextDay)}`, phone: `${counted} · next one ${shortDayWords(summary.nextDay)}` }
       : null
   const headline = (
           <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[34px] max-[600px]:!leading-[1.04] max-[600px]:!font-black min-[901px]:mb-5')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
@@ -415,7 +416,9 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
           {lighter ? null : status ? (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
               <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
-              {status}
+              {/* A phone has its own shorter words, so the line keeps to the one row its place holds. */}
+              <span className="max-[600px]:hidden">{status.wide}</span>
+              <span className="min-[601px]:hidden">{status.phone}</span>
             </p>
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>
