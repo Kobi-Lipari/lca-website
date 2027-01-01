@@ -209,7 +209,7 @@ export function YourClubPage() {
   return (
     <div>
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
           <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none sm:text-4xl">{pageName}</h1>
           {club && (
             <>
@@ -220,7 +220,7 @@ export function YourClubPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+      <section className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 py-8">
         {/*
           One status from the first render, as the site's other pages keep
           one: it says Loading… and then, in place of it, why no club came,

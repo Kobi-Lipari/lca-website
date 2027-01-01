@@ -78,7 +78,7 @@ export function NewMembershipPage() {
       <WhatYouGet />
 
       <section id="tiers" aria-labelledby="tiers-heading" className="scroll-mt-20 bg-muted/30">
-        <div className="mx-auto max-w-6xl px-6 py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
           <h2 id="tiers-heading" className="text-2xl font-bold text-ink">Pick by who it covers</h2>
           {user ? (
             <div id="join-or-renew" className="mt-8 scroll-mt-20">

@@ -64,7 +64,7 @@ export function EventBand(p: EventBandProps) {
   const left = p.cancelled ? null : countdown(p.stage, p.date, p.nowMs)
   return (
     <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-      <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10">
         {!FEATURES.pageHeaderSeal && (
           <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-lca-gold">
             <ArrowLeft className="size-3.5" /> All tournaments

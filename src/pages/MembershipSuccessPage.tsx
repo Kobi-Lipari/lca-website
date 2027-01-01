@@ -85,7 +85,7 @@ function MembershipSuccessContent() {
   ) : null
 
   return (
-    <div className="mx-auto max-w-lg px-6 py-16 text-center">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16 text-center">
       {loading && (
         <p className="text-muted-foreground" role="status">Checking your payment…</p>
       )}

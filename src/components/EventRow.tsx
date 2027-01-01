@@ -103,7 +103,7 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
         <div className={lead}>{body}</div>
       )}
       {action && (
-        <div className="max-[599px]:col-start-1 max-[599px]:row-start-2 max-[599px]:pl-[calc(4rem+0.75rem)] min-[600px]:self-center">
+        <div className="max-[599px]:col-start-1 max-[599px]:row-start-2 max-[599px]:pl-[calc(5rem+0.75rem)] min-[600px]:self-center">
           {lca && !quiet ? (
             <Button asChild variant="gold" className="h-11 min-w-11 px-4 text-sm">
               <Link to={action.href} aria-label={`${action.label} for ${name}`}>{action.label}</Link>

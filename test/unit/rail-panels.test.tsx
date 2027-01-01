@@ -113,15 +113,15 @@ describe('Home', () => {
     wrap(<HomePanel rows={[]} registrations={[entry]} now={NOW} />)
     expect(screen.getByText(/Sat, Dec 12, 2026, Round 1 at 9:30 a\.m\. Central time/)).toBeTruthy()
     expect(screen.getByText('You are playing')).toBeTruthy()
-    // With nothing waiting, the gold button is the next event's.
-    expect(screen.getByRole('link', { name: /View event/ }).className).toContain('bg-lca-gold')
+    // View event commits to nothing, so it is never gold (docs/style/buttons.md).
+    expect(screen.getByRole('link', { name: /View event/ }).getAttribute('data-variant')).toBe('outline')
   })
 
-  it('says one calm line with nothing waiting, and Browse tournaments (gold) with no event', () => {
+  it('says one calm line with nothing waiting, and Browse tournaments (navy, never gold) with no event', () => {
     wrap(<HomePanel rows={[]} registrations={[]} now={NOW} />)
     expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy()
     expect(screen.getByText('Nothing coming up yet')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Browse tournaments' }).className).toContain('bg-lca-gold')
+    expect(screen.getByRole('link', { name: 'Browse tournaments' }).getAttribute('data-variant')).toBe('do')
   })
 
   it('puts Join LCA first for a brand new member, with Browse tournaments as an outline', () => {

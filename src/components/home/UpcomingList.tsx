@@ -180,7 +180,7 @@ export function HomeEventsSection({ events, clubs, champions, failed = false, lo
   }
 
   return (
-    <section aria-labelledby="events-heading" className="px-[18px] py-7 min-[601px]:px-7 min-[601px]:py-[34px] min-[1100px]:px-10 min-[1100px]:py-11">
+    <section aria-labelledby="events-heading" className="px-4 py-7 min-[601px]:px-7 min-[601px]:py-[34px] min-[1100px]:px-10 min-[1100px]:py-11">
       <div className="mx-auto grid max-w-[1320px] items-start gap-8 min-[1100px]:grid-cols-[2.2fr_1fr]">
         <div className="min-w-0">
           <div className="flex items-end justify-between gap-4">

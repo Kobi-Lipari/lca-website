@@ -1367,7 +1367,7 @@ function ManageEditor() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         <p className="text-muted-foreground">Loading tournament...</p>
       </div>
     )
@@ -1375,7 +1375,7 @@ function ManageEditor() {
 
   if (!tournament) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12 text-center">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-center">
         <p className="text-destructive">{error ?? 'Tournament not found'}</p>
         <Button asChild className="mt-4" variant="outline">
           <Link to={backHref}>Back to tournaments</Link>
@@ -1413,7 +1413,7 @@ function ManageEditor() {
       {directorsOpen && <DirectorsModal tournament={tournament} onClose={() => setDirectorsOpen(false)} />}
       {/* Hero */}
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <Link to={backToRegion ? '/workspace/region' : backHref} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
             <ArrowLeft className="size-4" />{backToRegion ? 'My region' : 'All Tournaments'}
           </Link>
@@ -1478,7 +1478,7 @@ function ManageEditor() {
       {/* Tab bar */}
       {/* It sticks under the site's own header, which is sticky too and writes its height to --header-h. At top-0 the tabs slid behind that header and were gone as soon as the page was scrolled. */}
       <div className="border-b bg-surface sticky top-[var(--header-h,0px)] z-10">
-        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-6">
+        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
           {visibleTabs.map((t) => (
             <button
               key={t.id}
@@ -1506,7 +1506,7 @@ function ManageEditor() {
         </div>
         {/* A failed action's words, kept on screen with the tabs: the director is often far down a long roster or a round's boards when something is refused, and words drawn at the top of the page were never seen. A failed payout ask is already said by the fee notice's own status line, so it is not said twice. */}
         {failed.map((f) => (
-          <div key={f.key} role="alert" className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-6 pb-2">
+          <div key={f.key} role="alert" className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 sm:px-6 pb-2">
             <p className="min-w-0 flex-1 basis-48 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {f.words}
             </p>
@@ -1519,7 +1519,7 @@ function ManageEditor() {
           </div>
         ))}
         {error && (
-          <div role={askFailure ? undefined : 'alert'} className="mx-auto flex max-w-6xl items-start gap-2 px-6 pb-2">
+          <div role={askFailure ? undefined : 'alert'} className="mx-auto flex max-w-6xl items-start gap-2 px-4 sm:px-6 pb-2">
             <p ref={errorLine} className="min-w-0 flex-1 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
@@ -1530,7 +1530,7 @@ function ManageEditor() {
         )}
       </div>
 
-      <section className="mx-auto max-w-6xl space-y-8 px-6 py-12">
+      <section className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 py-12">
         {/* With standingDirectors on, the line a screen reader hears as G1 shows, under the sections table or under the prices, and after a failed ask the red strip's words. It is visually hidden, and drawn first so that no other child's spacing changes. */}
         {FEATURES.standingDirectors && <FeeNoticeStatus shows={feeNoticeShows} failure={askFailure} />}
         {waitingEvent && approval && waitState !== 'not_marked' && (

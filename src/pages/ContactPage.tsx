@@ -211,7 +211,7 @@ export function ContactPage() {
         subtitle={selectedSeat ? `Your message will go to the ${roleLabel(selectedSeat.role)}.` : 'Reach the board, or ask a general question.'}
       />
 
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className={centered ? 'mx-auto grid max-w-[60rem] gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]' : 'grid gap-10 lg:grid-cols-2'}>
           <div className={centered ? 'rounded-xl border border-hairline bg-card p-5 sm:p-8' : undefined}>
             <h2 className="mb-2 text-xl font-bold text-ink">Send a message</h2>

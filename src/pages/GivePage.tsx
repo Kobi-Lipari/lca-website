@@ -40,7 +40,7 @@ export function GivePage() {
     <div>
       <PageHero title="Donate to Louisiana chess" trail={[{ label: 'Home', to: '/' }, { label: 'Donate' }]} />
       {/* The reading column starts where the title does. */}
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
       <div className="max-w-2xl">
       <p className="text-muted-foreground">
         Most people support LCA by joining and playing: dues and entry fees pay for nearly everything a volunteer board

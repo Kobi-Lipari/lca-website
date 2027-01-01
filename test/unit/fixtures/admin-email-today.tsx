@@ -352,7 +352,7 @@ export function AdminEmailPageToday({ embedded = false }: { embedded?: boolean }
         />
       )}
 
-      <section className={embedded ? '' : 'mx-auto max-w-6xl px-6 py-10'}>
+      <section className={embedded ? '' : 'mx-auto max-w-6xl px-4 sm:px-6 py-10'}>
         <div className={cn('grid gap-10', embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]')}>
 
           {/* ── Compose ── */}

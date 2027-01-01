@@ -187,7 +187,7 @@ export function RailPage(props: RailPageProps) {
           </>
         ) : undefined}
       />
-      <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-6 py-10'}>
+      <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-4 sm:px-6 py-10'}>
         {loading && <RailSkeleton />}
         {!loading && error && (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-ink">

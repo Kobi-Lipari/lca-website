@@ -747,9 +747,10 @@ describe('the gold guard on the tree', () => {
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
     // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
     // The State champions honor board page (behind championsPage) adds five in a 21st file, all on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and each plaque's heading.
-    expect(gold).toHaveLength(61)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(21)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(59)
+    // Account security took the shared page header, which takes its gold shield away: 60 in 20 files.
+    expect(gold).toHaveLength(60)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(20)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(58)
     expect(gold.filter((u) => u.file === 'src/areas/events/components/ChampionsBoard.tsx').map((u) => u.ground)).toEqual(['navy', 'navy', 'navy', 'navy', 'navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
@@ -818,7 +819,7 @@ describe('the gold guard on the tree', () => {
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
     // The home hero's pill sat at line 77 until the sponsors switch put three import lines above it, which move it to 80.
     // Later imports moved it on, the last the one that names LCA's own listings, to 82.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:22', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:133', 'src/components/home/HomeHero.tsx:83']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:22', 'src/components/FilterDropdown.tsx:101', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:135', 'src/components/home/HomeHero.tsx:83']) // PageHero's pill sat at line 107 until phoneHeaderCompact's lines above it moved it to 119
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -1287,7 +1288,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the eyebrow pill of PageHero given a badge\'s dark gold on its navy',
       { file: 'src/components/PageHero.tsx', from: 'text-[10px] text-gold-on-dark-badge', to: 'text-[10px] text-gold-ink-badge' },
-      'src/components/PageHero.tsx:133 ', // moved by the page header photos' import, prop and layer lines above it (pageHeaderPhotos), after being moved by the compact phone header's padding and plate lines above it (phoneHeaderCompact), after being moved by the heading ref, the title clamp and their lines above it (clubPageHeader), after being moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
+      'src/components/PageHero.tsx:135 ', // moved by the page header photos' import, prop and layer lines above it (pageHeaderPhotos), after being moved by the compact phone header's padding and plate lines above it (phoneHeaderCompact), after being moved by the heading ref, the title clamp and their lines above it (clubPageHeader), after being moved by the hero's wide and dense options above it, after being moved by the seal's import line and trail line above it (decision 127), after being moved by the hero's import line going with the seal (decision 119)
       'sits on a navy ground',
     ],
     [

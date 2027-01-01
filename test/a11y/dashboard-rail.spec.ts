@@ -98,7 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
       })
 
       for (const key of KEYS) {
-        test(`${key}: clean under axe, named landmarks, one gold button, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
+        test(`${key}: clean under axe, named landmarks, at most one gold button, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
           const visit = await open(page, baseURL!, key)
           const nav = page.getByRole('navigation', { name: 'My LCA sections' })
           await expect(nav).toBeVisible({ timeout: 15_000 })
@@ -114,7 +114,8 @@ for (const scheme of ['light', 'dark'] as const) {
           }
           if (key === 'new-member') await expect(page.locator('#my-lca-content').getByRole('link', { name: 'Join LCA' })).toBeVisible()
           if (key === 'member') await expect(page.getByText(/Nothing is waiting on you/)).toBeVisible()
-          expect(await page.locator('#my-lca-content a.bg-lca-gold, #my-lca-content button.bg-lca-gold').count()).toBe(1)
+          // The one gold button is what waits, to pay or to join; with nothing waiting there is none (docs/style/buttons.md).
+          expect(await page.locator('#my-lca-content a.bg-lca-gold, #my-lca-content button.bg-lca-gold').count()).toBe(key === 'member' ? 0 : 1)
           // The rail's width is 232 pixels, with the content beside it.
           const rail = await nav.boundingBox()
           const content = await page.locator('#my-lca-content').boundingBox()

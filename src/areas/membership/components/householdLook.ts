@@ -16,7 +16,7 @@ export const HOUSEHOLD_CARD = FEATURES.newLook
   : 'border-brand-navy/30'
 
 /**
- * The Family card among cards to choose from. In dark mode its tint reads as a second chosen card, so there it keeps
- * only the edge and the label, and the ring marks the chosen card alone.
+ * The Family card among cards to choose from: the edge and the label alone. Beside white cards the tint read as a card
+ * that could not be chosen, and in dark mode as a second chosen one.
  */
-export const HOUSEHOLD_CHOICE = `${HOUSEHOLD_CARD} dark:bg-card`
+export const HOUSEHOLD_CHOICE = 'border-brand-navy/30'

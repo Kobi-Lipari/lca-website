@@ -216,7 +216,7 @@ export function ScholasticParents({ afterBring, siteHeader = false }: { afterBri
   return (
     <div data-page="scholastic">
       {siteHeader && <PageHero photo="scholastic" title={PAGES.scholastic.name} trail={pageTrail('scholastic')} subtitle={FOR_PARENTS} />}
-      <div className={cn('mx-auto pb-16', siteHeader ? 'max-w-6xl px-6' : 'max-w-5xl px-4 sm:px-6')}>
+      <div className={cn('mx-auto pb-16', siteHeader ? 'max-w-6xl px-4 sm:px-6' : 'max-w-5xl px-4 sm:px-6')}>
       {siteHeader ? jumpNav : (
         <header className="pt-10 pb-2">
           <h1 className="text-5xl font-extrabold text-ink">{PAGES.scholastic.name}</h1>

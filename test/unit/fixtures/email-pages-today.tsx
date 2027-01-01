@@ -84,7 +84,7 @@ export function EmailUnsubscribePageToday() {
 
   if (view.kind !== 'page') {
     return (
-      <div className="mx-auto max-w-lg px-6 py-16">
+      <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
         <PageTitle title="Unsubscribe" />
         <p className="text-ink">{view.kind === 'not-working' ? <LinkNotWorking /> : <NoAnswer />}</p>
       </div>
@@ -93,7 +93,7 @@ export function EmailUnsubscribePageToday() {
 
   const done = pressed?.kind === 'done' ? pressed : null
   return (
-    <div className="mx-auto max-w-lg px-6 py-16">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
       <PageTitle title="Unsubscribe" />
       <h1 className="text-2xl font-bold text-ink">Stop {theList(view.list)}?</h1>
       <p className="mt-3 text-ink">This stops {theList(view.list)} at this address.</p>
@@ -177,7 +177,7 @@ export function EmailPreferencesPageToday() {
 
   if (view.kind !== 'page') {
     return (
-      <div className="mx-auto max-w-lg px-6 py-16">
+      <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
         <PageTitle title="Email choices" />
         <p className="text-ink">{view.kind === 'not-working' ? <LinkNotWorking /> : <NoAnswer />}</p>
       </div>
@@ -187,7 +187,7 @@ export function EmailPreferencesPageToday() {
   const { choices } = view
   const hasNewsletter = choices.lists.some((list) => list.id === NEWSLETTER_LIST_ID)
   return (
-    <div className="mx-auto max-w-lg px-6 py-16">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
       <PageTitle title="Email choices" />
       <h1 className="text-2xl font-bold text-ink">Your email choices</h1>
       <p className="mt-2 text-muted-foreground">For {choices.address}.</p>

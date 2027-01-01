@@ -716,7 +716,7 @@ export function DashboardPage() {
           )}
           {member?.uscf_rating != null && (
             <div>
-              <dt className="font-medium text-ink">US Chess Rating</dt>
+              <dt className="font-medium text-ink">US Chess rating</dt>
               <dd className="text-muted-foreground">
                 {member.uscf_rating}
                 {member.uscf_rating_updated_at && (
@@ -1121,7 +1121,7 @@ export function DashboardPage() {
         }
       />
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         {loadingData && (
           <p className="text-muted-foreground" role="status">Loading your profile...</p>
         )}
@@ -1163,14 +1163,14 @@ export function DashboardPage() {
       {/* With dashboardTabs off, the long page's last two sections, as before. */}
       {!tabsOn && (
         <section className="bg-muted/30">
-          <div className="mx-auto max-w-6xl px-6 py-12">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
             <RegistrationsBlock registrations={upcomingRegistrations} />
           </div>
         </section>
       )}
 
       {!tabsOn && (
-        <section className="mx-auto max-w-6xl px-6 py-12">
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <SupportBlock tickets={tickets} />
         </section>
       )}

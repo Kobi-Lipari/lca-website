@@ -82,8 +82,8 @@ function TodaysPrintPage({ offlineCopy }: { offlineCopy: boolean }) {
       })
   }, [id, keepFor])
 
-  if (error) return <p className="mx-auto max-w-3xl px-6 py-12 text-destructive">{error}</p>
-  if (!tournament) return <p className="mx-auto max-w-3xl px-6 py-12 text-muted-foreground">Loading…</p>
+  if (error) return <p className="mx-auto max-w-3xl px-4 sm:px-6 py-12 text-destructive">{error}</p>
+  if (!tournament) return <p className="mx-auto max-w-3xl px-4 sm:px-6 py-12 text-muted-foreground">Loading…</p>
 
   const sections = tournament.sections.map((s) => s.name)
   const what = (params.get('what') as What) || 'pairings'
@@ -157,7 +157,7 @@ function TodaysPrintPage({ offlineCopy }: { offlineCopy: boolean }) {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
       {copyAt && <p role="status" className="mb-4 rounded-md border bg-muted p-3 text-sm print:hidden">Offline copy from {formatTime(copyAt)}. These sheets are from the last time this device reached the server.</p>}
       {!tournament.is_visible && (
         <p className="mb-4 rounded-md border border-warn-300 bg-warn-50 px-3 py-2 text-sm text-warn-900 print:hidden">
@@ -286,8 +286,8 @@ function PrintKitPage({ offlineCopy }: { offlineCopy: boolean }) {
   const names = useMemo(() => data?.sections.map((s) => s.name) ?? [], [data])
   const rounds = useMemo(() => [...new Set(data?.games.map((g) => g.round) ?? [])].sort((a, b) => a - b), [data])
 
-  if (error) return <p className="mx-auto max-w-3xl px-6 py-12 text-destructive">The sheets could not be loaded.</p>
-  if (!data || !id) return <p className="mx-auto max-w-3xl px-6 py-12 text-muted-foreground">Loading…</p>
+  if (error) return <p className="mx-auto max-w-3xl px-4 sm:px-6 py-12 text-destructive">The sheets could not be loaded.</p>
+  if (!data || !id) return <p className="mx-auto max-w-3xl px-4 sm:px-6 py-12 text-muted-foreground">Loading…</p>
 
   const wantedSheet = params.get('what')
   const allowed = SHEET_LABELS.filter(([name]) => (name !== 'checklist' && name !== 'final') || manager)
@@ -299,7 +299,7 @@ function PrintKitPage({ offlineCopy }: { offlineCopy: boolean }) {
   const kit = { data, section: section ?? 'all', round, manager, phoneUrl: `${window.location.origin}/tournaments/${id}/pairings` }
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 print:max-w-none print:px-0 print:py-0 print:text-black">
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
         <Button asChild variant="outline" size="sm" className="min-h-11">
           <Link to={`/tournaments/${id}/pairings`}><ArrowLeft className="size-4" /> Back</Link>

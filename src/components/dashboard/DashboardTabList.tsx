@@ -78,8 +78,8 @@ export function DashboardTabList({ tabs, current, onSelect }: DashboardTabListPr
 
   const fade = 'pointer-events-none absolute inset-y-0 z-10 w-10 from-background to-transparent transition-opacity'
   return (
-    <div className="relative -mx-6" data-slot="dashboard-tabs">
-      <div ref={scroller} onScroll={measure} className="overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="relative -mx-4 sm:-mx-6" data-slot="dashboard-tabs">
+      <div ref={scroller} onScroll={measure} className="overflow-x-auto px-4 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div role="tablist" aria-label="My LCA" className="flex min-w-max gap-1 border-b">
         {tabs.map((tab, index) => {
           const selected = tab.id === current

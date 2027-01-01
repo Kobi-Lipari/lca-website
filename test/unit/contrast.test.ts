@@ -1361,9 +1361,10 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
     // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
     // The State champions honor board page (behind championsPage) adds five in a 21st file, all on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and each plaque's heading.
-    expect(kept).toHaveLength(61)
+    // Account security took the shared page header, which takes its gold shield away: 60 in 20 files.
+    expect(kept).toHaveLength(60)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(21)
+    expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.

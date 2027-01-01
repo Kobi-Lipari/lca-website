@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
       const { file, offline } = this.state
       return (
         <div
-          className="mx-auto flex max-w-lg flex-col items-center px-6 py-24 text-center"
+          className="mx-auto flex max-w-lg flex-col items-center px-4 sm:px-6 py-24 text-center"
           role="alert"
         >
           <h1 className="text-2xl font-bold text-ink">

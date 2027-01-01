@@ -79,7 +79,7 @@ function CompactMembership() {
 function LighterMembership() {
   const once = onceOn()
   const renew = <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink underline underline-offset-4">Renew</Link></span>
-  const more = <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{once ? <>{ONCE_WORDS.seeMembership} <span aria-hidden="true">→</span></> : 'See everything membership includes →'}</Link>
+  const more = <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{once ? <>{ONCE_WORDS.seeMembership}<span aria-hidden="true" className="ml-1">→</span></> : 'See everything membership includes →'}</Link>
   return (
     <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
       <div className={`${BAND_WIDTH} grid items-center gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[901px]:gap-12`}>

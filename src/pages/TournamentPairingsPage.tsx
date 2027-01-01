@@ -241,13 +241,13 @@ function TodaysPairingsPage() {
   )
 
   if (loading) return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12">
       <p className="text-muted-foreground">Loading pairings…</p>
     </div>
   )
 
   if (error) return (
-    <div className="mx-auto max-w-4xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12 text-center">
       <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to={`/tournaments/${id}`}><ArrowLeft className="size-4" /> Back</Link>
@@ -256,7 +256,7 @@ function TodaysPairingsPage() {
   )
 
   if (notFound || !tournament) return (
-    <div className="mx-auto max-w-4xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12 text-center">
       <Trophy className="mx-auto size-12 text-muted-foreground" />
       <h1 className="mt-4 text-2xl font-bold text-ink">Tournament not found</h1>
       <Button asChild className="mt-6" variant="outline">
@@ -282,7 +282,7 @@ function TodaysPairingsPage() {
     <div>
       <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-4xl px-6 py-10">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
           <Link
             to={`/tournaments/${id}`}
             className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
@@ -295,7 +295,7 @@ function TodaysPairingsPage() {
           <p className="mt-2 text-sm text-white/60">{tournament.name}</p>
         </div>
       </section>
-      <div className="mx-auto max-w-4xl px-6 py-16 text-center">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-16 text-center">
         <Trophy className="mx-auto size-10 text-muted-foreground" />
         <p className="mt-4 text-lg font-medium text-ink">No pairings published yet</p>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -414,7 +414,7 @@ function TodaysPairingsPage() {
       {/* ── Hero ── */}
       <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-4xl px-6 py-10">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
           <Link
             to={`/tournaments/${id}`}
             className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
@@ -434,7 +434,7 @@ function TodaysPairingsPage() {
       </section>
 
       {/* ── Body ── */}
-      <div className="mx-auto max-w-4xl px-6 py-10 space-y-10">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 space-y-10">
 
         {updated}
         {boardsFirst ? <>{roundList}{standingsBlock}</> : <>{standingsBlock}{roundList}</>}

@@ -121,7 +121,7 @@ export function NewsPage() {
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
 
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         {/* ── Club news + Facebook ──
             "From the clubs" is temporarily commented out until club news
             posting is set up for all clubs (July 2026) — re-enable by

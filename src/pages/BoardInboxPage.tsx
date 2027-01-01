@@ -16,6 +16,7 @@
 // refusal from the server (not signed in, not allowed) reads as "no inbox".
 
 import { Link } from 'react-router-dom'
+import { PageHero } from '@/components/PageHero'
 import { PinnedNote } from '@/components/PinnedNote'
 import { isMailMessage } from '@domain/mail/helpReply'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -40,6 +41,7 @@ import { ApiError } from '@/lib/http'
 import { needsSecondStep } from '@/areas/admin/secondStep'
 import { showRow, useOpenInView } from '@/hooks/useOpenInView'
 import { formatDate, formatTime } from '@/lib/format'
+import { PAGES } from '@/lib/pageNames'
 
 const STATUS_LABEL: Record<string, string> = {
   open: 'New',
@@ -230,12 +232,12 @@ export function BoardInboxPage() {
   }
 
   if (loading) {
-    return <p className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground">Loading…</p>
+    return <p className="mx-auto max-w-6xl px-4 sm:px-6 py-10 text-sm text-muted-foreground">Loading…</p>
   }
 
   if (loadFailed) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 text-center">
         <h1 className="text-xl font-bold text-ink">The board inbox did not load</h1>
         <p role="alert" className="mt-2 text-sm text-muted-foreground">
           Nothing is lost. Check your connection, then try again.
@@ -249,7 +251,7 @@ export function BoardInboxPage() {
 
   if (codeNeeded) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 text-center">
         <h1 className="text-xl font-bold text-ink">Your code is needed</h1>
         <p className="mt-2 text-sm text-muted-foreground">The board inbox needs a code from an authenticator app on your phone.</p>
         <Link to="/account/security" className="mt-2 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">Set up or enter your code</Link>
@@ -259,7 +261,7 @@ export function BoardInboxPage() {
 
   if (denied) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-16 text-center">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 text-center">
         <h1 className="text-xl font-bold text-ink">No board inbox</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           This page is for members currently holding a board seat.
@@ -270,20 +272,17 @@ export function BoardInboxPage() {
 
   return (
     <div>
-      <section className="border-b-[3px] border-lca-gold bg-brand-navy">
-        <div className="mx-auto max-w-6xl px-6 py-8">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Board inbox</h1>
-          <p className="mt-1 text-sm text-white/60">
-            {isAdmin
-              ? 'Every board seat, so nothing goes unanswered.'
-              : general
-                ? 'Messages sent to your seats and to the general inbox, including any received before you took the seat.'
-                : 'Messages sent to the seats you hold, including any received before you took the seat.'}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        title="Board inbox"
+        subtitle={isAdmin
+          ? 'Every board seat, so nothing goes unanswered.'
+          : general
+            ? 'Messages sent to your seats and to the general inbox, including any received before you took the seat.'
+            : 'Messages sent to the seats you hold, including any received before you took the seat.'}
+        trail={[{ label: PAGES.home.name, to: PAGES.home.path }, { label: 'My LCA', to: '/dashboard' }, { label: 'Board inbox' }]}
+      />
 
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
         {error && (
           <PinnedNote>
             <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

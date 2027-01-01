@@ -199,7 +199,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
   const displayTickets = tab === 'new' ? newTickets : answeredTickets
 
   return (
-    <div className={embedded ? '' : 'mx-auto max-w-6xl px-6 py-12'}>
+    <div className={embedded ? '' : 'mx-auto max-w-6xl px-4 sm:px-6 py-12'}>
       <div className={embedded ? 'mb-5 flex items-center justify-between gap-3' : 'flex items-center justify-between mb-8'}>
         <div>
           {embedded

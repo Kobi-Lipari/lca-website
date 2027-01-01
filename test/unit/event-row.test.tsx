@@ -61,6 +61,13 @@ describe('the date tile with the month first', () => {
     expect(Array.from(tile.querySelectorAll('[aria-hidden="true"]')).map((n) => n.textContent)).toEqual(['Jan', '1618', 'SatMon', '2027'])
   })
 
+  it('is one width for a day and for a range, so the rows of a list line up', () => {
+    const day = render(<DateBlock monthFirst value="2027-01-23" />).container.querySelector('[data-slot="date-block"]')!
+    const range = render(<DateBlock monthFirst value="2027-01-30" endValue="2027-02-01" />).container.querySelector('[data-slot="date-block"]')!
+    expect(day.className.split(' ')).toContain('w-20')
+    expect(range.className).toBe(day.className)
+  })
+
   it('names both months for a range over a month end, and both years over New Year\'s', () => {
     const month = render(<DateBlock monthFirst value="2027-03-30" endValue="2027-04-02" />)
     expect(Array.from(month.container.querySelectorAll('[aria-hidden="true"]')).map((n) => n.textContent).slice(0, 2)).toEqual(['MarApr', '302'])

@@ -102,7 +102,7 @@ export function PageHero({
       {withPhoto && photo && <PageHeaderPhoto page={photo} />}
       <div
         className={cn(
-          wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
+          wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-4 sm:px-6',
           seal
             ? compact
               ? cn('pt-3 sm:pt-8', dense ? 'sm:pt-4' : size === 'compact' && 'sm:pt-6')
@@ -116,6 +116,8 @@ export function PageHero({
                 : dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8'
               : size === 'compact' ? 'pb-8' : 'pb-10',
           quiet && !dense && cn('sm:pt-5', !children && 'sm:pb-6'),
+          // With nothing over the title on a phone (no back link, which brings its own 44 pixels), the title takes that room itself.
+          compact && !dense && !backTo && !eyebrow && !(trail && trail.length > 1) && cn('pt-6 sm:pt-7', !children && 'pb-5'),
         )}
       >
         {backTo && !(seal && trail && trail.length > 1) && (

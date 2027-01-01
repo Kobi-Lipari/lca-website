@@ -2,9 +2,9 @@
 //
 // Home of the rail (decision 126): To do, with one hero row and one gold
 // button, then Coming up, the next event and the entries after it. The rows
-// come from todoRules.ts; this file only draws them. One gold button on the
-// panel, always: the hero's, or with nothing waiting, the next event's (or
-// Browse tournaments when there is none).
+// come from todoRules.ts; this file only draws them. The only gold
+// button on the panel is the hero's: View event and Browse tournaments lead to
+// another page and commit to nothing (docs/style/buttons.md).
 import { useState } from 'react'
 import { ArrowRight, Check, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -85,7 +85,7 @@ export function TodoHero({ rows, registrations, pay }: { rows: ReadonlyArray<Tod
 }
 
 /** The next event: status chips, its name, a date block, the day and the time in Central time, the place, one line on what to do next and View event. */
-export function NextEventCard({ reg, now, primary }: { reg: ApiRegistration; now: Date; primary: boolean }) {
+export function NextEventCard({ reg, now }: { reg: ApiRegistration; now: Date }) {
   const name = eventNameOf(reg)
   const first = dayOf(reg.tournament_date)
   const block = first ? dateBlock(first) : null
@@ -120,7 +120,7 @@ export function NextEventCard({ reg, now, primary }: { reg: ApiRegistration; now
           {nextStep(reg, now)}
         </p>
       </div>
-      <Button asChild variant={primary ? 'gold' : 'outline'} className="min-h-11 shrink-0 self-start">
+      <Button asChild variant="outline" className="min-h-11 shrink-0 self-start">
         <Link to={eventHref(reg)} aria-label={`View event, ${name}`}>View event</Link>
       </Button>
     </div>
@@ -138,7 +138,6 @@ export function HomePanel({ rows, registrations, now, pay }: {
   const { upcoming } = splitRegistrations(registrations, now)
   const also = upcoming.filter((reg) => reg.id !== next?.id).slice(0, 2)
   const waiting = rows.length
-  const heroTaken = waiting > 0
   return (
     <div className="space-y-10">
       <section aria-labelledby="home-todo">
@@ -156,12 +155,12 @@ export function HomePanel({ rows, registrations, now, pay }: {
           {upcoming.length > 0 && <p className="text-sm text-muted-foreground">{upcoming.length === 1 ? '1 registration' : `${upcoming.length.toLocaleString('en-US')} registrations`}</p>}
         </div>
         {next ? (
-          <NextEventCard reg={next} now={now} primary={!heroTaken} />
+          <NextEventCard reg={next} now={now} />
         ) : (
           <div className="rounded-xl border bg-card p-5 shadow-sm">
             <p className="font-semibold text-ink">Nothing coming up yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Your next tournament will show here, with its day, place and what to do before it.</p>
-            <Button asChild variant={heroTaken ? 'outline' : 'gold'} className="mt-4 min-h-11">
+            <Button asChild variant={waiting > 0 ? 'outline' : 'do'} className="mt-4 min-h-11">
               <Link to="/tournaments">Browse tournaments</Link>
             </Button>
           </div>

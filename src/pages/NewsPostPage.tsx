@@ -81,7 +81,7 @@ export function NewsPostPage() {
   }
   if (missing) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16 text-center">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 py-16 text-center">
         <p className="font-medium text-ink">This post isn't available.</p>
         <Button asChild variant="outline" className="mt-4"><Link to="/news">All news</Link></Button>
       </div>
@@ -89,7 +89,7 @@ export function NewsPostPage() {
   }
   if (!post) {
     if (FEATURES.loadingShapes) return <PagePlaceholder />
-    return <div className="mx-auto max-w-3xl px-6 py-16 text-muted-foreground" role="status">Loading…</div>
+    return <div className="mx-auto max-w-3xl px-4 sm:px-6 py-16 text-muted-foreground" role="status">Loading…</div>
   }
 
   const external = post.link_url && !post.link_url.startsWith('/')
@@ -121,7 +121,7 @@ export function NewsPostPage() {
       />
 
       {/* The reading column starts where the title does, at the hero's left edge, with the latest posts beside it from 1024 pixels (decision 119). */}
-      <div className="mx-auto grid max-w-6xl gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 py-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <article className="min-w-0 max-w-3xl">
           {post.image_url && (
             <img src={post.image_url} alt="" className="mb-8 aspect-[1.91/1] w-full rounded-xl border bg-muted object-cover" />

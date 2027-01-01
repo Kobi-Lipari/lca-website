@@ -66,7 +66,7 @@ export function TodayScanner() {
         trail={pageTrail('scanner')}
         subtitle="Photograph a handwritten scoresheet and get the game back as moves you can replay, check, and analyze on lichess."
       />
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
             {loading ? (
@@ -99,12 +99,12 @@ function SignInPrompt() {
         you'll have the game on a board in under a minute.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button asChild variant="do">
+        <Button asChild variant="do" className="min-h-11 px-4">
           <Link to="/login" state={{ from: '/scanner' }}>
             Log in to scan
           </Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" className="min-h-11 px-4">
           <Link to="/register">Create an account</Link>
         </Button>
       </div>

@@ -149,7 +149,7 @@ export function TournamentList({
               </span>
             )}
             <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', sc.className)}>{sc.label}</span>
-            <Button asChild size="sm" className={cn('min-h-11 text-xs', t.status === 'completed' ? '' : GOLD)} variant={t.status === 'completed' ? 'outline' : 'default'}>
+            <Button asChild size="sm" className="min-h-11 text-xs" variant="outline">
               {/* Named for its event, so a list of links read out says which event each opens. */}
               <Link to={`/admin/tournaments/${t.id}`} aria-label={`${t.status === 'completed' ? 'Open' : 'Manage'} ${rowName(t)}`}>
                 {t.status === 'completed' ? 'Open' : 'Manage'}

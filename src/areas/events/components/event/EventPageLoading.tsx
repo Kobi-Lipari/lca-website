@@ -13,7 +13,7 @@ export function EventPageLoading() {
     <div aria-busy="true" data-slot="event-page-loading">
       <PageHero title="Tournament" trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: 'Tournament' }]} />
       <p role="status" data-loading-line="" className="sr-only">Loading tournament…</p>
-      <div aria-hidden="true" className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-10 lg:grid-cols-3">
+      <div aria-hidden="true" className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 py-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <LoadingBar />
           <LoadingRows count={4} rowClass="h-28" />

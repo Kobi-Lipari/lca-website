@@ -56,7 +56,7 @@ export function PagePlaceholder() {
           </PageHero>
         </HeritageLayoutContext.Provider>
       )}
-      <div className={cn('mx-auto', shape.body === 'card' ? 'py-12' : 'py-8', shape.wide ? 'max-w-[1480px] px-4 sm:px-6' : 'max-w-6xl px-6')}>
+      <div className={cn('mx-auto', shape.body === 'card' ? 'py-12' : 'py-8', shape.wide ? 'max-w-[1480px] px-4 sm:px-6' : 'max-w-6xl px-4 sm:px-6')}>
         {shape.body === 'list' && <LoadingRows count={6} />}
         {shape.body === 'detail' && <LoadingDetail />}
         {shape.body === 'card' && (

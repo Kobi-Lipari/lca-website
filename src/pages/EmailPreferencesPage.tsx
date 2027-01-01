@@ -92,7 +92,7 @@ export function EmailPreferencesPage() {
   const { choices } = view
   const hasNewsletter = choices.lists.some((list) => list.id === NEWSLETTER_LIST_ID)
   return (
-    <div className="mx-auto max-w-lg px-6 py-16">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
       <PageTitle title="Email choices" />
       <h1 className="text-2xl font-bold text-ink">Your email choices</h1>
       <p className="mt-2 text-muted-foreground">For {choices.address}.</p>

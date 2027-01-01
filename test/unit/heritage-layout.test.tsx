@@ -146,7 +146,10 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
         const { container } = await onItsOwn(name, role)
         // The stored markup is from before the glossary: the one link it added, on Bylaws, is read as its word.
         expect(container.innerHTML.includes(GLOSSARY_LINK)).toBe(name === 'bylaws')
+        // It is from before every page took one phone side margin too (16 pixels below 640), so the hero's, the column's and the tab strip's are read as they were.
         const html = container.innerHTML.replace(GLOSSARY_LINK, 'LCA-sanctioned')
+          .replaceAll('mx-auto max-w-6xl px-4 sm:px-6', 'mx-auto max-w-6xl px-6')
+          .replaceAll('-mx-4 mb-6 overflow-x-auto px-4 sm:-mx-6 sm:px-6', '-mx-6 mb-6 overflow-x-auto px-6')
         const key = `${name} ${role === 'member' ? 'visitor' : 'admin'} newLook ${look ? 'on' : 'off'}`
         expect({ length: html.length, sha256: sha256(html) }, `${key}: ${html}`).toEqual(HERITAGE_PAGES_TODAY[key])
         expect(container.querySelectorAll('[data-heritage], [data-slot="thick-thin-rule"], [data-slot="seal"], [data-theme]')).toHaveLength(0)

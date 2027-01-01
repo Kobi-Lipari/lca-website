@@ -95,7 +95,7 @@ export function NewsFeedPage() {
         title={PAGES.news.name} trail={pageTrail('news')}
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 py-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="latest-heading">
             <h2 id="latest-heading" className="text-xl font-bold text-ink">Latest</h2>

@@ -101,7 +101,7 @@ function NextEvent({ events, loading, failed }: { events: readonly UnifiedTourna
 /** The guide: the next event and the seven questions, for the events the page has read. */
 export function ParentQuestions({ events, loading, failed }: { events: readonly UnifiedTournament[]; loading: boolean; failed?: boolean }) {
   return (
-    <section aria-labelledby="parent-questions-h" data-section="parent-questions" className="mx-auto max-w-6xl px-6 pt-10">
+    <section aria-labelledby="parent-questions-h" data-section="parent-questions" className="mx-auto max-w-6xl px-4 sm:px-6 pt-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <NextEvent events={events} loading={loading} failed={failed} />
         <div className="lg:col-start-1 lg:row-start-1">

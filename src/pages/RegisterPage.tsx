@@ -156,7 +156,7 @@ export function RegisterPage() {
         subtitle="Create a free account to register for tournaments, manage your membership, and connect with clubs statewide."
       />
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         <div className="mx-auto max-w-md">
           {confirmSentTo ? (
           <Card>

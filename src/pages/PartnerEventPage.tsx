@@ -54,7 +54,7 @@ export function PartnerEventPage() {
   usePageTitle(name)
 
   if (slow) return (
-    <div className="mx-auto max-w-3xl px-6 py-12">
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
       <LoadNotice words={SLOW_WORDS} onRetry={() => { restartSlow(); setAttempt((n) => n + 1) }} />
     </div>
   )

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldCheck, ShieldAlert, KeyRound } from 'lucide-react'
 
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,15 +18,12 @@ import {
   type EnrollResult,
   type FactorSummary,
 } from '@/lib/mfa'
-import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { PAGES } from '@/lib/pageNames'
 import { connectionWords, NO_CONNECTION } from '@/lib/serverWords'
 
-const goldButtonClass =
-  'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
-
 export function AccountSecurityPage() {
-  usePageTitle('Account Security')
+  usePageTitle('Account security')
   const { role, seats, assuranceLevel, refreshAssurance } = useAuth()
   const [copied, setCopied] = useState(false)
 
@@ -162,24 +160,13 @@ export function AccountSecurityPage() {
 
   return (
     <div>
-      <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="size-8 text-lca-gold sm:size-10" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Account Security
-              </h1>
-              <p className="mt-2 max-w-2xl text-white/80">
-                Two-factor authentication adds a code from your phone on top of
-                your password.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Account security"
+        subtitle="Two-factor authentication adds a code from your phone on top of your password."
+        trail={[{ label: PAGES.home.name, to: PAGES.home.path }, { label: 'My LCA', to: '/dashboard' }, { label: 'Account security' }]}
+      />
 
-      <section className="mx-auto max-w-3xl px-6 py-12">
+      <section className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
         {isAdmin && !hasVerified && (
           <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-5">
             <div className="flex items-center gap-2">
@@ -299,12 +286,13 @@ export function AccountSecurityPage() {
               </div>
 
               <div className="flex gap-2">
-                <Button type="submit" className={goldButtonClass} disabled={busy}>
+                <Button type="submit" variant="do" className="min-h-11" disabled={busy}>
                   {busy ? 'Checking…' : 'Turn on'}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11"
                   disabled={busy}
                   onClick={() => {
                     setEnrolling(null)
@@ -360,7 +348,7 @@ export function AccountSecurityPage() {
                         disabled={busy}
                       />
                     </div>
-                    <Button type="submit" className={goldButtonClass} disabled={busy}>
+                    <Button type="submit" variant="do" className="min-h-11" disabled={busy}>
                       {busy ? 'Verifying…' : 'Verify'}
                     </Button>
                   </div>
@@ -403,7 +391,8 @@ export function AccountSecurityPage() {
               </p>
               <Button
                 type="button"
-                className={cn('mt-4', goldButtonClass)}
+                variant="do"
+                className="mt-4 min-h-11"
                 disabled={busy}
                 onClick={beginEnrollment}
               >

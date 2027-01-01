@@ -239,7 +239,7 @@ export function SupportPage() {
       <PageHero photo="support" title={PAGES.support.name} trail={pageTrail('support')} subtitle="Get help from the LCA team with your account, a membership or the website." />
 
       {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
-      <div className="mx-auto max-w-6xl px-6 py-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
       <div ref={pageBox} className="max-w-3xl scroll-mt-20">
       {/* Common answers first, for anyone, so a visitor gets help before being asked to log in. The ticket stays for the signed-in. */}
       {view === 'list' && <SupportAnswers />}

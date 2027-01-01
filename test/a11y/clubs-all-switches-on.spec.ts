@@ -61,7 +61,7 @@ const CLUB = {
   contact: { name: null, goes_to: 'club' }, suggestion: { goes_to: 'club_rep' }, rep_wanted: false, people: [], photos: [],
   events: [{ id: 'e-example', name: 'Example Open', date: '2026-12-05', end_date: null, status: 'upcoming', registration_status: 'open', max_players: 40, registered_count: 12 }],
   news: [{ id: 'n-example', title: 'Example news', excerpt: 'Made up.', news_date: '2026-11-01' }],
-  nearest: [{ name: 'Example Bishops Club', city: 'Shreveport', slug: 'example-bishops-club', statement: null, distance: 'about 12 mi' }],
+  nearest: [{ name: 'Example Bishops Club', city: 'Shreveport', slug: 'example-bishops-club', statement: null, distance: 'about 12 mi', logo: null }],
 }
 
 test.use({ reducedMotion: 'reduce' })

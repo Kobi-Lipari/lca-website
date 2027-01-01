@@ -130,13 +130,15 @@ describe('About', () => {
 describe('the nearest clubs', () => {
   it('are rows that are one link each, with a badge, the town, the distance and when they meet', async () => {
     answer.nearest = [
-      { name: 'Example Rooks Club', city: 'Example Town', slug: 'example-rooks-club', statement: 'Mondays at 6:00 PM.', distance: 'about 24 mi' },
-      { name: 'Example Bishops Club', city: 'Example Village', slug: 'example-bishops-club', statement: null, distance: 'about 39 mi' },
+      { name: 'Example Rooks Club', city: 'Example Town', slug: 'example-rooks-club', statement: 'Mondays at 6:00 PM.', distance: 'about 24 mi', logo: '/api/clubs/example-rooks-club/logo?v=1' },
+      { name: 'Example Bishops Club', city: 'Example Village', slug: 'example-bishops-club', statement: null, distance: 'about 39 mi', logo: null },
     ]
     await draw()
     const near = document.querySelector('[data-slot="nearby-clubs"]') as HTMLElement
     expect(within(near).getByRole('link', { name: 'Example Rooks Club Example Town · about 24 mi Mon 6 PM' }).getAttribute('href')).toBe('/clubs/example-rooks-club')
     expect(within(near).getByRole('link', { name: 'Example Bishops Club Example Village · about 39 mi Ask for times' })).toBeTruthy()
+    // The club's own logo where the answer has one, as in the Clubs list; its initials where it has none.
+    expect([...near.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(['/api/clubs/example-rooks-club/logo?v=1'])
   })
 })
 

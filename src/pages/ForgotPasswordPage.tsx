@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
   return (
     <div>
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <div className="flex items-center gap-3">
             <KeyRound className="size-8 text-lca-gold sm:size-10" />
             <div>
@@ -82,7 +82,7 @@ export function ForgotPasswordPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         <div className="mx-auto max-w-md">
           <Card>
             <CardHeader>

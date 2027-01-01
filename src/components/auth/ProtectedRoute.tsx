@@ -11,10 +11,10 @@ import { FEATURES } from '@/lib/features'
 function StillLoading() {
   // A wait that goes on says so, with a way out: My LCA and My card are behind this.
   const [slow] = useSlow(true)
-  if (slow) return <div className="mx-auto max-w-3xl px-6 py-12"><LoadNotice words={SLOW_WORDS} onRetry={() => window.location.reload()} /></div>
+  if (slow) return <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12"><LoadNotice words={SLOW_WORDS} onRetry={() => window.location.reload()} /></div>
   if (FEATURES.loadingShapes) return <PagePlaceholder />
   return (
-    <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
+    <div className="mx-auto flex max-w-6xl items-center justify-center px-4 sm:px-6 py-24">
       <p className="text-muted-foreground">Loading...</p>
     </div>
   )

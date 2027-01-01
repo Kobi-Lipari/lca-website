@@ -29,9 +29,9 @@ export const NEWS: ClubPageResponse['news'] = [
 ]
 
 export const NEAREST: ClubPageResponse['nearest'] = [
-  { name: 'Example Pawns Club', city: 'Example City', slug: 'example-pawns-club', statement: 'Sundays at 2:00 PM at Example Hall.', distance: 'less than 1 mi' },
-  { name: 'Example Knights Club', city: 'Example Town', slug: 'example-knights-club', statement: null, distance: 'about 5 mi' },
-  { name: 'Example Rooks Club', city: 'Example Village', slug: 'example-rooks-club', statement: 'Fridays from 6:00 PM, open to anyone.', distance: 'about 20 mi' },
+  { name: 'Example Pawns Club', city: 'Example City', slug: 'example-pawns-club', statement: 'Sundays at 2:00 PM at Example Hall.', distance: 'less than 1 mi', logo: null },
+  { name: 'Example Knights Club', city: 'Example Town', slug: 'example-knights-club', statement: null, distance: 'about 5 mi', logo: null },
+  { name: 'Example Rooks Club', city: 'Example Village', slug: 'example-rooks-club', statement: 'Fridays from 6:00 PM, open to anyone.', distance: 'about 20 mi', logo: null },
 ]
 
 /** The fuller club with every block this step draws: three events, two news rows and three nearest clubs. */

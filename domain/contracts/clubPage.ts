@@ -125,6 +125,8 @@ export const clubPageResponseSchema = z.strictObject({
     statement: z.string().nullable(),
     /** "about 12 mi", or "less than 1 mi". */
     distance: z.string(),
+    /** The club's logo, a path on this site, or null. */
+    logo: z.string().nullable(),
   })).max(3),
 })
 

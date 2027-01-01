@@ -114,7 +114,7 @@ function GovTabs() {
     else scroller.scrollLeft = left
   }, [pathname])
   return (
-    <nav ref={row} aria-label="Governance" data-slot={FEATURES.newAbout ? 'about-strip' : undefined} className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
+    <nav ref={row} aria-label="Governance" data-slot={FEATURES.newAbout ? 'about-strip' : undefined} className="-mx-4 mb-6 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
       <div className={FEATURES.newAbout ? STRIP_ROW : 'flex w-max gap-2'}>
         {govLinks().map((link) => (
           <Link
@@ -187,7 +187,7 @@ export function GovLayout({
   return (
     <div>
       <PageHero photo={page === 'history' || page === 'longerHistory' ? 'about' : page === 'about' || page === 'champions' || page === 'board' || page === 'bylaws' || page === 'minutes' ? page : undefined} title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? (page ? pageTrail(page, title) : [{ label: PAGES.home.name, to: PAGES.home.path }, SECTION_STEPS.about, { label: title }])} />
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         {tabbed ? (
           <Column className="min-h-[40rem] min-w-0">
             {updated !== undefined && <p className="mb-4 min-h-5 text-sm text-muted-foreground" data-slot="last-updated">{updated ?? <span aria-hidden="true">&nbsp;</span>}</p>}
