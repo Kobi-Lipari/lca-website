@@ -14,6 +14,7 @@ import { pauseRefusal } from '../../../utils/pauses'
 import { eventIsCancelled } from '../../../utils/events/cancelColumn'
 import { CANCELLED_REFUSALS } from '../../../../domain/events/cancelled'
 import { noPlaceFor } from '../../../utils/registration/seats'
+import { membershipRefusal } from '../../../utils/registration/membershipGate'
 
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
@@ -107,6 +108,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // An unpaid online entry takes no place (utils/registration/seats.ts), so the event may have filled since it was
   // made: then no payment page is started. One that already takes a place can always be paid.
   if (await noPlaceFor(context.env.DB, registration.tournament_id, registrationId)) return errorResponse(FULL_TO_PAY, 409)
+
+  // The player's own side pays an entry only with the membership the event asks for (joinAndEnter). A manager
+  // taking a payment is not held: directors may enter anyone.
+  if (isOwner) {
+    const event = await context.env.DB.prepare('SELECT * FROM tournaments WHERE id = ?')
+      .bind(registration.tournament_id).first<{ date: string; club_id: string | null; requires_lca_membership: number | null }>()
+    const noMembership = event && await membershipRefusal(context.env.DB, event, [registration.member_id], authed.member.id)
+    if (noMembership) return noMembership
+  }
 
   // Online payments paused on Admin (sitePauses): no checkout is started and nothing is written.
   const paused = await pauseRefusal(context.env.DB, 'paymentsPaused')

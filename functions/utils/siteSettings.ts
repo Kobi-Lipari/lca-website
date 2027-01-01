@@ -53,6 +53,7 @@ export function buildSwitch(name: SettingName): boolean {
   switch (name) {
     case 'emailPaused':
     case 'seatSecondStep':
+    case 'joinAndEnter':
       return true
     case 'rosterShortNames':
       return ROSTER_SHORT_NAMES

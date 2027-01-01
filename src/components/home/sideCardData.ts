@@ -26,6 +26,8 @@ export interface SideClub {
 }
 
 export interface WeekendData {
+  /** The moment the card is worked out for, so its dates carry the year by that day. */
+  now?: Date
   /** "Dec 11 to 13". */
   daysWords: string
   main: UnifiedTournament | null
@@ -73,6 +75,7 @@ export function sideData(events: readonly UnifiedTournament[], clubs: readonly S
   const win = weekendWindow(now)
   const { main, others } = eventsOnWeekend(events, win)
   const weekend: WeekendData = {
+    now,
     daysWords: weekendDaysWords(win),
     main,
     others,

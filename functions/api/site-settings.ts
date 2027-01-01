@@ -42,6 +42,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
   // Only while the authenticator switch is on, so the pages can tell the people it asks how to set the code up.
   if (switchOn('seatSecondStep', true, settings.stored.seatSecondStep)) answer.seatSecondStep = true
+  if (switchOn('joinAndEnter', true, settings.stored.joinAndEnter)) answer.joinAndEnter = true
   if (GOVERNANCE_TIDY_ON) {
     try {
       answer.nextMeeting = (await readNextMeeting(context.env.DB))?.value ?? null

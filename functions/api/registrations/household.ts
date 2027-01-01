@@ -13,7 +13,8 @@
 // order and its lines are written in the same batch only if that insert took.
 // The order settles when Stripe reports the payment (settleHouseholdOrder).
 //
-// Off while HOUSEHOLD_CHECKOUT_ON is false: the route answers 404.
+// Open while HOUSEHOLD_CHECKOUT_ON is set or Admin's "Membership with the entry" setting (joinAndEnter) is on;
+// otherwise the route answers 404.
 import { mayList, type ApprovalEvent } from '../../../domain/events/approval'
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
@@ -34,6 +35,9 @@ import { CANCELLED_REFUSALS } from '../../../domain/events/cancelled'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { HOUSEHOLD_CHECKOUT_ON } from '../../utils/registration/checkout'
+import { joinAndEnterOn, membershipRequiredForAll } from '../../utils/registration/membershipGate'
+import { alreadyPaid, closeEarlierCheckouts, keepPriceConfirmation, SCHOLASTIC_NOT_FOR_PARENT } from '../membership/checkout'
+import { PRICE_FOR, priceConfirmation, tickRefusal } from '../../../domain/membership/priceFor'
 import { REVIEW_WORDS, loadOrder, releaseHouseholdOrder, settleHouseholdOrder } from '../../utils/registration/householdOrders'
 import { needsMembershipAtCheckout } from '../../../domain/membership/requirement'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '../../../domain/households/family'
@@ -52,6 +56,7 @@ interface PlayerBody {
   byeRounds?: unknown
   gradeRange?: unknown
   senior?: unknown
+  student?: unknown
 }
 
 interface Body {
@@ -59,6 +64,7 @@ interface Body {
   idempotencyKey?: unknown
   players?: unknown
   prefer?: unknown
+  childrenConfirmed?: unknown
 }
 
 interface MemberRow {
@@ -86,20 +92,13 @@ function orderAnswer(order: { id: string; total_cents: number; status: string; c
   }, status)
 }
 
-/** The site setting that requires a membership on every event; off when the row is not there. */
-async function membershipRequiredForAll(db: D1Database): Promise<boolean> {
-  const row = await db.prepare(`SELECT value FROM site_settings WHERE key = 'membership_required_for_all'`)
-    .first<{ value: string }>()
-  return row?.value === '1' || row?.value === 'true'
-}
-
 /**
  * GET /api/registrations/household: what the checkout page needs before it prices anything, so the total it shows is
  * the total Stripe charges: whether the site asks an LCA membership for every event. With ?tournamentId= it also names
  * the caller's own unpaid order for that event, if there is one.
  */
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  if (!HOUSEHOLD_CHECKOUT_ON) return errorResponse('Not found', 404)
+  if (!HOUSEHOLD_CHECKOUT_ON && !(await joinAndEnterOn(context.env.DB))) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   // An order this person began for the event and has not paid: its players are held, so the page offers it instead of a new one.
@@ -111,7 +110,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  if (!HOUSEHOLD_CHECKOUT_ON) return errorResponse('Not found', 404)
+  const joining = await joinAndEnterOn(context.env.DB)
+  if (!HOUSEHOLD_CHECKOUT_ON && !joining) return errorResponse('Not found', 404)
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const payer = authed.member
@@ -178,6 +178,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (!(await canActFor(db, payer.id, memberId))) {
       return errorResponse('You can only register yourself and your own children', 403)
     }
+    // A membership paid on its own a moment ago, with Stripe's notice not yet in, is recorded first and not sold again.
+    if (joining) await alreadyPaid(context.env, resolveSiteUrl(context.env, context.request), memberId)
     const member = await db.prepare(
       `SELECT id, full_name, uscf_id, uscf_rating, membership_status, membership_expiry, membership_type, guardian_id, created_at
          FROM members WHERE id = ?`,
@@ -205,6 +207,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
     const isPayer = memberId === payer.id
     const role: CartPlayer['role'] = isPayer ? 'guardian' : 'child'
+    const student = joining && isPayer && raw.student === true
+    if (student && await db.prepare('SELECT 1 AS found FROM members WHERE guardian_id = ? LIMIT 1').bind(payer.id).first()) {
+      return errorResponse(SCHOLASTIC_NOT_FOR_PARENT, 400)
+    }
     const needs = needsMembershipAtCheckout(
       { membership_status: member.membership_status, membership_expiry: member.membership_expiry },
       { club_id: tournament.club_id, requires_lca_membership: tournament.requires_lca_membership, date: tournament.date },
@@ -221,6 +227,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         // payer is asked; a child is priced as a child (Scholastic), and an adult child (18 or older) cannot be told
         // from one while no date of birth is stored, so is priced as today's family pages price them.
         senior: isPayer && raw.senior === true,
+        student,
         needsMembership: needs,
         entries: [{
           sectionId: section.id,
@@ -258,6 +265,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return errorResponse(left <= 0 ? 'This tournament is full' : `Only ${left} spot${left === 1 ? '' : 's'} left, fewer than the ${resolved.length} players you selected`, 400)
     }
   }
+
+  // The price for students is a child's or a ticked one, as the membership page asks it (domain/membership/priceFor.ts).
+  const childScholastic = cart.plan.purchases.some((m) => m.tier === 'scholastic' && m.playerIds.some((id) => id !== payer.id))
+  if (joining && childScholastic && body.childrenConfirmed !== true) return errorResponse(tickRefusal(PRICE_FOR.scholastic!), 400)
 
   // ── What is charged: one Stripe line per paid entry and per membership ───
   const orderId = `ord-${crypto.randomUUID()}`
@@ -390,6 +401,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     ).bind(payer.id, key).first<{ id: string; total_cents: number; status: string; checkout_url: string | null }>()
     if (twin) return orderAnswer(twin)
     return errorResponse('Those spots were just taken, or a player is already entered. Nothing was charged. Please try again.', 409)
+  }
+  if (joining) {
+    for (const m of membershipPayments) {
+      const line = PRICE_FOR[m.tier as keyof typeof PRICE_FOR]
+      if (line) await keepPriceConfirmation(db, m.paymentId, priceConfirmation(line, m.memberId !== payer.id))
+      // A membership checkout left open elsewhere could otherwise be paid as well.
+      await closeEarlierCheckouts(context, m.memberId, m.paymentId)
+    }
   }
   await markCheckoutStarted(db, [...entryRows.filter((r) => r.cents > 0).map((r) => r.paymentId), ...membershipPayments.map((m) => m.paymentId)])
 

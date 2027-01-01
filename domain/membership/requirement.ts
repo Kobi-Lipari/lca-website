@@ -14,13 +14,15 @@
 // (built with the site settings in WS08), so the board can require a
 // membership on every event without a code change.
 //
-// Nothing enforces the rule yet. Today's registration cannot add a
-// membership inside the same checkout, so refusing a non-member now would
-// leave them no way forward. The checkout that adds the right membership in
-// the same payment (WS06) is the first caller of needsMembershipAtCheckout.
+// The household checkout (WS06) adds the membership to the same payment. While
+// Admin's "Membership with the entry" setting is on, the entry routes refuse
+// an entry without it (functions/utils/registration/membershipGate.ts).
 
 /** Off: each event's own setting decides. See the note above. */
 export const FORCE_LCA_MEMBERSHIP = false
+
+/** The code on a refusal for want of a membership, which the pages read to offer buying one. */
+export const MEMBERSHIP_NEEDED_CODE = 'entry_membership_required'
 
 /** The refusal when a save would switch the requirement off on an LCA-run event. */
 export const LCA_RUN_NEEDS_MEMBERSHIP =

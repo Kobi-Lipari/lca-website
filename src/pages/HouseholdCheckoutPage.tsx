@@ -1,8 +1,9 @@
 // src/pages/HouseholdCheckoutPage.tsx
 //
 // /tournaments/:id/register: the household checkout (WS06, householdCheckout). Pick who is playing, check one
-// price, pay once. With ?order=<id> it shows where that order stands. The route is registered only while
-// householdCheckout is on (src/App.tsx), so with it off the address is as it was.
+// price, pay once. With ?order=<id> it shows where that order stands. It is open while householdCheckout is on, or
+// while Admin's "Membership with the entry" setting (joinAndEnter) is; otherwise the address is not found, but for
+// an order that already exists (HouseholdCheckoutRoute).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -13,8 +14,8 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { getMyChildren, getTournament, type ApiChild, type ApiMyRegistration, type ApiTournamentDetail } from '@/lib/api'
 import { confirmedRange, GradeConfirm, NO_TICKS } from '@/areas/events'
 import {
-  ByeRoundsPicker, HouseholdOrderStatus, HouseholdPicker, HouseholdSummary, previewHousehold,
-  type PickerMember, type PreviewChoice, type PreviewMember,
+  ByeRoundsPicker, forgetJoinChoices, HouseholdOrderStatus, HouseholdPicker, HouseholdSummary, keepJoinChoices, previewHousehold,
+  readJoinChoices, type PickerMember, type PreviewChoice, type PreviewMember,
 } from '@/areas/registration'
 import {
   cancelHouseholdOrder, getHouseholdCheckoutInfo, getHouseholdOrder, startHouseholdCheckout, type ApiHouseholdOrder,
@@ -22,11 +23,26 @@ import {
 import { dollarsToCents, formatCents, isRefusal } from '@domain/registration/householdCart'
 import { priceShownSection } from '@/lib/pricing'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
+import { needsMembershipAtCheckout } from '@domain/membership/requirement'
 import { CANCELLED_NOTICE, isCancelled } from '@domain/events/cancelled'
+import { NotFoundBody } from '@/components/NotFoundBody'
+import { FEATURES } from '@/lib/features'
+import { useJoinAndEnter } from '@/lib/siteSettings'
+import { PRICE_FOR, TICK_CHILD, TICK_SELF } from '@domain/membership/priceFor'
+import { MEMBERSHIP_TIER_PRICES } from '@domain/membership/tiers'
 
 /** A new key for each distinct set of choices: the same choices pressed twice are one order, changed choices a new one. */
 function newKey(): string {
   return `k${crypto.randomUUID().replace(/-/g, '')}`
+}
+
+/** The address's own gate: see the note at the top. */
+export function HouseholdCheckoutRoute() {
+  const joinOn = useJoinAndEnter()
+  const [search] = useSearchParams()
+  if (FEATURES.householdCheckout || joinOn === true || search.get('order')) return <HouseholdCheckoutPage />
+  if (joinOn === null) return <div className="mx-auto max-w-2xl px-4 py-8"><p className="text-sm text-muted-foreground">Loading&hellip;</p></div>
+  return <NotFoundBody title="Page not found" line="The page you asked for is not here. The address may have a typo." back={{ to: '/tournaments', label: 'Back to tournaments' }} />
 }
 
 export function HouseholdCheckoutPage() {
@@ -36,6 +52,10 @@ export function HouseholdCheckoutPage() {
   const { member } = useAuth()
   const orderId = search.get('order')
   usePageTitle('Register your household')
+  // With joinAndEnter on, this is where a membership is added to an entry.
+  const joining = useJoinAndEnter() === true
+  const [student, setStudent] = useState(false)
+  const [childrenConfirmed, setChildrenConfirmed] = useState(false)
   const [nowMs, refreshNow] = useNow()
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [myEntry, setMyEntry] = useState<ApiMyRegistration | null>(null)
@@ -80,6 +100,19 @@ export function HouseholdCheckoutPage() {
   }, [orderId])
 
   const defaultSection = tournament?.sections[0]?.name ?? ''
+  // What was chosen on the event page, or here before leaving to pay, is filled in once.
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!joining || restored.current || !memberId || !tournament) return
+    restored.current = true
+    const kept = Object.entries(readJoinChoices(id)).map(([who, choice]) => [who === 'self' ? memberId : who, choice] as const)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the tab's storage once the event is here.
+    if (kept.length > 0) setChoices((now) => ({ ...Object.fromEntries(kept), ...now }))
+  }, [joining, memberId, tournament, id])
+  const paid = order?.status === 'paid'
+  useEffect(() => {
+    if (paid) forgetJoinChoices(id)
+  }, [paid, id])
   const members: PreviewMember[] = useMemo(() => {
     if (!member) return []
     return [
@@ -114,6 +147,9 @@ export function HouseholdCheckoutPage() {
             }}
           />
         ) : !error && <p className="text-sm text-muted-foreground">Loading your order&hellip;</p>}
+        {joining && (order?.status === 'cancelled' || order?.status === 'expired') && (
+          <p className="text-sm"><Link className="inline-flex min-h-11 items-center font-medium underline" to={`/tournaments/${id}/register`}>Start again with your choices</Link></p>
+        )}
         <p className="text-sm"><Link className="inline-flex min-h-11 items-center underline" to={`/tournaments/${id}`}>Back to the event</Link></p>
       </div>
     )
@@ -124,7 +160,7 @@ export function HouseholdCheckoutPage() {
       <div className="mx-auto max-w-2xl px-4 py-8">
         <h1 className="text-2xl font-semibold text-ink">Register your household</h1>
         <p className="mt-3 text-sm text-muted-foreground">Sign in to choose who is playing and pay once for everyone.</p>
-        <Link className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" to={`/login?redirect=${encodeURIComponent(`/tournaments/${id}/register`)}`}>Sign in</Link>
+        <Link className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" to={`/login?redirect=${encodeURIComponent(`/tournaments/${id}/register`)}`} state={{ from: `/tournaments/${id}/register` }}>Sign in</Link>
       </div>
     )
   }
@@ -144,7 +180,16 @@ export function HouseholdCheckoutPage() {
   }
 
   const sections = tournament.sections.map((s) => ({ name: s.name, priceCents: dollarsToCents(priceShownSection(s, tournament, nowMs).amount) }))
-  const cart = previewHousehold(tournament, members, choices, nowMs, { senior, forceAll })
+  // A student's own price is for an account with no children: a parent buys it for a child.
+  const asStudent = joining && student && children.length === 0
+  const cart = previewHousehold(tournament, members, choices, nowMs, { senior, student: asStudent, forceAll })
+  const childScholastic = !isRefusal(cart) && cart.plan.purchases.some((p) => p.tier === 'scholastic' && p.playerIds.some((pid) => pid !== member.id))
+  const needsTick = joining && childScholastic && !childrenConfirmed
+  const payerNeeds = needsMembershipAtCheckout(
+    { membership_status: member.membership_status, membership_expiry: member.membership_expiry },
+    { club_id: tournament.club_id, requires_lca_membership: tournament.requires_lca_membership, date: tournament.date },
+    { forceAll },
+  )
   const sectionOf = (name: string) => tournament.sections.find((s) => s.name === name)
   const person = (memberId: string) => (memberId === member.id
     ? { name: member.full_name, uscfId: member.uscf_id ?? null, rating: member.uscf_rating ?? null }
@@ -175,11 +220,13 @@ export function HouseholdCheckoutPage() {
   const choose = (memberId: string, choice: PreviewChoice) => {
     keyRef.current = newKey()
     refreshNow()
-    setChoices((prev) => ({ ...prev, [memberId]: { ...choice, section: choice.section || defaultSection } }))
+    const next = { ...choices, [memberId]: { ...choice, section: choice.section || defaultSection } }
+    setChoices(next)
+    if (joining) keepJoinChoices(id, Object.fromEntries(Object.entries(next).flatMap(([who, c]) => (c ? [[who === member?.id ? 'self' : who, c]] : []))))
   }
 
   async function pay() {
-    if (!ready || blocked) return
+    if (!ready || blocked || needsTick) return
     setBusy(true)
     setError(null)
     try {
@@ -189,8 +236,9 @@ export function HouseholdCheckoutPage() {
         byeRounds: choices[m.id]!.byes ?? [],
         gradeRange: gradeOf(choices[m.id]!),
         senior: m.isPayer ? senior : undefined,
+        student: m.isPayer && asStudent ? true : undefined,
       }))
-      const answer = await startHouseholdCheckout({ tournamentId: id, idempotencyKey: keyRef.current, players })
+      const answer = await startHouseholdCheckout({ tournamentId: id, idempotencyKey: keyRef.current, players, childrenConfirmed: joining && childrenConfirmed ? true : undefined })
       if (answer.paymentUrl) window.location.assign(answer.paymentUrl)
       else navigate(`/tournaments/${id}/register?order=${encodeURIComponent(answer.orderId)}`)
     } catch (e) {
@@ -202,7 +250,10 @@ export function HouseholdCheckoutPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
-      <h1 className="text-2xl font-semibold text-ink">Register your household for {tournament.name}</h1>
+      <h1 className="text-2xl font-semibold text-ink">{joining && children.length === 0 ? 'Register' : 'Register your household'} for {tournament.name}</h1>
+      {joining && (
+        <p className="text-sm text-ink">A player without a current LCA membership gets one added below. You pay once, for the membership and the entry.</p>
+      )}
       {openOrderId && (
         <div className="rounded-lg border border-lca-gold/40 bg-lca-gold/10 p-3 text-sm text-ink">
           <p>You began an order for this event and have not paid for it yet. Its players are held for now.</p>
@@ -224,14 +275,26 @@ export function HouseholdCheckoutPage() {
         }} />
       {payerPicked && (
         <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input type="checkbox" className="size-6 accent-ink" checked={senior} onChange={(e) => { keyRef.current = newKey(); setSenior(e.target.checked) }} />
-          I am 65 or older (a Senior membership is $10)
+          <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={senior} onChange={(e) => { keyRef.current = newKey(); setSenior(e.target.checked); if (e.target.checked) setStudent(false) }} />
+          I am 65 or older (a Senior membership is ${MEMBERSHIP_TIER_PRICES.senior})
+        </label>
+      )}
+      {joining && payerPicked && payerNeeds && children.length === 0 && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={student} onChange={(e) => { keyRef.current = newKey(); setStudent(e.target.checked); if (e.target.checked) setSenior(false) }} />
+          <span>Scholastic membership (${MEMBERSHIP_TIER_PRICES.scholastic}). {PRICE_FOR.scholastic} {TICK_SELF}</span>
         </label>
       )}
       {ready && <HouseholdSummary cart={cart} />}
+      {joining && childScholastic && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={childrenConfirmed} onChange={(e) => { keyRef.current = newKey(); setChildrenConfirmed(e.target.checked) }} />
+          <span>Scholastic membership. {PRICE_FOR.scholastic} {TICK_CHILD}</span>
+        </label>
+      )}
       {!ready && Object.values(choices).some((c) => c?.selected) && <p role="alert" className="text-sm text-destructive">{cart.message}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button variant="gold" className="min-h-11 w-full" disabled={!ready || blocked || busy} onClick={() => void pay()}>
+      <Button variant="gold" className="min-h-11 w-full" disabled={!ready || blocked || needsTick || busy} onClick={() => void pay()}>
         {ready && gradeMissing ? 'Confirm the grades above' : ready ? (cart.totalCents > 0 ? `Pay ${formatCents(cart.totalCents)}` : 'Register') : 'Choose who is playing'}
       </Button>
     </div>

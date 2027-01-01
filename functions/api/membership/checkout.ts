@@ -62,7 +62,7 @@ async function earlierCheckouts(db: D1Database, memberId: string, keepPaymentId:
  * Whether an earlier checkout for this child turns out to be paid, with Stripe's notice not yet in. It is recorded
  * then, so the parent is not sent to pay again. A checkout Stripe cannot be asked about is left to be closed.
  */
-async function alreadyPaid(env: Env, siteUrl: string, childId: string): Promise<boolean> {
+export async function alreadyPaid(env: Env, siteUrl: string, childId: string): Promise<boolean> {
   let paid = false
   for (const earlier of await earlierCheckouts(env.DB, childId, '')) {
     let session
@@ -101,7 +101,7 @@ async function childFor(env: Env, payerId: string, childId: unknown, tier: Membe
  * twice and adding two years. A page
  * already paid or lapsed cannot be closed, and nothing changes for it. Never fails the new checkout.
  */
-async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0], memberId: string, keepPaymentId: string): Promise<void> {
+export async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0], memberId: string, keepPaymentId: string): Promise<void> {
   try {
     const earlier = await earlierCheckouts(context.env.DB, memberId, keepPaymentId)
     expireCheckoutsLater(context, earlier.map((row) => row.session))
@@ -114,7 +114,7 @@ async function closeEarlierCheckouts(context: Parameters<PagesFunction<Env>>[0],
  * Keeps what was ticked with the payment. A database migration 0114 has not reached yet has no column for it; the
  * checkout still goes on, and one line says it was not kept.
  */
-async function keepPriceConfirmation(db: D1Database, paymentId: string, words: string): Promise<void> {
+export async function keepPriceConfirmation(db: D1Database, paymentId: string, words: string): Promise<void> {
   try {
     await db.prepare('UPDATE payments SET price_confirmed = ? WHERE id = ?').bind(words, paymentId).run()
   } catch (err) {

@@ -13,7 +13,7 @@ import { ClubFinderLine } from '@/components/home/ClubFinderLine'
 
 /** With `finder` (homeOnce) the card ends with the club finder. A weekend with no tournament always names the next one. */
 export function WeekendCard({ data, finder = false }: { data: WeekendData; finder?: boolean }) {
-  const { main, others, clubs, next } = data
+  const { main, others, clubs, next, now } = data
   if (main) {
     const place = placeLine(main)
     return (
@@ -25,7 +25,7 @@ export function WeekendCard({ data, finder = false }: { data: WeekendData; finde
             {others.slice(0, 3).map((e) => (
               <li key={e.id} className="flex items-baseline justify-between gap-3 py-1.5">
                 <span className="min-w-0 text-ink">{e.name}</span>
-                <span className="flex-none whitespace-nowrap text-ink-muted tabular-nums">{formatEventDate(eventSpan(e).first)}</span>
+                <span className="flex-none whitespace-nowrap text-ink-muted tabular-nums">{formatEventDate(eventSpan(e).first, { now })}</span>
               </li>
             ))}
           </ul>
@@ -49,7 +49,7 @@ export function WeekendCard({ data, finder = false }: { data: WeekendData; finde
           ))}
         </ul>
       )}
-      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first)}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
+      {next && <p className="mt-2 text-sm text-ink-muted">Next tournament: {formatEventDate(eventSpan(next).first, { now })}{nextPlace ? ` in ${nextPlace}` : ''}</p>}
       {finder && <ClubFinderLine inCard />}
     </SideCard>
   )

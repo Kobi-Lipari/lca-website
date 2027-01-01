@@ -25,10 +25,12 @@ import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
 import { confirmedRange, GradeConfirm, NO_TICKS, type ChosenEntry, type GradeTicks } from '@/areas/events'
 import { priceShownSection } from '@/lib/pricing'
+import { ApiError } from '@/lib/http'
+import { MEMBERSHIP_NEEDED_CODE } from '@domain/membership/requirement'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
 import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
-import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
+import { ChangeSection, shouldOfferSectionChange, type JoinChoices } from '@/areas/registration'
 import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
 
 /** Where someone with no US Chess ID joins and is given one. */
@@ -75,7 +77,7 @@ interface Choice {
 /** What the one list says under its heading (whoIsPlaying). */
 export const WHO_IS_PLAYING_HINT = 'Tick everyone who is playing. One payment covers them all.'
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, carried, onFamily, onOwnId }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null, oneList = false, carried, onFamily, onOwnId, join }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
@@ -104,6 +106,11 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   onFamily?: (children: number) => void
   /** Told that the person's own US Chess ID was saved here. */
   onOwnId?: () => Promise<void>
+  /**
+   * With joinAndEnter on: who needs an LCA membership before entering, and the way to the checkout that adds it, with
+   * what is chosen here. Left out, the panel enters everyone itself.
+   */
+  join?: { selfNeeds: boolean; childNeeds: (child: ApiChild) => boolean; go: (choices: JoinChoices) => void }
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice>>({})
@@ -228,6 +235,11 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
     return (!!s && needsGrade(effectiveRules(s)) && !c.ticks.section) || confirmedRange(s, c.ticks) === 'conflict'
   }
   const blocked = picked.some((p) => problemOf(p) || gradeUnconfirmed(p))
+  const needsJoin = !!join && picked.some((p) => (p.memberId ? children.some((k) => k.id === p.memberId && join.childNeeds(k)) : join.selfNeeds))
+  const toCheckout = () => join?.go(Object.fromEntries(picked.map((p) => {
+    const c = choiceOf(p)
+    return [p.memberId ?? 'self', { selected: true, section: c.section, byes: c.byes, ticks: c.ticks }]
+  })))
   /** Why the button is off, in words, for each player holding it back. */
   const blockedWhy = picked.flatMap((p) => {
     if (problemOf(p)) return [`Choose another section for ${nameOf(p)}.`]
@@ -259,6 +271,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           await onOwnId?.()
         }
       }
+      if (needsJoin) { toCheckout(); return }
       const result = await createBatchRegistration(
         tournament.id,
         picked.map((p) => {
@@ -282,6 +295,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       // The server's refusal of an account with no name yet sends the person to the step; while an admin is logged in
       // as them, its words show here as any failure's do.
       if (finishProfile?.refused(err)) return
+      // The server asks for a membership the page did not know was missing.
+      if (join && err instanceof ApiError && (err.body as { code?: string } | undefined)?.code === MEMBERSHIP_NEEDED_CODE) { toCheckout(); return }
       refuse(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setSubmitting(false)
@@ -437,6 +452,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           )}
 
           {blockedWhy.length > 0 && <p id="family-blocked-why" className="text-sm text-ink">{blockedWhy.join(' ')}</p>}
+          {needsJoin && <p className="text-sm text-ink">This event needs a current LCA membership. Add it at the next step and pay once for both.</p>}
           {error && <p ref={refusalLine} role="alert" tabIndex={-1} className="text-sm text-destructive">{error}</p>}
           <Button type="button" className={cn('w-full', oneList && 'min-h-11', GOLD)}
             disabled={submitting || picked.length === 0 || blocked}
@@ -446,6 +462,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
               ? 'Registering…'
               : picked.length === 0
                 ? 'Choose who is playing'
+                : needsJoin
+                ? 'Continue: membership and entry'
                 : FEATURES.familyView && picked.length === 1
                   ? total > 0
                     ? `Register ${nameOf(picked[0])}, pay $${total}`

@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/format'
 import { paymentStateCopy, type MembershipPaymentCheck } from '@/areas/membership/paymentState'
 import { cn } from '@/lib/utils'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
+import { readReturnEvent } from '@/areas/registration'
 
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -75,6 +76,8 @@ function MembershipSuccessContent() {
   const childPage = child ? `/family/${encodeURIComponent(child.id)}` : null
   const expiry = child ? child.membershipExpiry : check?.member?.membership_expiry
   const through = expiry ? <p className="mt-2 text-lg font-semibold text-ink">Member through {formatDate(expiry, { long: true, year: true })}</p> : null
+  // Set when an event sent the member to buy a membership before paying an entry (joinAndEnter).
+  const back = readReturnEvent()
   const receipt = check?.paymentId ? (
     <p className="mt-3">
       <Link to={`/dashboard?tab=payments&receipt=${encodeURIComponent(check.paymentId)}`} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">View your receipt</Link>
@@ -104,6 +107,11 @@ function MembershipSuccessContent() {
           <CheckCircle2 className="mx-auto size-12 text-ok-600" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold text-ink">{copy.heading}</h1>
           {through}
+          {back && (
+            <Button asChild className={cn('mt-6', goldButtonClass)}>
+              <Link to={back.path}>Back to {back.name}</Link>
+            </Button>
+          )}
           {receipt}
           {child && childPage ? (
             <>
