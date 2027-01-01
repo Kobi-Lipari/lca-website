@@ -56,9 +56,9 @@ describe('the dates', () => {
     for (const decade of [1950, 1960, 1970, 1980, 1990]) expect(years.some((y) => y >= decade && y < decade + 10), `${decade}s`).toBe(true)
   })
 
-  it('are twenty on Our history, from 1909, each once, in order and on the longer history too', () => {
+  it('are the most important ones on Our history, from 1909, each once, in order and on the longer history too', () => {
     const years = SHORT.map((e) => e.year)
-    expect(years).toEqual([1909, 1915, 1917, 1928, 1937, 1943, 1946, 1947, 1950, 1954, 1955, 1956, 1958, 1964, 1972, 1977, 1998, 2025])
+    expect(years).toEqual([1909, 1915, 1917, 1943, 1947, 1954, 1956, 1958, 1964, 1977, 1998, 2016, 2025])
     for (const year of years) expect(ENTRIES.map((e) => e.year)).toContain(year)
   })
 
@@ -176,15 +176,23 @@ describe('the timeline', () => {
     for (const a of screen.getAllByRole('link', { name: 'Back to our history' })) expect(a.getAttribute('href')).toBe('/history')
   })
 
-  it('ends Our history with the presidents, each with a source, the two of 1909 and 1915 apart', () => {
-    draw()
+  it('ends Our history with a link to the champions and one to the presidents, without the list', () => {
+    const { container } = draw()
+    expect(screen.getByRole('link', { name: 'See the presidents we can name' }).getAttribute('href')).toBe('/history/longer#presidents')
+    expect(container.querySelector('#presidents')).toBeNull()
+    expect(container.textContent).not.toContain('Krielow')
+  })
+
+  it('ends the longer history with the presidents in a closed row, each with a source, the two of 1909 and 1915 apart', () => {
+    drawLonger()
     const section = screen.getByRole('heading', { level: 2, name: 'Presidents' }).closest('section')!
+    expect(section.querySelector('details')!.open).toBe(false)
     const lists = [...section.querySelectorAll('ol')].map((ol) => ol.querySelectorAll('li').length)
     expect(lists).toEqual([2, PRESIDENTS.length - 2])
     const rows = [...section.querySelectorAll('li')]
-    expect(rows.map((li) => within(li).getByRole('link').getAttribute('href'))).toEqual(PRESIDENTS.map((p) => p.source.href))
+    expect(rows.map((li) => li.querySelector('a')!.getAttribute('href'))).toEqual(PRESIDENTS.map((p) => p.source.href))
     expect(rows.slice(-2).map((li) => li.querySelector('p')!.textContent)).toEqual(['Stewart Krielow', 'Alton Jamison'])
-    expect(within(section).getByRole('link', { name: 'Write to us.' }).getAttribute('href')).toBe('/contact')
+    expect(section.querySelector('a[href="/contact"]')!.textContent).toBe('Write to us.')
   })
 })
 
@@ -201,7 +209,8 @@ describe('the folds', () => {
 
   it('are a row for each year of the longer history, open where there is a clipping, with every word in the page', () => {
     const { container } = drawLonger()
-    expect(rows(container).map((d) => [d.id, d.open])).toEqual(ENTRIES.map((e) => [`y${e.year}`, !!e.clipping]))
+    // The last row is the presidents'.
+    expect(rows(container).map((d) => [d.id, d.open])).toEqual([...ENTRIES.map((e) => [`y${e.year}`, !!e.clipping]), ['', false]])
     for (const e of ENTRIES) {
       const row = container.querySelector(`#y${e.year}`)!
       expect(row.querySelector('summary')!.textContent).toBe(`${e.year}${SHORT_LINES[e.year]}`)
@@ -221,11 +230,11 @@ describe('the folds', () => {
   })
 
   it('open a row the address names, by its year or its clipping', () => {
-    for (const [hash, id] of [['#y1845', 'y1845'], ['#since-1909', 'y1909']]) {
+    for (const [hash, id] of [['#y1845', 'y1845'], ['#since-1909', 'y1909'], ['#presidents', '']]) {
       const scroll = vi.fn()
       Element.prototype.scrollIntoView = scroll
       const { container } = render(<MemoryRouter initialEntries={[`/history/longer${hash}`]}><LongerHistoryTimeline /></MemoryRouter>)
-      const row = container.querySelector<HTMLDetailsElement>(`#${id}`)!
+      const row = id ? container.querySelector<HTMLDetailsElement>(`#${id}`)! : container.querySelector('#presidents')!.closest('details')!
       expect(row.open).toBe(true)
       expect(scroll.mock.contexts).toEqual([row])
       expect(document.activeElement).toBe(row.querySelector('summary'))
@@ -233,10 +242,19 @@ describe('the folds', () => {
     }
   })
 
-  it('fold on Our history only where a year has two sources or more, saying how many', () => {
+  it('fold on Our history every clipping but the founding notice, and two sources or more, each closed', () => {
     const { container } = draw()
-    const folded = SHORT.filter((e) => (e.sources?.length ?? 0) > 1)
-    expect(rows(container).map((d) => d.querySelector('summary')!.textContent)).toEqual(folded.map((e) => `Sources (${e.sources!.length})`))
+    expect(rows(container).map((d) => d.querySelector('summary')!.textContent)).toEqual(SHORT.flatMap((e) => [
+      ...(e.clipping && !e.clipping.id ? ['Clipping'] : []),
+      ...((e.sources?.length ?? 0) > 1 ? [`Sources (${e.sources!.length})`] : []),
+    ]))
+    expect(rows(container).some((d) => d.open)).toBe(false)
+    expect(container.querySelector('figure#since-1909')!.closest('details')).toBeNull()
+    for (const figure of container.querySelectorAll('figure:not(#since-1909)')) {
+      expect(figure.closest('details')).not.toBeNull()
+      expect(within(figure as HTMLElement).getByText('See the full page')).toBeTruthy()
+      expect(figure.querySelector('figcaption')!.textContent).toMatch(/, \d{4}\./)
+    }
     for (const e of SHORT.filter((x) => x.sources?.length === 1)) {
       expect(within(container.querySelector<HTMLElement>(`#y${e.year}`)!).getAllByRole('link', { name: new RegExp(e.sources![0].name.slice(0, 12)) }).length).toBeGreaterThan(0)
     }

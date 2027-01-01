@@ -12,7 +12,7 @@ const ON = 'a11y-on'
 test.use({ reducedMotion: 'reduce' })
 
 const HISTORY_PAGES = [
-  { route: '/history', name: 'Our history', drawn: '#since-1909', clippings: 4 },
+  { route: '/history', name: 'Our history', drawn: '#since-1909', clippings: 3 },
   { route: '/history/longer', name: 'The longer history', drawn: '#since-1909', clippings: 17 },
 ] as const
 
@@ -27,6 +27,12 @@ for (const scheme of ['light', 'dark'] as const) {
       const pictures = page.locator('[data-slot="history"] img')
       const count = await pictures.count()
       expect(count).toBe(clippings)
+      // Our history folds every clipping but the founding notice: open the folds to reach them.
+      if (route === '/history') {
+        await expect(pictures.nth(1)).toBeHidden()
+        for (const fold of await page.locator('[data-slot="history"] details summary').all()) await fold.click()
+        await expect(pictures.nth(1)).toBeVisible()
+      }
       for (let i = 0; i < count; i += 1) {
         const picture = pictures.nth(i)
         const before = await picture.evaluate((el) => el.getBoundingClientRect().height)

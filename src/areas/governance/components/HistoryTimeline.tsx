@@ -1,14 +1,15 @@
 // src/areas/governance/components/HistoryTimeline.tsx
 //
-// The two history pages. Our history is a timeline: every year stays open, with
-// its sentences, the clipping where there is one, and its sources (two or more
-// fold behind "Sources"). The longer history is a ledger: each year is a row
+// The two history pages. Our history is a timeline of the most important years:
+// each stays open with its sentences, while its clipping (all but the founding
+// notice) and a stack of sources fold behind their names. The longer history
+// ends with the presidents and is a ledger: each year is a row
 // with one short line (src/areas/governance/historyShortLines.ts) that opens to
 // the rest, and a year with a clipping starts open. All the words are in the
 // page whether a row is open or not, an address naming a year or a clipping
 // opens it and goes to it, and printing opens everything. The clippings load as
 // they are reached, each with its size written, so nothing moves as they come.
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { getChampions } from '@/areas/events/api'
@@ -129,24 +130,39 @@ function Says({ says }: { says: readonly string[] }) {
   )
 }
 
-/** A year on the timeline: a gold dot on the line, and everything open but a stack of sources. */
+/** A closed fold on the timeline, under its name. */
+function Fold({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className={cn('group mt-1', PRINT_OPEN)}>
+      <summary className={cn(SUMMARY, 'flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted')}>
+        {label}
+        <ChevronDown aria-hidden="true" className={cn(CHEVRON, 'size-4 group-open:rotate-180')} />
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+/** A year on the timeline: a gold dot on the line, with its words open. */
 function RailEntry({ entry }: { entry: HistoryEntry }) {
-  const { sources } = entry
+  const { clipping, sources } = entry
   return (
     <li id={`y${entry.year}`} className="relative scroll-mt-24 pb-9 last:pb-0">
       <span aria-hidden="true" className="absolute -left-7 top-2 size-[11px] rounded-full bg-lca-gold ring-4 ring-ground" />
       <h3 className="mb-2 text-[26px] font-bold leading-tight text-ink">{entry.year}</h3>
       <Says says={entry.says} />
-      {entry.clipping && <Clipping clipping={entry.clipping} framed />}
+      {/* The founding notice, which the homepage links to, is the one clipping left open. */}
+      {clipping && clipping.id && <Clipping clipping={clipping} framed />}
+      {clipping && !clipping.id && (
+        <Fold label="Clipping">
+          <Clipping clipping={clipping} framed />
+        </Fold>
+      )}
       {sources && sources.length === 1 && <Sources sources={sources} className="mt-1" />}
       {sources && sources.length > 1 && (
-        <details className={cn('group mt-1', PRINT_OPEN)}>
-          <summary className={cn(SUMMARY, 'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-muted')}>
-            Sources ({sources.length})
-            <ChevronDown aria-hidden="true" className={cn(CHEVRON, 'size-4 group-open:rotate-180')} />
-          </summary>
+        <Fold label={`Sources (${sources.length})`}>
           <Sources sources={sources} />
-        </details>
+        </Fold>
       )}
     </li>
   )
@@ -216,28 +232,40 @@ function LedgerParts({ parts, onToggle }: { parts: readonly HistoryPart[]; onTog
 
 const linksTo = (parts: readonly HistoryPart[]) => parts.map((part) => ({ id: part.id, label: part.short ?? part.title }))
 
-/** The presidents found so far. The two of the 1909 association stand apart: no source joins it to the one of 1947. */
-function Presidents() {
+/** The presidents found so far, in a closed row. The two of the 1909 association stand apart: no source joins it to the one of 1947. */
+function Presidents({ onToggle }: { onToggle: () => void }) {
   return (
-    <section aria-labelledby="presidents" className="mt-12">
-      <h2 id="presidents" className={RULED_HEADING}>Presidents</h2>
-      <p className="mb-4 text-base leading-relaxed text-ink">
-        The presidents we can name so far, by the year they were elected or listed. Do you know one we are missing?{' '}
-        <Link to={PAGES.contact.path} className={TEXT_LINK}>Write to us.</Link>
-      </p>
-      {[PRESIDENTS.filter((p) => p.year < 1947), PRESIDENTS.filter((p) => p.year >= 1947)].map((group) => (
-        <ol key={group[0].year} className="mt-6 space-y-3 first-of-type:mt-0">
-          {group.map((president) => (
-            <li key={president.year} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3">
-              <span className="text-base font-bold text-ink">{president.year}</span>
-              <div className="text-base text-ink">
-                <p>{president.home ? `${president.name}, ${president.home}` : president.name}</p>
-                <p className="-mt-1.5 text-sm [&>a]:py-1.5"><Source source={president.source} /></p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      ))}
+    <section aria-labelledby="presidents" className="mt-8">
+      <div className="overflow-hidden rounded-[10px] border border-hairline bg-surface">
+        <details className={cn('group', PRINT_OPEN)} onToggle={onToggle}>
+          <summary className={cn(SUMMARY, 'grid min-h-15 grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-x-2.5 py-2.5 pl-4 pr-3.5 group-open:border-b group-open:border-hairline group-open:bg-surface-2 group-open:shadow-[inset_3px_0_0_var(--color-lca-gold)] -outline-offset-2')}>
+            <span>
+              <h2 id="presidents" className={PART_HEADING}>Presidents</h2>
+              <span className="text-[15px] leading-snug text-ink">The presidents we can name so far</span>
+            </span>
+            <ChevronDown aria-hidden="true" className={cn(CHEVRON, 'size-5 group-open:rotate-180')} />
+          </summary>
+          <div className="px-4 pt-4 pb-3">
+            <p className="mb-4 text-base leading-relaxed text-ink">
+              By the year they were elected or listed. Do you know one we are missing?{' '}
+              <Link to={PAGES.contact.path} className={TEXT_LINK}>Write to us.</Link>
+            </p>
+            {[PRESIDENTS.filter((p) => p.year < 1947), PRESIDENTS.filter((p) => p.year >= 1947)].map((group) => (
+              <ol key={group[0].year} className="mt-6 space-y-3 first-of-type:mt-0">
+                {group.map((president) => (
+                  <li key={president.year} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3">
+                    <span className="text-base font-bold text-ink">{president.year}</span>
+                    <div className="text-base text-ink">
+                      <p>{president.home ? `${president.name}, ${president.home}` : president.name}</p>
+                      <p className="-mt-1.5 text-sm [&>a]:py-1.5"><Source source={president.source} /></p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ))}
+          </div>
+        </details>
+      </div>
     </section>
   )
 }
@@ -261,11 +289,11 @@ export function HistoryTimeline() {
           Read the longer history
         </Link>
       </div>
-      <YearLinks links={[...linksTo(HISTORY_PARTS), { id: 'presidents', label: 'Presidents' }]} />
+      <YearLinks links={linksTo(HISTORY_PARTS)} />
       <RailParts parts={parts} />
-      <Presidents />
       <p className="mt-12 flex flex-col items-start text-base">
         <Link to="/champions" className={OWN_LINE}>See every state champion</Link>
+        <Link to={`${PAGES.longerHistory.path}#presidents`} className={OWN_LINE}>See the presidents we can name</Link>
         <Link to={PAGES.longerHistory.path} className={OWN_LINE}>Read the longer history</Link>
       </p>
     </div>
@@ -297,7 +325,7 @@ export function LongerHistoryTimeline() {
       <p className="mb-4 mt-2 text-base">
         <Link to={PAGES.history.path} className={OWN_LINE}>Back to our history</Link>
       </p>
-      <YearLinks links={[...linksTo(LONGER_PARTS), { id: 'looking-for', label: 'What we are still looking for' }]} />
+      <YearLinks links={[...linksTo(LONGER_PARTS), { id: 'presidents', label: 'Presidents' }, { id: 'looking-for', label: 'What we are still looking for' }]} />
       <div className="mb-5 flex items-center justify-between gap-3 print:hidden">
         <p className="text-sm text-ink-muted">Tap a year to see more.</p>
         <button type="button" onClick={openOrShut} className="min-h-11 shrink-0 rounded-md border border-hairline bg-surface px-3.5 text-sm font-semibold text-ink hover:border-ink/40">
@@ -305,6 +333,7 @@ export function LongerHistoryTimeline() {
         </button>
       </div>
       <LedgerParts parts={parts} onToggle={count} />
+      <Presidents onToggle={count} />
       <section aria-labelledby="looking-for" className="mt-12">
         <h2 id="looking-for" className={RULED_HEADING}>What we are still looking for</h2>
         <p className="text-base leading-relaxed text-ink">

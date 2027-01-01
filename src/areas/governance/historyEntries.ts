@@ -177,6 +177,18 @@ const Y1998: HistoryEntry = {
   ],
 }
 
+const Y2016: HistoryEntry = {
+  year: 2016,
+  says: [
+    'The U.S. Senior Open is played in New Orleans in June.',
+    'College teams from 33 universities play the Pan-American championship in Kenner in December.',
+  ],
+  sources: [
+    { name: 'US Chess, June 24, 2016', href: 'https://new.uschess.org/news/stoyko-and-ginsburg-are-us-senior-co-champs' },
+    { name: 'US Chess, December 29, 2016', href: 'https://new.uschess.org/news/chess-is-big-but-not-easy-at-the-new-orleans-pan-ams' },
+  ],
+}
+
 const Y2025: HistoryEntry = {
   year: 2025,
   says: ['Hikaru Nakamura, then number two in the world, wins all seven of his games at the state championship at Loyola University. The state title goes to Nicholas Matta, the best placed Louisiana player.'],
@@ -191,7 +203,7 @@ export const HISTORY_INTRO: readonly string[] = [
   'In July 1947 a state chess body was organized again, with A. Wyatt Jones of Shreveport as president. We have a state champion on our list for every year since 1946.',
 ]
 
-/** Our history's parts. */
+/** Our history's parts: the most important dates. The longer history has every one. */
 export const HISTORY_PARTS: readonly HistoryPart[] = [
   {
     id: 'from-1909',
@@ -226,26 +238,15 @@ export const HISTORY_PARTS: readonly HistoryPart[] = [
     short: '1918 to 1945',
     title: 'The state title, 1918 to 1945',
     entries: [
-      Y1928,
-      Y1937,
       Y1943,
     ],
   },
   {
     id: 'from-1946',
-    short: '1946 to 1959',
-    title: 'Organized again, 1946 to 1959',
+    short: '1947 to 1959',
+    title: 'Organized again, 1947 to 1959',
     entries: [
-      {
-        year: 1946,
-        says: ['Cecil K. Collins of Shreveport is state champion, in what Chess Life later calls “the first event.”'],
-        sources: [
-          { name: 'Chess Life, August 20, 1947', href: archive('ChessLife1947', 60) },
-          { name: 'Chess Life, September 20, 1951', href: archive('ChessLife1951', 76) },
-        ],
-      },
       Y1947,
-      Y1950,
       {
         year: 1954,
         says: [
@@ -258,7 +259,6 @@ export const HISTORY_PARTS: readonly HistoryPart[] = [
           { name: 'Chess Life, September 20, 1954', href: chessLife('1954/1954_09_2', 1) },
         ],
       },
-      Y1955,
       {
         year: 1956,
         says: ['Irene Vines becomes “the first woman to be champion of Louisiana and the second woman to hold a state title in the USA.” She goes undefeated in a field of 47.'],
@@ -274,7 +274,6 @@ export const HISTORY_PARTS: readonly HistoryPart[] = [
     title: '1960 to today',
     entries: [
       Y1964,
-      Y1972,
       {
         year: 1977,
         says: ['The US Chess yearbook lists the association as its state chapter. The Louisiana Chess Association Bulletin is among the chess magazines it names.'],
@@ -283,6 +282,7 @@ export const HISTORY_PARTS: readonly HistoryPart[] = [
         ],
       },
       Y1998,
+      Y2016,
       Y2025,
     ],
   },
@@ -615,17 +615,7 @@ export const LONGER_PARTS: readonly HistoryPart[] = [
         sources: [CHAMPIONS],
       },
       Y1998,
-      {
-        year: 2016,
-        says: [
-          'The U.S. Senior Open is played in New Orleans in June.',
-          'College teams from 33 universities play the Pan-American championship in Kenner in December.',
-        ],
-        sources: [
-          { name: 'US Chess, June 24, 2016', href: 'https://new.uschess.org/news/stoyko-and-ginsburg-are-us-senior-co-champs' },
-          { name: 'US Chess, December 29, 2016', href: 'https://new.uschess.org/news/chess-is-big-but-not-easy-at-the-new-orleans-pan-ams' },
-        ],
-      },
+      Y2016,
       {
         year: 2022,
         says: ['Adriana Schneider is elected president of the association on September 4.'],
