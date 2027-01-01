@@ -77,6 +77,7 @@ export function ResultsPage() {
           ) : data.events.length === 0 ? (
             <p className="rounded-lg border border-dashed border-hairline px-6 py-8 text-center text-sm text-ink-muted">
               {championshipOnly ? 'No State Championship results for this year yet.' : 'No finished tournaments yet.'}
+              {!championshipOnly && <span className="mt-1 block"><Link to="/tournaments" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">See upcoming tournaments</Link></span>}
             </p>
           ) : (
             <ul className="divide-y divide-hairline border-y border-hairline">

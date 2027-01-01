@@ -365,7 +365,7 @@ describe('GET /api/search: no column that is a person\'s name or private is read
     }
     expect(columns(rows.upcoming)).toEqual(['date', 'end_date', 'id', 'location', 'name', 'registration_closes_at', 'registration_status'])
     expect(columns(rows.results)).toEqual(['date', 'end_date', 'id', 'location', 'name'])
-    expect(columns(rows.partners)).toEqual(['city', 'end_date', 'id', 'link', 'name', 'start_date', 'state'])
+    expect(columns(rows.partners)).toEqual(['city', 'end_date', 'id', 'link', 'name', 'ours', 'start_date', 'state'])
     expect(columns(rows.clubs)).toEqual(['city', 'id', 'name', 'region'])
     expect(columns(rows.posts)).toEqual(['published_at', 'slug', 'title'])
     expect(columns(rows.champions)).toEqual(['kind', 'title', 'year'])

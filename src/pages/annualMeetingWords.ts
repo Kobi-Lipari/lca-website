@@ -8,6 +8,7 @@
 // and add no rule, quorum, date, fee or procedure. Until the owner has read them, the change that shows them is not
 // to go live. Plain words, American spelling, sentence case, no dashes inside sentences.
 
+import { recordsHome } from '@/lib/recordLinks'
 import type { MeetingCardWords, MeetingMinutesRowWords } from '@/areas/governance/components/MeetingBasics'
 
 /** Each card has a heading and its sentences, each shown as its own short paragraph. */
@@ -23,7 +24,7 @@ export const MEETING_CARDS: readonly MeetingCardWords[] = [
     title: 'What happens',
     lines: [
       'LCA holds the annual meeting once a year, in early September.',
-      'Members can vote at the meeting. The agenda is posted on this page when it is ready, and the minutes are posted on the Minutes page afterward.',
+      'Members can vote at the meeting. The agenda is posted on this page when it is ready, and the minutes are posted on the ' + recordsHome().name + ' page afterward.',
     ],
   },
   {

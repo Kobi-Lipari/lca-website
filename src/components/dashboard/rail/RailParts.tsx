@@ -4,6 +4,7 @@
 // words carry the status (the color and the icon only help), one row of an
 // entry, and the loading shape. Plain markup under the site's own tokens, so
 // the dark palette follows without a rule of its own.
+import { moneyWords } from '@domain/events/cancel'
 import { RoundLine, ScoreLine } from '@/components/dashboard/rail/PlayLine'
 import { Ban, Check, Clock, Hourglass, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -66,6 +67,7 @@ export function EntryRow({ reg, linkRef, pay, upcoming = false }: { reg: ApiRegi
       </div>
       <div className="flex shrink-0 items-center gap-3">
         <StatusChip status={entryStatus(reg)} />
+        {pay && !!reg.payment_amount && <span className="text-sm text-ink">Amount due: {moneyWords(reg.payment_amount)}</span>}
         {pay && <PayNowButton pay={pay} registrationId={reg.id} label={`Pay now, ${reg.is_child_entry && reg.player_name?.trim() ? `${reg.player_name.trim()}’s entry in ` : 'your entry in '}${name}`} className="px-3" />}
         <Link ref={linkRef} to={eventHref(reg)} aria-label={`View ${name}`} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-ink underline underline-offset-4">
           View

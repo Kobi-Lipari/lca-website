@@ -60,6 +60,8 @@ export interface ApiMyRegistration {
   waitlisted_at?: string | null
   /** Grade range the player confirmed, "min-max" (K = 0). */
   grade?: string | null
+  /** In dollars, from the entry's payment row; given while the entry is unpaid. */
+  payment_amount?: number
 }
 
 export async function createRegistration(

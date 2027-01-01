@@ -95,7 +95,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     `SELECT r.id, r.tournament_id, r.section, r.payment_status, r.withdrawn_at, r.waitlisted_at, r.registered_at,
             t.name AS tournament_name, t.date AS tournament_date, t.end_date AS tournament_end_date,
             t.location AS tournament_location,
-            t.status AS tournament_status
+            t.status AS tournament_status,
+            (SELECT pay.amount FROM payments pay WHERE pay.reference_id = r.id AND pay.type = 'tournament'
+              ORDER BY pay.created_at DESC, pay.rowid DESC LIMIT 1) AS payment_amount
        FROM registrations r
        JOIN tournaments t ON t.id = r.tournament_id
       WHERE r.member_id = ?
@@ -117,7 +119,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       first_name: child.first_name,
       last_name: child.last_name,
     },
-    registrations: await withCancelTimes(context.env.DB, results ?? []),
+    // The amount stays only on an unpaid entry with something due: what Pay now will charge.
+    registrations: await withCancelTimes(context.env.DB, (results ?? []).map(({ payment_amount, ...entry }) =>
+      entry.payment_status === 'pending' && payment_amount ? { ...entry, payment_amount } : entry)),
   }
   return jsonResponse(answer, 200, { 'Cache-Control': 'no-store' })
 }

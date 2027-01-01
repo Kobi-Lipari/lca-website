@@ -11,10 +11,11 @@
 //
 // - Tournaments: the listed LCA events whose last day is today or later in
 //   Louisiana, by their first day, each with its registration's state in
-//   words; then the partner events, the Gulf South clearinghouse's rows that
-//   are not the LCA's own, Louisiana's first and then the rest with their
-//   state, each going to its organizer's page, which the answer marks as
-//   leaving the site, with no tag and no count;
+//   words; then the Gulf South clearinghouse's rows that have no tournament
+//   page here, Louisiana's first and then the rest with their state, each
+//   going to its organizer's page, which the answer marks as leaving the
+//   site, or, for one of LCA's own with no such page, to its listing's page
+//   here, with no tag and no count;
 // - Clubs, by name, with their city and region;
 // - News: the posts published in the 24 months before today, newest first;
 // - Results: the listed LCA events whose last day was in the three years
@@ -176,6 +177,8 @@ interface PartnerRow {
   city: string | null
   state: string | null
   link: string | null
+  /** 1 when the listing's organizer is LCA. */
+  ours?: number | null
 }
 interface ClubRow {
   id: string
@@ -223,9 +226,15 @@ const RESULTS_SQL = `
    ORDER BY ${LAST_DAY} DESC, t.name ASC
    LIMIT ?`
 
-/** The partner events whose last day is today or later, Louisiana's first, each part by its first day. Today's rule keeps the LCA's own out. */
+/**
+ * The listings whose last day is today or later, Louisiana's first, each part by its first day. A listing that has a
+ * tournament page here (is_lca) is left out, since that page is already found. One of LCA's own with no such page is
+ * read with the rest, and told apart by a yes or no on who organizes it (the names isLcaOrganizer takes,
+ * domain/events/lcaListing.ts): the organizer's own words are never read here.
+ */
 const PARTNERS_SQL = `
-  SELECT id, name, start_date, end_date, city, state, link
+  SELECT id, name, start_date, end_date, city, state, link,
+         TRIM(organizer) COLLATE NOCASE IN ('louisiana chess association', 'lca') AS ours
     FROM clearinghouse
    WHERE is_lca = 0 AND COALESCE(NULLIF(end_date, ''), start_date) >= ?
    ORDER BY CASE WHEN state = 'LA' THEN 0 ELSE 1 END, start_date ASC, name ASC
@@ -326,13 +335,19 @@ function partnerPlace(row: PartnerRow): string | null {
   return [row.city, row.state].filter((part) => !!part && part.trim() !== '').join(', ') || null
 }
 
-function partnerItem(row: PartnerRow, href: string): SearchItem {
+/** Where a listing goes: its organizer's page, which leaves the site, or for LCA's own with no such page the listing's page here. Any other with no web address is not shown. */
+function partnerLink(row: PartnerRow): Pick<SearchItem, 'href' | 'external'> | null {
+  const href = webAddress(row.link)
+  if (href !== null) return { href, external: true }
+  return row.ours ? { href: `/tournaments/p/${encodeURIComponent(row.id)}` } : null
+}
+
+function partnerItem(row: PartnerRow, link: Pick<SearchItem, 'href' | 'external'>): SearchItem {
   return {
     id: `partner:${row.id}`,
     title: row.name,
     ...metaOf([day(row.start_date), partnerPlace(row)]),
-    href,
-    external: true,
+    ...link,
   }
 }
 
@@ -393,9 +408,9 @@ export function searchAnswer(rows: SearchRows, q: string, nowMs: number, windows
   }
   for (const row of rows.partners) {
     const last = lastDayOf(row.start_date, row.end_date)
-    const href = webAddress(row.link)
-    if (!named(row.name) || href === null || !ISO_DAY.test(last) || last < windows.today) continue
-    if (finds(row.name, row.city, row.state)) take('tournaments', () => partnerItem(row, href))
+    const link = partnerLink(row)
+    if (!named(row.name) || link === null || !ISO_DAY.test(last) || last < windows.today) continue
+    if (finds(row.name, row.city, row.state)) take('tournaments', () => partnerItem(row, link))
   }
   for (const row of rows.clubs) {
     if (named(row.name) && finds(row.name, row.city, isRegion(row.region) ? row.region : null)) take('clubs', () => clubItem(row))

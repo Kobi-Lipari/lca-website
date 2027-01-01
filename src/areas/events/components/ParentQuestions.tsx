@@ -53,7 +53,7 @@ function EventLink({ t }: { t: UnifiedTournament }) {
     ) : null
   }
   return (
-    <Button asChild variant="outline" className="mt-4 min-h-11">
+    <Button asChild variant="outline" className="mt-4 h-auto min-h-11 max-w-full py-2 text-center whitespace-normal">
       <a href={t.link} target="_blank" rel="noopener noreferrer">
         See the event on the organizer's site
         <ExternalLink aria-hidden="true" className="ml-1 size-4" />

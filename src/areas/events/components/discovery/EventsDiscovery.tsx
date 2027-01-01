@@ -226,7 +226,7 @@ export function EventsDiscovery() {
         ) : (
           <>
             {slow && <LoadNotice words={SLOW_WORDS} onRetry={() => { restartSlow(); answer.retry() }} className="mt-4" />}
-            <div className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
+            <div data-slot="tournament-list" className={sidePane ? 'mt-4 grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]' : 'mt-4'}>
               <div className="min-w-0">
                 {firstLoad ? (
                   <LoadingList words="Loading tournaments…" count={5} rowClass="h-24"><LoadingBody /></LoadingList>

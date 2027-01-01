@@ -469,7 +469,9 @@ describe('the six reads', () => {
     await readSearchRows(db, WINDOWS)
     const champions = asked.find((s) => /FROM state_champions/.test(s.sql))!.sql
     expect(champions).toMatch(/SELECT DISTINCT year, title, kind\s+FROM state_champions/)
-    for (const { sql } of asked) expect(sql).not.toMatch(/\b(?:champion|notes|photo_url|organizer|contact|contact_email|description|members|registrations|email)\b/)
+    // The one mention of an organizer is a yes or no on whether it is LCA; the column's words are not read.
+    const ownership = "TRIM(organizer) COLLATE NOCASE IN ('louisiana chess association', 'lca') AS ours"
+    for (const { sql } of asked) expect(sql.replace(ownership, '')).not.toMatch(/\b(?:champion|notes|photo_url|organizer|contact|contact_email|description|members|registrations|email)\b/)
   })
 })
 

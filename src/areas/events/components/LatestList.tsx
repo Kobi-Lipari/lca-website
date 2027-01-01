@@ -3,7 +3,7 @@
 // Latest: one dated list grouped by month, each row with its weekday date, its
 // category and its source mark. The one pin sits above the list and says in
 // words how long it stays. A post mirrored from the LCA Facebook page shows its
-// own text and photo, marked "From our Facebook page ↗", and links out to
+// own text and photo, marked "Facebook ↗", and links out to
 // Facebook unless it was promoted to a story of its own. Pictures hold their
 // box from the start (width, height and an aspect ratio) and load lazily below
 // the fold, so nothing moves when they arrive. No Facebook script loads.
@@ -13,6 +13,7 @@ import { Pin } from 'lucide-react'
 import type { LatestRow, PinnedRow } from '@domain/contracts'
 import { CATEGORY_LABELS } from '@domain/news/categories'
 import { monthHeading } from '@domain/news/months'
+import { shownSummary, shownTitle } from '@domain/news/mirrorDisplay'
 import { formatEventDate } from '@domain/format'
 import { Button } from '@/components/ui/button'
 import { FEATURES } from '@/lib/features'
@@ -28,16 +29,18 @@ function Mark({ row }: { row: LatestRow }) {
   if (row.source === 'lca') return <span className="text-ink-muted">LCA</span>
   return (
     <a href={row.facebook_url ?? FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
-      From our Facebook page ↗
+      Facebook ↗
     </a>
   )
 }
 
 function Row({ row, index, pinned }: { row: LatestRow; index: number; pinned?: PinnedRow }) {
   const external = row.href === null
+  const words = shownTitle(row)
+  const summary = shownSummary(row.title, row.summary)
   const title = external
-    ? <a href={row.facebook_url ?? FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold leading-snug text-ink hover:underline">{row.title}<span className="sr-only"> (on Facebook, opens in a new tab)</span></a>
-    : <Link to={row.href!} className="text-lg font-semibold leading-snug text-ink hover:underline">{row.title}</Link>
+    ? <a href={row.facebook_url ?? FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold leading-snug text-ink hover:underline">{words}<span className="sr-only"> (on Facebook, opens in a new tab)</span></a>
+    : <Link to={row.href!} className="text-lg font-semibold leading-snug text-ink hover:underline">{words}</Link>
   return (
     <li className="flex gap-4 py-4" data-source={row.source}>
       <div className="min-w-0 flex-1">
@@ -54,7 +57,7 @@ function Row({ row, index, pinned }: { row: LatestRow; index: number; pinned?: P
           <Mark row={row} />
         </p>
         {title}
-        {row.summary && <p className="mt-1 line-clamp-3 text-[15px] leading-relaxed text-ink-muted">{row.summary}</p>}
+        {summary && <p className="mt-1 line-clamp-3 text-[15px] leading-relaxed text-ink-muted">{summary}</p>}
       </div>
       {row.image_url && (
         <img
@@ -72,7 +75,7 @@ function Row({ row, index, pinned }: { row: LatestRow; index: number; pinned?: P
 }
 
 /** A row's title for the lead-and-list layout: no emoji, and words that still name the post where it held nothing else. */
-const plainTitle = (row: LatestRow) => withoutEmoji(row.title) || (row.source === 'facebook' ? 'Facebook post' : 'LCA post')
+const plainTitle = (row: LatestRow) => withoutEmoji(shownTitle(row)) || (row.source === 'facebook' ? 'Facebook post' : 'LCA post')
 
 /** A title that opens the post: on the site, or on Facebook for a mirrored post with no page of its own here. */
 function TitleLink({ row, className }: { row: LatestRow; className: string }) {
@@ -107,7 +110,7 @@ function LeadCard({ row, pinned }: { row: LatestRow; pinned: PinnedRow | null })
           <h3 className="mt-2 break-words text-2xl font-bold leading-tight text-ink sm:text-3xl">
             <TitleLink row={row} className="hover:underline" />
           </h3>
-          {row.summary && <p className="mt-3 line-clamp-4 text-[15px] leading-relaxed text-ink-muted">{row.summary}</p>}
+          {shownSummary(row.title, row.summary) && <p className="mt-3 line-clamp-4 text-[15px] leading-relaxed text-ink-muted">{shownSummary(row.title, row.summary)}</p>}
         </div>
       </div>
       <footer className="flex min-h-11 flex-wrap items-center gap-x-4 border-t border-hairline px-5 py-1 text-sm sm:px-6">

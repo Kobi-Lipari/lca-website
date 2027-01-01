@@ -1459,3 +1459,46 @@
 :root[data-look="new"] footer .flex > div {
   min-width: 0;
 }
+
+/*
+ * A printed page header (PageHero) is the words alone, dark on the paper, under the association's name: a browser
+ * prints no background, so the header's light words would all but vanish. It is found by the navy ground and gold
+ * rule it is drawn with. Its photo, trail and controls stay on the screen, and on the club page, the About pages and
+ * the tournament list so do the buttons, tabs and forms.
+ */
+@media print {
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold {
+    background: none !important;
+    color: #000 !important;
+  }
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold * {
+    color: #000 !important;
+  }
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold::before {
+    content: 'Louisiana Chess Association';
+    display: block;
+    padding: 0 1.5rem;
+    font-size: 0.875rem;
+  }
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold nav,
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold input,
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold select,
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold button,
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold [data-slot='button'],
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold [data-slot^='header-photo'],
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold [class*='border-white/10'],
+  :root[data-look="new"] section.bg-brand-navy.border-lca-gold .flex-shrink-0,
+  :root[data-look="new"] [data-slot='club-page'] form,
+  :root[data-look="new"] [data-slot='club-page'] [data-slot='button'],
+  :root[data-look="new"] [data-slot='club-page'] [role='tablist'],
+  :root[data-look="new"] [data-slot='about-strip'] ~ * form,
+  :root[data-look="new"] [data-slot='about-strip'] ~ * [data-slot='button'],
+  :root[data-look="new"] [data-slot='about-strip'] ~ * [role='tablist'],
+  :root[data-look="new"] [data-slot='tournament-list'] form,
+  :root[data-look="new"] [data-slot='tournament-list'] [data-slot='button'],
+  :root[data-look="new"] [data-slot='tournament-list'] [role='tablist'],
+  :root[data-look="new"] [data-slot='club-page'] a[href*='google.com/maps'],
+  :root[data-look="new"] [data-slot='about-strip'] {
+    display: none !important;
+  }
+}
