@@ -6,8 +6,8 @@
 // never touches the client — it's read here from a Cloudflare secret
 // and the response is our own clean JSON shape.
 //
-// FALLBACK BEHAVIOR: every successful fetch is saved into the
-// facebook_feed_cache D1 table. If the live Graph API call ever fails —
+// FALLBACK BEHAVIOR: every successful fetch that holds a post is saved into
+// the facebook_feed_cache D1 table. If the live Graph API call ever fails —
 // token expired, rate limited, Facebook down, network error — we serve
 // the last known-good cached posts instead of an error, so the feed
 // never goes visibly blank just because of a transient (or token-expiry)
@@ -195,6 +195,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // Facebook is always asked for the most, and the most is kept: the copy every visitor falls back on never
   // depends on the number one visitor asked for (?limit=1 once left a kept copy of one post).
   const posts = kept.slice(0, limit);
+
+  // An answer with nothing to show never takes the place of the kept copy: the kept one is answered, as when Facebook
+  // cannot be read, and Facebook is asked again soon. With no kept copy there is nothing to lose, and the answer is empty.
+  if (kept.length === 0) {
+    console.warn("facebook-posts: Facebook answered with no posts to show; the kept copy was left as it is");
+    const fallback = await servedFromCacheOrError(env, "Could not load Facebook posts");
+    if (fallback.ok) return fallback;
+    return new Response(JSON.stringify({ posts }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
+    });
+  }
 
   // Live fetch succeeded — persist it as the new fallback for next time.
   try {

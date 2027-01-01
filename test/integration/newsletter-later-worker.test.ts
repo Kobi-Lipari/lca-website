@@ -26,7 +26,7 @@
 //   draft to Start, Group email's tab, the Send's choice and a new time.
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STARTER_IDS } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { HELD_WORDS, WAITING_WORDS } from '../../domain/mail/sendLater'
@@ -40,6 +40,7 @@ import { starterLetter } from '../../functions/utils/mail/issues'
 import { LATER_JOB, sendDueLetter } from '../../functions/utils/mail/later'
 import { cleanLetterHtml } from '../../functions/utils/mail/letterClean'
 import { newsletterMailers } from '../../functions/utils/mail/listMailers'
+import { clearSiteSettingsCache } from '../../functions/utils/siteSettingsRead'
 import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
@@ -445,6 +446,41 @@ describe('(d) too late', () => {
     const { admin } = await people()
     await scheduledLetter(admin, { minutesAgo: 5 * 60 + 59 })
     expect((await phase()).letter.kind).toBe('started')
+  })
+})
+
+describe('(d) too late, with email paused in between', () => {
+  /** The pause's own line in the activity log, as Site settings writes it, `hoursAgo` hours ago. */
+  const paused = async (to: 'On' | 'Off', hoursAgo: number) => {
+    await env.DB.prepare(`INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES ('setting.emailPaused', ?, datetime('now', ?))`).bind(JSON.stringify({ value: to.toLowerCase(), events: [] }), `-${hoursAgo} hours`).run()
+    clearSiteSettingsCache()
+    await env.DB.prepare(`INSERT INTO admin_audit_log (id, actor_id, action, target_label, detail, created_at) VALUES (?, NULL, 'site_setting_set', 'Pause', ?, datetime('now', ?))`)
+      .bind(`pause-${++seq}`, JSON.stringify({ setting: 'emailPaused', from: to === 'On' ? 'Off' : 'On', to, events: [], reason: null }), `-${hoursAgo} hours`).run()
+  }
+  afterEach(async () => {
+    await env.DB.prepare(`DELETE FROM site_settings WHERE key = 'setting.emailPaused'`).run()
+    clearSiteSettingsCache()
+  })
+
+  it('a letter the pause held past the 6 hours is still scheduled to the page and closed to a save, and goes', async () => {
+    const { admin } = await people()
+    const letter = await scheduledLetter(admin, { minutesAgo: 20 * 60 })
+    await paused('On', 21)
+    await paused('Off', 1)
+    const page = await (await invoke(issueGet, { as: admin })).json<{ later: { status: string } }>()
+    expect(page.later.status).toBe('not_sent_yet')
+    const save = await invoke(issuePut, { method: 'PUT', as: admin, body: { id: letter.id, version: letter.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: '<p>Changed words.</p>' } })
+    expect(save.status).toBe(409)
+    expect((await phase()).letter.kind).not.toBe('held')
+  })
+
+  it('one more than 6 unpaused hours late is a draft again', async () => {
+    const { admin } = await people()
+    const letter = await scheduledLetter(admin, { minutesAgo: 9 * 60 })
+    await paused('On', 3)
+    await paused('Off', 1)
+    expect((await phase()).letter).toMatchObject({ kind: 'held', cause: 'tooLate' })
+    await expectHeld(letter, HELD_WORDS.tooLate, admin)
   })
 })
 

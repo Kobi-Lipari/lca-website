@@ -8,7 +8,8 @@
 // at most once every MIRROR_EVERY_SECONDS in a place: a marker in the edge cache says a run was started lately, and is put
 // down before the run begins so that a burst of visitors starts one run, not many. Every write the sync makes is safe to
 // repeat, so a second place starting a run of its own at the same time changes nothing. A run that cannot read Facebook
-// (no token, an expired token, Facebook down) leaves the rows as they are, and the page shows what it had.
+// (no token, an expired token, Facebook down), or that reads no posts at all, leaves the rows as they are, and the page
+// shows what it had.
 //
 // The Page's token stays in the function's secrets and is never written to a log or an answer.
 import { syncFacebookPosts, type MirroredPost, type SyncSummary } from './sync'
@@ -128,9 +129,13 @@ export async function refreshMirror(env: MirrorEnv, deps: RefreshDeps = {}): Pro
     permalinkUrl: p.permalink_url,
     fullPicture: p.full_picture ?? null,
   }))
-  // A full page says nothing of the posts older than its oldest; a short one is every post the Page has.
-  const oldest = posts.map((p) => p.createdTime).sort()[0]
-  const since = posts.length >= MIRROR_LIMIT && oldest ? oldest : '1970-01-01T00:00:00.000Z'
+  // An answer with no posts is not news that the Page has none: nothing is changed.
+  if (posts.length === 0) {
+    console.warn('news mirror: Facebook answered with no posts; nothing was changed')
+    return null
+  }
+  // The answer, full or short, says nothing of the posts older than its oldest: a short one may only be missing some.
+  const since = posts.map((p) => p.createdTime).sort()[0]
   try {
     return await syncFacebookPosts({
       db: env.DB,

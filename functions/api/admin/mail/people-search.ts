@@ -16,8 +16,9 @@
 //
 // The rules, as the picker has always offered members (GET /api/admin/members, read whole and searched in the
 // browser), but on the server and by name alone:
-// - Every member who is not a guest (a walk-in's stand-in account), as the member list reads them, but for three kinds
-//   of name this search never finds, so no name it answers can be, or give away, an address: a name with an @ in it;
+// - Every member who is not a guest (a walk-in's stand-in account) and has an account of their own: a child's profile,
+//   which a guardian holds, is never answered, since its mail is the guardian's. Nor are three
+//   kinds of name, which this search never finds, so no name it answers can be, or give away, an address: a name with an @ in it;
 //   a name that is the member's own email before its @, letter for letter, case blind; and the placeholder name of a
 //   past member whose name is still to be added (PAST_MEMBER_NAME, functions/utils/admin/pastMembers.ts), which tells
 //   no one apart. These members are not findable here; Group email's typed addresses still reach them.
@@ -58,10 +59,12 @@ export function containsPattern(words: string): string {
 }
 
 /**
- * Who this search can find, as SQL over `m` (members) with ?4 the placeholder name: not a guest; no @ in the name; not
+ * Who this search can find, as SQL over `m` (members) with ?4 the placeholder name: not a guest; not a child's profile
+ * (guardian_id); no @ in the name; not
  * the placeholder name; and not a name that is the member's own email before its @, case blind.
  */
 const FINDABLE = `m.role != 'guest'
+        AND m.guardian_id IS NULL
         AND instr(m.full_name, '@') = 0
         AND m.full_name != ?4
         AND (instr(m.email, '@') = 0 OR LOWER(TRIM(m.full_name)) != LOWER(substr(m.email, 1, instr(m.email, '@') - 1)))`

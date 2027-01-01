@@ -82,11 +82,15 @@ describe('refreshMirror', () => {
     expect((await rows()).map((r) => [r.slug, r.hidden_at])).toEqual([['fb-9', null]])
   })
 
-  it('never takes a post off the site on a short page of answers older than its time, and takes one off that a full window covered and lacks', async () => {
+  it('takes a post off the site only when an older one came back and it did not, whether the answer is short or full', async () => {
     await seedPost({ id: 'fb-5', slug: 'fb-5', title: 'Gone', source: 'facebook', facebookId: '5', facebookCreatedAt: '2026-12-10T00:00:00Z', published: '2026-12-10' })
-    // A short answer is every post the Page has, so a stored post it lacks is gone.
-    const summary = await refreshMirror(WITH_TOKEN, { fetch: graph([p('6')]) as unknown as typeof fetch, cache: cacheOf(), now: NOW })
+    // A short answer says nothing of a stored post older than its oldest: that one stays.
+    const short = await refreshMirror(WITH_TOKEN, { fetch: graph([p('6')]) as unknown as typeof fetch, cache: cacheOf(), now: NOW })
+    expect(short).toMatchObject({ inserted: 1, removed: 0 })
+    // One with an older post than the stored one, and not the stored one, says it is gone.
+    const summary = await refreshMirror(WITH_TOKEN, { fetch: graph([p('6'), p('4', { created_time: '2026-12-02T10:00:00+0000' })]) as unknown as typeof fetch, cache: cacheOf(), now: NOW })
     expect(summary).toMatchObject({ inserted: 1, removed: 1 })
+    expect((await rows()).find((r) => r.slug === 'fb-5')?.hidden_at).not.toBeNull()
     // A full answer covers only back to its oldest post, so an older stored post stays.
     await seedPost({ id: 'fb-old', slug: 'fb-old', title: 'Old', source: 'facebook', facebookId: 'old', facebookCreatedAt: '2026-01-01T00:00:00Z', published: '2026-01-01' })
     const full = Array.from({ length: MIRROR_LIMIT }, (_, i) => p(`f${i}`, { created_time: `2026-12-${String(19 - Math.floor(i / 2)).padStart(2, '0')}T10:00:00+0000` }))
@@ -94,6 +98,12 @@ describe('refreshMirror', () => {
     expect(again?.inserted).toBe(MIRROR_LIMIT)
     const old = (await rows()).find((r) => r.slug === 'fb-old')
     expect(old?.hidden_at).toBeNull()
+  })
+
+  it('changes nothing on an answer with no posts', async () => {
+    await seedPost({ id: 'fb-8', slug: 'fb-8', title: 'Kept', source: 'facebook', facebookId: '8', facebookCreatedAt: '2026-12-15T00:00:00Z', published: '2026-12-15' })
+    expect(await refreshMirror(WITH_TOKEN, { fetch: graph([]) as unknown as typeof fetch, cache: cacheOf(), now: NOW })).toBeNull()
+    expect((await rows()).map((r) => [r.slug, r.hidden_at])).toEqual([['fb-8', null]])
   })
 
   it('copies a picture only from Facebook\'s own hosts over https, and no more than a few megabytes', async () => {

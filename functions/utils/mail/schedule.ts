@@ -28,6 +28,7 @@
 
 import { STARTER_IDS } from '../../../domain/mail/letter'
 import { EMPTY_WORDS_HASH, holdsTimeSql, isUnchanged, sendAtWords, timeStanding, wordsHash } from '../../../domain/mail/sendLater'
+import { giveUpModifier } from './emailPauses'
 import { busyStatement, letterStateStatement, refusalOf, starterLetter, type BusyRow, type Refusal, type StateRow } from './issues'
 import { listMailerStanding } from './listMailers'
 import type { SendChoice } from './lists'
@@ -94,10 +95,10 @@ export const sameAddresses = (a: readonly string[], b: readonly string[]) => {
 /**
  * Who a letter goes to when it holds a time (rule 21): the choice stored with that time, or the list alone when none is
  * stored; null for a letter that holds no time, was set aside, or is more than 6 hours past its time (rule 19), a
- * draft, for which the request chooses as a Send does.
+ * draft, for which the request chooses as a Send does. `giveUpMs` is those 6 hours, longer by the time email was paused.
  */
-export function scheduledChoice(later: LetterLater | null, nowMs: number = Date.now()): SendChoice | null {
-  if (!later || later.sendAt === null || later.setAside || timeStanding(later.sendAt, nowMs) === 'too_late') return null
+export function scheduledChoice(later: LetterLater | null, nowMs: number = Date.now(), giveUpMs?: number): SendChoice | null {
+  if (!later || later.sendAt === null || later.setAside || timeStanding(later.sendAt, nowMs, giveUpMs) === 'too_late') return null
   return later.choice ?? { alsoEnded: false, extras: [] }
 }
 
@@ -242,6 +243,7 @@ export interface ScheduleArgs {
  */
 export async function scheduleIssue(db: D1Database, args: ScheduleArgs): Promise<ScheduleResult> {
   const choice = choiceJson(args.choice)
+  const modifier = await giveUpModifier(db)
   const [update, read, state, busy] = await db.batch([
     db
       .prepare(
@@ -250,12 +252,12 @@ export async function scheduleIssue(db: D1Database, args: ScheduleArgs): Promise
                 version = version + 1
           WHERE ${OPEN_AT_VERSION}
             AND NOT EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ?2 AND c.status = 'sending')
-            AND NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ?2 AND j.id <> ?1 AND ${holdsTimeSql('j.send_at')} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)`,
+            AND NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ?2 AND j.id <> ?1 AND ${holdsTimeSql('j.send_at', modifier)} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)`,
       )
       .bind(args.id, args.listId, args.version, args.sendAt, args.by, args.linkCheck, choice),
     scheduleStatement(db, args.id, args.listId),
     letterStateStatement(db, args.id, args.listId),
-    busyStatement(db, args.listId),
+    busyStatement(db, args.listId, modifier),
   ])
   const row = (read.results as ScheduleRow[])[0]
   const now = (state.results as StateRow[])[0]

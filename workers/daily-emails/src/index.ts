@@ -149,7 +149,7 @@ interface Env {
   SES_SECRET_ACCESS_KEY?: string
   /** The key the monthly check's Still accurate links are signed with, the same as the site's. Without it the check sends nothing. */
   SIGNING_SECRET?: string
-  /** The scoresheet photos (WS15), production's bucket. Without it the retention phase deletes no photo and says so. */
+  /** The scoresheet photos (WS15), production's bucket. Without it the retention phase has no photo to delete. */
   SCANS?: R2Bucket
 }
 

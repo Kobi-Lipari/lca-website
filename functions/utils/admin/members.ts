@@ -2,6 +2,7 @@ import type { Env, MemberRow } from '../../types'
 import { syncSupabaseUserMetadata } from '../supabase'
 import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/members/nameParts'
 import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
+import { dropLostPlayerFollows } from '../live/alertsDb'
 import { isMissingTableOrColumn } from '../clubs/migrationLag'
 import { pausedNow } from '../pauses'
 import { isValidUscfId } from '../uscf'
@@ -370,6 +371,7 @@ export async function updateMemberProfile(
       .run(),
     () => db.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?').bind(name.fullName, uscfId, id).run(),
   )
+  if (uscfId !== existing.uscf_id) await dropLostPlayerFollows(db, [existing.uscf_id])
 
   return getMemberById(db, id)
 }

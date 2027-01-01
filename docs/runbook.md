@@ -297,7 +297,7 @@ workflow's schedule line. That person needs email for failed workflows turned on
 | Daily emails | The daily run has recorded no rating check for 50 hours | Cloudflare, Workers and Pages, `lca-daily-emails`, **Logs** and the cron triggers |
 | Emails not sent | 3 or more emails did not go in a day | Admin, Activity, then the mail service's own page |
 | Job (name) | Its last run failed and no one has marked it seen, or it is overdue | Admin's Needs attention list; **Mark seen** once dealt with |
-| Listing sync | No Gulf South listing has been synced for 36 hours | Logs of `lca-clearinghouse-sync`, and the sheet it reads |
+| Listing sync | No Gulf South listing has been synced for 36 hours | Logs of `lca-clearinghouse-sync`, and the sheet it reads. Its last run on Admin, **Scheduled jobs**, says why. If it refused a sheet that was made much smaller on purpose, set `ACCEPT_SMALLER_SHEET = "true"` under `[vars]` in `workers/clearinghouse-sync/wrangler.toml` on `main` for one day, then take it out |
 | Mail archive, Mail forwarding | No message kept for 7 days, or 3 or more reached no one in a day | "Starting the mail archive" above; the Worker's logs |
 
 The limits are at the top of the script. The daily run keeps no record of its

@@ -73,7 +73,7 @@
 // announcement stays untouched; a subject a sender wrote is kept. The page
 // reads the letter again to see it (change E).
 import type { Env } from '../../../../types'
-import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
+import { GIVE_UP_HOURS, HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
   newsletterIssueSaveRequestSchema,
   type NewsletterIssueRefused,
@@ -83,6 +83,7 @@ import {
 import type { NewsletterLater } from '../../../../../domain/contracts/newsletter'
 import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
+import { limitWithPauses } from '../../../../utils/mail/emailPauses'
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
 import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
@@ -102,12 +103,13 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
  * Where a letter's time stands, from its row alone (rule 19), so a worker that stopped cannot leave a letter looking
  * scheduled for ever: from NOT_SENT_YET_MINUTES past its time "not sent yet", with the reason the worker wrote or the
  * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again:
+ * (GIVE_UP_HOURS made longer by any time email was paused, as `giveUpMs`);
  * for a list with no sender written, the cause it waited on (NO_SENDER_HELD_WORDS), as the worker writes it.
  */
-function standingOf(listId: string, later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
+function standingOf(listId: string, later: LetterLater | null, nowMs: number, giveUpMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
   const heldReason = later?.heldReason ?? null
   if (!later?.sendAt || !later.scheduledAt) return { status: 'draft', schedule: null, heldReason }
-  const standing = timeStanding(later.sendAt, nowMs)
+  const standing = timeStanding(later.sendAt, nowMs, giveUpMs)
   if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: listHasSender(listId) ? HELD_WORDS.tooLate : NO_SENDER_HELD_WORDS }
   const schedule = { sendAt: later.sendAt, scheduledBy: later.scheduledByName, scheduledAt: later.scheduledAt }
   if (standing === 'not_sent_yet') return { status: 'not_sent_yet', schedule, heldReason: heldReason ?? WAITING_WORDS.notPickedUp }
@@ -116,13 +118,14 @@ function standingOf(listId: string, later: LetterLater | null, nowMs: number): P
 
 /** What GET adds about sending the open letter later, read at the request. */
 async function laterOf(db: D1Database, listId: string, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
+  const now = Date.now()
   const later = await letterLater(db, listId, open.letter.id)
   const facts = await sendFacts(db, listId, open.letter.bodyHtml, later?.startedWordsHash ?? null)
   const choice = later?.choice ?? null
   // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
   const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
   return {
-    ...standingOf(listId, later, Date.now()),
+    ...standingOf(listId, later, now, await limitWithPauses(db, GIVE_UP_HOURS * 3_600_000, now)),
     choice: choice ? { alsoEnded: choice.alsoEnded, extraEmails: seesExtras || choice.extras.length === 0 ? [...choice.extras] : null, extraCount: choice.extras.length } : null,
     ...facts,
   }

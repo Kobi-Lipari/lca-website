@@ -68,12 +68,12 @@ describe('the photos', () => {
     expect(await runScanRetention(bindings)).toMatchObject({ photosDeleted: 0 })
   })
 
-  it('without the bucket bound, deletes no photo and says so, and still does the rest', async () => {
+  it('with no photo bucket configured, deletes no photo and says so, does the rest, and is a good run', async () => {
     const member = await seedMember()
     const old = await seedScannedGame({ memberId: member, photos: true })
     await age(old.jobId, 31)
     const counts = await runScanRetention({ DB: env.DB })
-    expect(counts.outcome).toBe('partial')
+    expect(counts.outcome).toBe('ok')
     expect(counts.detail).toMatch(/no photo was deleted/)
     expect(await inBucket(`scans/${old.jobId}/1`)).toBe(true)
   })

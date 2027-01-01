@@ -167,7 +167,8 @@ describe('followers', () => {
   async function follow(w: World) {
     const watcher = await person('Wes', 'wes@sample.test.lca')
     const eventWatcher = await person('Eve', 'eve@sample.test.lca')
-    await env.DB.prepare("UPDATE members SET uscf_id = '12345678' WHERE id = ?").bind(w.adult).run()
+    // Wes holds the ID too, which is what lets him follow that player.
+    await env.DB.prepare("UPDATE members SET uscf_id = '12345678' WHERE id IN (?, ?)").bind(w.adult, watcher).run()
     await env.DB.prepare("INSERT INTO follows (member_id, target_kind, target_key) VALUES (?, 'player', '12345678'), (?, 'event', ?)").bind(watcher, eventWatcher, w.tournamentId).run()
     return { watcher, eventWatcher }
   }
@@ -185,7 +186,7 @@ describe('followers', () => {
     const queued = await rows()
     expect(queued.map((r) => r.email).sort()).toEqual(['ada@sample.test.lca', 'eve@sample.test.lca', 'pat@sample.test.lca', 'wes@sample.test.lca'])
     const wes = JSON.parse(queued.find((r) => r.email === 'wes@sample.test.lca')!.payload_json)
-    expect(wes.lines).toEqual([{ name: 'Ada', text: 'Open', reason: 'follower' }])
+    expect(wes.lines).toEqual([{ name: 'Ada', text: 'Open', reason: 'follower', follow: { memberId: f.watcher, key: '12345678' } }])
     expect(queued.find((r) => r.email === 'wes@sample.test.lca')!.dedupe_key).toBe(`round:${w.tournamentId}:3:${await sectionId(w.tournamentId, 'Open')}:${f.watcher}`)
     const eve = JSON.parse(queued.find((r) => r.email === 'eve@sample.test.lca')!.payload_json)
     expect(eve.lines[0]).toMatchObject({ name: 'Sample Open', reason: 'follower' })

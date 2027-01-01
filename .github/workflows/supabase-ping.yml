@@ -1,12 +1,33 @@
 name: Keep Supabase Alive
 
+# Calls the sign-in service with the public key the site itself ships
+# (VITE_SUPABASE_ANON_KEY in wrangler.toml, which every visitor's browser
+# holds), so no secret is needed here. /auth/v1/settings is an address that key
+# may read; /rest/v1/ answers 401 to it. Any answer but a good one fails the run.
+
 on:
   schedule:
     - cron: '0 9 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Ping Supabase
-        run: curl ${{ secrets.SUPABASE_URL }}/rest/v1/
+        run: |
+          set -euo pipefail
+          value() { sed -n "s/^$1 = \"\([^\"]*\)\".*/\1/p" wrangler.toml | head -n 1; }
+          url=$(value VITE_SUPABASE_URL)
+          key=$(value VITE_SUPABASE_ANON_KEY)
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "::error::VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY was not found in wrangler.toml."
+            exit 1
+          fi
+          curl -fsS --retry 3 --retry-delay 10 --max-time 30 -o /dev/null -H "apikey: $key" "$url/auth/v1/settings"
+          echo "The sign-in service answered."

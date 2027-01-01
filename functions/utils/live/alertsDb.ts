@@ -99,7 +99,13 @@ export interface FollowerRow {
   key: string
 }
 
-/** The people who follow the event, or one of the players (by US Chess id) in it. */
+/**
+ * SQL for a player follow `f` whose holder may follow that player now, by mayFollowPlayer's rule: the player is the
+ * holder or a child of theirs. Asked again at every send, since the right can end after the follow was made.
+ */
+const STILL_ALLOWED = `EXISTS (SELECT 1 FROM members p WHERE p.uscf_id = f.target_key AND (p.id = f.member_id OR p.guardian_id = f.member_id))`
+
+/** The people who follow the event, or one of the players (by US Chess id) in it and may still follow that player. */
 export async function readFollowers(db: D1Database, tournamentId: string, playerKeys: readonly string[]): Promise<FollowerRow[]> {
   const rows: FollowerRow[] = []
   const event = await db
@@ -117,7 +123,7 @@ export async function readFollowers(db: D1Database, tournamentId: string, player
       .prepare(
         `SELECT f.member_id AS memberId, m.email AS email, f.target_kind AS kind, f.target_key AS key
            FROM follows f JOIN members m ON m.id = f.member_id
-          WHERE f.target_kind = 'player' AND f.target_key IN (${chunk.map(() => '?').join(', ')})`,
+          WHERE f.target_kind = 'player' AND f.target_key IN (${chunk.map(() => '?').join(', ')}) AND ${STILL_ALLOWED}`,
       )
       .bind(...chunk)
       .all<FollowerRow>()
@@ -132,7 +138,13 @@ export interface RoundAlertPayload {
   tournamentName: string
   round: number
   subject: string
-  lines: Array<{ name: string; text: string; reason: 'player' | 'guardian' | 'follower' }>
+  lines: Array<{
+    name: string
+    text: string
+    reason: 'player' | 'guardian' | 'follower'
+    /** On a line got by following a player: who follows, and the US Chess id followed, asked about again as it is sent. */
+    follow?: { memberId: string; key: string }
+  }>
   /** The members whose switches the email's unsubscribe link turns off. */
   memberIds: string[]
   /** When the round starts, in epoch milliseconds, for the quiet-hours exception; null when no time is set. */
@@ -419,6 +431,24 @@ export async function mayFollowPlayer(db: D1Database, memberId: string, uscfId: 
     .bind(uscfId, memberId)
     .first()
   return row !== null
+}
+
+/**
+ * Removes the follows of these players (by US Chess ID) whose holder may no longer follow them: called after a member's
+ * ID changes, or a member or child's profile is removed. It never fails the change it follows: a follow it could not
+ * remove gets no email all the same (readFollowers).
+ */
+export async function dropLostPlayerFollows(db: D1Database, uscfIds: readonly (string | null | undefined)[]): Promise<void> {
+  const keys = [...new Set(uscfIds.filter((k): k is string => !!k))]
+  if (keys.length === 0) return
+  try {
+    await guarded(() => db
+      .prepare(`DELETE FROM follows AS f WHERE f.target_kind = 'player' AND f.target_key IN (SELECT value FROM json_each(?)) AND NOT ${STILL_ALLOWED}`)
+      .bind(JSON.stringify(keys))
+      .run())
+  } catch (err) {
+    console.error('follows: a follow that is no longer allowed could not be removed', err instanceof Error ? err.message : 'unknown error')
+  }
 }
 
 /** Whether an event may be followed: it exists and is listed (a draft or hidden event answers as if it were not there). */

@@ -89,6 +89,7 @@ import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
 import { drainCampaign, letterEmailBytes, letterLook, typedAddresses } from '../../../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { letterToTest, sendGap, type Refusal } from '../../../../../utils/mail/issues'
+import { limitWithPauses } from '../../../../../utils/mail/emailPauses'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
 import { LIST_ALONE, createLetterCampaign, listCounts, type SendChoice } from '../../../../../utils/mail/lists'
 import {
@@ -113,7 +114,7 @@ import {
   sendTooLong,
 } from '../../../../../utils/mail/newsletterAnswers'
 import { announcementCauseOf } from '../../../../../utils/mail/eventFacts'
-import { announcementRefusalWords } from '../../../../../../domain/mail/sendLater'
+import { GIVE_UP_HOURS, announcementRefusalWords } from '../../../../../../domain/mail/sendLater'
 import { NEWSLETTER_MAX_EXTRA_EMAILS } from '../../../../../../domain/mail/typedAddresses'
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
@@ -165,7 +166,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (typed.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
   // Rule 21: a letter that holds a time goes to the choice stored with it, for the count and the send alike.
   const later = MAIL_LATER_ON ? await letterLater(db, listId, named.issueId) : null
-  const kept = scheduledChoice(later)
+  const kept = later?.sendAt ? scheduledChoice(later, Date.now(), await limitWithPauses(db, GIVE_UP_HOURS * 3_600_000)) : null
   // The stored choice is the letter's at its own version: a request made from an older read is refused before it is used.
   if (later && (kept || named.keepStoredExtras === true) && later.version !== named.version) {
     const stale = await letterToTest(db, listId, named.issueId, named.version)

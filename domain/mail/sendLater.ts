@@ -405,9 +405,10 @@ export const GIVE_UP_MODIFIER = `-${GIVE_UP_HOURS} hours`
 /**
  * SQL for "this letter holds a time", the one test every check that a letter is scheduled makes: a time is set and it is
  * not more than GIVE_UP_HOURS past, so a letter the worker never held is a draft everywhere once that has passed (rule
- * 19). `column` is the send_at column as the statement names it, such as "i.send_at". Holds only constants.
+ * 19). `column` is the send_at column as the statement names it, such as "i.send_at", and `modifier` how far back the
+ * time may be: GIVE_UP_MODIFIER, or longer by the time email was paused (functions/utils/mail/emailPauses.ts).
  */
-export const holdsTimeSql = (column: string): string => `(${column} IS NOT NULL AND ${column} >= datetime('now', '${GIVE_UP_MODIFIER}'))`
+export const holdsTimeSql = (column: string, modifier: string = GIVE_UP_MODIFIER): string => `(${column} IS NOT NULL AND ${column} >= datetime('now', '${modifier}'))`
 
 /** How long after its time a letter not yet sent reads "Not sent yet" on the page, whatever the worker last wrote (rule 19). */
 export const NOT_SENT_YET_MINUTES = 15
@@ -563,12 +564,13 @@ export function waitingWordsOf(kind: HeldWordsKind): Readonly<Record<keyof typeo
 /**
  * Where a letter's time stands at `nowMs`, read from send_at alone (rule 19): 'scheduled' until NOT_SENT_YET_MINUTES
  * past it, 'not_sent_yet' from then, and 'too_late' from GIVE_UP_HOURS past it, when the letter counts as a draft
- * whether or not the worker has run. Null for a text not in send_at's form.
+ * whether or not the worker has run. `giveUpMs` is GIVE_UP_HOURS, or longer by the time email was paused. Null for a
+ * text not in send_at's form.
  */
-export function timeStanding(sendAt: string, nowMs: number): 'scheduled' | 'not_sent_yet' | 'too_late' | null {
+export function timeStanding(sendAt: string, nowMs: number, giveUpMs: number = GIVE_UP_HOURS * 60 * MINUTE_MS): 'scheduled' | 'not_sent_yet' | 'too_late' | null {
   const ms = fromSendAt(sendAt)
   if (!Number.isFinite(ms)) return null
-  if (nowMs > ms + GIVE_UP_HOURS * 60 * MINUTE_MS) return 'too_late'
+  if (nowMs > ms + giveUpMs) return 'too_late'
   if (nowMs >= ms + NOT_SENT_YET_MINUTES * MINUTE_MS) return 'not_sent_yet'
   return 'scheduled'
 }

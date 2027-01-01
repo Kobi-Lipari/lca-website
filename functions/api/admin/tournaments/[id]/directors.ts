@@ -19,6 +19,9 @@ import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 /** The 403 of a regional representative who names themselves a director of an event they run as the representative. */
 export const NO_SELF_DIRECTOR = 'You run this event as its regional representative, so you cannot name yourself a director.'
 
+/** The 400 of a child's profile named as a director: it has no sign-in of its own. */
+export const NO_CHILD_DIRECTOR = "A child's profile cannot be a director. Choose an adult's own account."
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 /** The directors with each email left out, the key kept as null. */
@@ -206,14 +209,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const targetMember = await context.env.DB.prepare(
-    'SELECT id, full_name, role FROM members WHERE id = ?',
+    'SELECT id, full_name, role, guardian_id FROM members WHERE id = ?',
   )
     .bind(body.memberId)
-    .first<{ id: string; full_name: string; role: string }>()
+    .first<{ id: string; full_name: string; role: string; guardian_id: string | null }>()
 
   if (!targetMember || targetMember.role === 'guest') {
     return errorResponse('Member not found', 404)
   }
+  if (targetMember.guardian_id !== null) return errorResponse(NO_CHILD_DIRECTOR, 400)
 
   await context.env.DB.prepare(
     `INSERT OR IGNORE INTO tournament_directors (tournament_id, member_id)

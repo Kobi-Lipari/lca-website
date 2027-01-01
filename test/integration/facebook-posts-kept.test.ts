@@ -16,17 +16,19 @@ const graphPosts = Array.from({ length: 8 }, (_, i) => ({
 }))
 
 let asked = 0
+let answer: unknown[] = graphPosts
 let harnessFetch: typeof fetch
 beforeEach(async () => {
   resetHarness()
   asked = 0
+  answer = graphPosts
   await env.DB.prepare(`INSERT INTO facebook_feed_cache (id, posts_json, cached_at) VALUES (1, '[]', NULL) ON CONFLICT(id) DO UPDATE SET posts_json = '[]', cached_at = NULL`).run()
   harnessFetch = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     if (!url.startsWith('https://graph.facebook.com/')) return harnessFetch(input, init)
     asked += 1
-    return new Response(JSON.stringify({ data: graphPosts }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ data: answer }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }) as typeof fetch
 })
 afterEach(() => { globalThis.fetch = harnessFetch })
@@ -56,5 +58,25 @@ describe('GET /api/facebook-posts', () => {
     await env.DB.prepare(`UPDATE facebook_feed_cache SET cached_at = datetime('now', '-11 minutes') WHERE id = 1`).run()
     await get()
     expect(asked).toBe(2)
+  })
+
+  it('leaves the kept copy alone when Facebook answers with no posts, and answers from it', async () => {
+    await get()
+    await env.DB.prepare(`UPDATE facebook_feed_cache SET cached_at = datetime('now', '-11 minutes') WHERE id = 1`).run()
+    answer = []
+    const res = await get()
+    expect(res.status).toBe(200)
+    const body = await res.json<{ posts: unknown[]; stale?: boolean }>()
+    expect(body.posts).toHaveLength(graphPosts.length)
+    expect(body.stale).toBe(true)
+    expect(await keptCount()).toBe(graphPosts.length)
+  })
+
+  it('answers an empty list when there is no kept copy either, and still keeps nothing', async () => {
+    answer = []
+    const res = await get()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ posts: [] })
+    expect((await env.DB.prepare('SELECT cached_at FROM facebook_feed_cache WHERE id = 1').first<{ cached_at: string | null }>())!.cached_at).toBeNull()
   })
 })
