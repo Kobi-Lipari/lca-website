@@ -63,6 +63,21 @@ describe('the public seat reads leave an unlisted seat out', () => {
     expect(shown).toMatchObject({ slug: 'sample-listed-seat', role: 'Sample listed seat', holder_name: 'Sample Holder Ten', holder_count: 1 })
   })
 
+  it('GET /api/board/seats says when a seat last changed hands', async () => {
+    const { listed } = await seedBoth()
+    const changed = async () => {
+      const res = await invoke(seatsGet, { path: '/api/board/seats' })
+      const body = await res.json<{ seats: Array<{ id: string; changed_at: string | null }> }>()
+      return body.seats.find((s) => s.id === listed)!.changed_at
+    }
+    await env.DB.prepare(`UPDATE board_seat_assignments SET started_at = '2030-01-02 03:04:05' WHERE seat_id = ?`).bind(listed).run()
+    expect(await changed()).toBe('2030-01-02 03:04:05')
+    await env.DB.prepare(`UPDATE board_seat_assignments SET ended_at = '2030-02-03 04:05:06' WHERE seat_id = ?`).bind(listed).run()
+    expect(await changed()).toBe('2030-02-03 04:05:06')
+    await env.DB.prepare(`DELETE FROM board_seat_assignments WHERE seat_id = ?`).bind(listed).run()
+    expect(await changed()).toBeNull()
+  })
+
   it('GET /api/governance/board holds no trace of it, signed out or signed in, and the listed seat is there', async () => {
     const { unlisted, listed, holder } = await seedBoth()
     for (const as of [undefined, holder]) {

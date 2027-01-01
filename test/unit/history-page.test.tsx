@@ -74,10 +74,17 @@ describe('the dates', () => {
       return own
     }), ...PRESIDENTS.map((p) => p.source.href)]
     for (const href of links) {
-      if (href === '/champions' || href === '/about/minutes') continue
+      if (href === '/champions' || /^\/about\/records\/[0-9a-f]{16}$/.test(href)) continue
       expect(href).toMatch(/^https:\/\//)
       expect(HOSTS, href).toContain(new URL(href).host)
     }
+  })
+
+  it('send each minutes source among the presidents to that one record', () => {
+    const minutes = PRESIDENTS.filter((p) => /minutes/.test(p.source.name))
+    expect(minutes.length).toBeGreaterThan(0)
+    for (const p of minutes) expect(p.source.href, p.source.name).toMatch(/^\/about\/records\/[0-9a-f]{16}$/)
+    expect(new Set(minutes.map((p) => p.source.href)).size).toBe(minutes.length)
   })
 
   it('show a clipping only from a publication of 1930 or earlier, a small file of the size written', () => {

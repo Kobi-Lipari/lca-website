@@ -337,7 +337,7 @@ export function LongerHistoryTimeline() {
       <section aria-labelledby="looking-for" className="mt-12">
         <h2 id="looking-for" className={RULED_HEADING}>What we are still looking for</h2>
         <p className="text-base leading-relaxed text-ink">
-          Most of the presidents after 1955, who held the title from 1918 to 1945, and old LCA newsletters, programs and photos. If you have any of these,{' '}
+          Most of the presidents between 1955 and 2022, who held the title from 1918 to 1945, and old LCA newsletters, programs and photos. If you have any of these,{' '}
           <Link to={PAGES.contact.path} className={TEXT_LINK}>write to us</Link>.
         </p>
       </section>

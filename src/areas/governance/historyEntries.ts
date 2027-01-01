@@ -636,7 +636,7 @@ export const LONGER_PARTS: readonly HistoryPart[] = [
 ]
 
 // Show 1909 and 1915 apart from 1947 on: no source found joins them.
-// The year is the year of election or of the report. None found for 1956 to about 2008.
+// The year is the year of election or of the report. None found for 1956 to 2009.
 export const PRESIDENTS: readonly { year: number; name: string; home?: string; source: HistorySource }[] = [
   { year: 1909, name: 'Judge L. L. Labatt', home: 'New Orleans', source: { name: 'Chicago Sunday Tribune, January 2, 1910', href: FOUNDING_NOTICE_HREF } },
   { year: 1915, name: 'Judge L. L. Labatt', home: 'New Orleans', source: { name: 'Pittsburgh Gazette Times, September 26, 1915', href: archive('per_j-ba04ztb30c_the-gazette-times_1915-09-26', 42) } },
@@ -649,9 +649,13 @@ export const PRESIDENTS: readonly { year: number; name: string; home?: string; s
   { year: 1953, name: 'Dr. Eugene P. Watson', home: 'Natchitoches', source: { name: 'Current Sauce, September 1953', href: archive('CURRENTSAUCE19531954_NSULA', 4) } },
   { year: 1954, name: 'Otto Claitor', home: 'Baton Rouge', source: { name: 'Chess Life, September 20, 1954', href: chessLife('1954/1954_09_2', 1) } },
   { year: 1955, name: 'A. L. McAuley', home: 'New Orleans', source: { name: 'Chess Life, September 20, 1955', href: chessLife('1955/1955_09_2', 3) } },
+  { year: 2010, name: 'Sid Souvey', source: { name: 'Annual meeting minutes, 2010', href: '/about/records/96c2cc17af024ac1' } },
+  { year: 2012, name: 'James Rousselle', source: { name: 'Annual meeting minutes, 2012', href: '/about/records/378c7a9e95664a39' } },
   { year: 2022, name: 'Adriana Schneider', source: { name: 'LCA update, September 29, 2022', href: 'https://groups.google.com/g/louisiana-chess-association/c/9FY_h-CHKYs' } },
-  { year: 2025, name: 'Stewart Krielow', source: { name: 'Annual meeting minutes, September 3, 2025', href: '/about/minutes' } },
-  { year: 2026, name: 'Alton Jamison', source: { name: 'Annual meeting minutes, September 7, 2026', href: '/about/minutes' } },
+  { year: 2023, name: 'Nick Matta', source: { name: 'Annual meeting minutes, September 3, 2023', href: '/about/records/2d2fcb92e6454abb' } },
+  { year: 2024, name: 'Stewart Krielow', source: { name: 'Annual meeting minutes, September 2, 2024', href: '/about/records/097bf576bcd24ca8' } },
+  { year: 2025, name: 'Stewart Krielow', source: { name: 'Annual meeting minutes, September 1, 2025', href: '/about/records/32ae2a9be5864e44' } },
+  { year: 2026, name: 'Alton Jamison', source: { name: 'Annual meeting minutes, September 7, 2026', href: '/about/records/0f747c4bb3626f6c' } },
 ]
 
 /**

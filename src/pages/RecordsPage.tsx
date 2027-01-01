@@ -26,7 +26,7 @@ import { lastUpdatedWords, latestStamp } from '@/areas/governance/lastUpdated'
 import { KIND_FILTERS, KIND_NAME, SHEET, type KindFilter } from '@/areas/governance/recordKinds'
 import { matchParts, recordMatches, recordWords } from '@/areas/governance/recordSearch'
 import { recordBlocks, recordParts, type RecordBlock } from '@/areas/governance/recordText'
-import { useRecords } from '@/areas/governance/useRecords'
+import { searched, useRecords } from '@/areas/governance/useRecords'
 import { LoadNotice } from '@/components/LoadNotice'
 import { LoadingRows } from '@/components/layout/LoadingRows'
 import type { TrailStep } from '@/components/PageSeal'
@@ -69,9 +69,11 @@ export function RecordsPage() {
   // Admins, the President and the Secretary - Treasurer manage the records.
   const canEdit = canEditGovernance(role, seats)
   const { docs, failed, again } = useRecords()
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => searched.get(key) ?? '')
+  // The type filter changes the entry's key, so the words are noted under each.
+  useEffect(() => { searched.set(key, query) }, [key, query])
   const kind: KindFilter | null = KIND_FILTERS.find((f) => `#${f.kind}` === hash)?.kind ?? null
   const shown = useMemo(() => (docs ?? []).filter((d) => recordKind(d) !== null), [docs])
   const current = currentBylaws(shown)

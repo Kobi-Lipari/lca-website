@@ -29,7 +29,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
             s.photo_url,
             s.bio,
             COALESCE(GROUP_CONCAT(m.full_name, ' & '), s.name) AS holder_name,
-            COUNT(a.id) AS holder_count
+            COUNT(a.id) AS holder_count,
+            (SELECT MAX(COALESCE(h.ended_at, h.started_at)) FROM board_seat_assignments h WHERE h.seat_id = s.id) AS changed_at
        FROM board_members s
        LEFT JOIN board_seat_assignments a
               ON a.seat_id = s.id AND a.ended_at IS NULL
