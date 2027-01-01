@@ -201,6 +201,8 @@ const householdPlayerRequestSchema = z.looseObject({
   gradeRange: gradeRangeSchema.optional(),
   /** The payer is 65 or older (a Senior membership), as /membership asks. */
   senior: z.boolean().optional(),
+  /** The payer is a student under 18 buying their own Scholastic membership (joinAndEnter). */
+  student: z.boolean().optional(),
 })
 
 /**
@@ -213,6 +215,8 @@ export const householdCheckoutRequestSchema = z.looseObject({
   players: z.array(householdPlayerRequestSchema, { error: 'Choose who is playing.' }),
   /** Takes the Family plan or the separate memberships when both are valid; the cheapest is used when left out. */
   prefer: z.enum(['family', 'separate']).optional(),
+  /** The tick for a child's Scholastic membership (joinAndEnter): the child is the payer's, under 18 and a student. */
+  childrenConfirmed: z.boolean().optional(),
 })
 
 const householdOrderStatusSchema = z.enum(['pending', 'paid', 'review', 'expired', 'cancelled', 'released'])

@@ -239,6 +239,8 @@ export interface HouseholdPlayerRequest {
   gradeRange?: string | null
   /** The payer is 65 or older, as the membership page asks it. */
   senior?: boolean
+  /** The payer is a student under 18 (joinAndEnter). */
+  student?: boolean
 }
 
 /** What POST /api/registrations/household answers (householdCheckoutResponseSchema). */
@@ -262,6 +264,7 @@ export async function startHouseholdCheckout(body: {
   idempotencyKey: string
   players: HouseholdPlayerRequest[]
   prefer?: 'family' | 'separate'
+  childrenConfirmed?: boolean
 }): Promise<ApiHouseholdOrderAnswer> {
   const response = await fetch('/api/registrations/household', {
     method: 'POST',

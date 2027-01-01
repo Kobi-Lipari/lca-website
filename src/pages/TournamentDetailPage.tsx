@@ -38,7 +38,7 @@ import { asksGrade, chosenFrom, chosenQuery, confirmedRange, NO_TICKS, type Grad
 import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'; import { NotFoundBody } from '@/components/NotFoundBody'
 import { useMyEntryMarks } from '@/areas/events/myEntries'; import { useNow } from '@/hooks/useNow'; import { confirmButtonWords, PAY_AFTER_ENTRY_GIVE_UP_MS, paymentAfterEntry } from '@/areas/registration/payAfterEntry'; import { ChangeSection, shouldOfferSectionChange } from '@/areas/registration'
-import { FamilyRegistrationPanel, UsChessIdBox, UsChessJoinLine, US_CHESS_ID_TYPED } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks } from '@/areas/registration'
+import { FamilyRegistrationPanel, UsChessIdBox, UsChessJoinLine, US_CHESS_ID_TYPED } from '@/areas/households/components/FamilyRegistrationPanel'; import { HouseholdRegisterLinks, keepJoinChoices, keepReturnEvent, useMembershipAtEntry, type JoinChoices } from '@/areas/registration'; import { ApiError } from '@/lib/http'; import { MEMBERSHIP_NEEDED_CODE, needsMembershipAtCheckout } from '@domain/membership/requirement'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime, spellTimeControl } from '@/lib/format'
@@ -57,6 +57,9 @@ const statusConfig: Record<TournamentStatus, { label: string; className: string 
 }
 
 const goldBtn = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
+
+/** The server's refusal of an entry or a payment for want of an LCA membership (joinAndEnter). */
+const isMembershipRefusal = (err: unknown) => err instanceof ApiError && (err.body as { code?: string } | undefined)?.code === MEMBERSHIP_NEEDED_CODE
 
 // ── Registration confirmation dialog ────────────────────────────────────────
 
@@ -467,6 +470,19 @@ export function TournamentDetailPage() {
     return () => { current = false }
   }, [id, user, refreshNow, backFromStripe, attempt])
 
+  // With joinAndEnter on, a player without the membership the event asks for goes on to the checkout that adds it.
+  const membershipAtEntry = useMembershipAtEntry(id ?? '', !!user)
+  const needsMembership = (holder: { membership_status: string | null; membership_expiry: string | null }) =>
+    membershipAtEntry.on && !!tournament && needsMembershipAtCheckout(holder, tournament, { forceAll: membershipAtEntry.forceAll })
+  const selfNeedsMembership = !!authMember && needsMembership(authMember)
+  const toJoinCheckout = (choices: JoinChoices) => {
+    keepJoinChoices(id!, choices)
+    navigate(`/tournaments/${encodeURIComponent(id!)}/register`)
+  }
+  const ownChoices = (): JoinChoices => ({ self: { selected: true, section: selectedSection, byes: selectedByes, ticks: gradeTicks } })
+  // A refusal for want of a membership on an entry already made leaves a way to the Membership page and back.
+  const [membershipMissing, setMembershipMissing] = useState(false)
+
   async function handleRegisterClick(e: FormEvent) {
     e.preventDefault()
     if (!id) return
@@ -500,6 +516,8 @@ export function TournamentDetailPage() {
     if (problem) { refuse(problem); return }
     setRegisterError(null)
     refreshNow()
+    const places = tournament?.seats_taken ?? roster.filter((p) => !p.withdrawn_at).length
+    if (selfNeedsMembership && !(tournament?.max_players && places >= tournament.max_players)) { toJoinCheckout(ownChoices()); return }
     setShowModal(true)
   }
 
@@ -543,6 +561,7 @@ export function TournamentDetailPage() {
       // The server's refusal of an account with no name yet sends the person to "Finish your profile" (its words show
       // while an admin is logged in as them).
       if (finishProfile.refused(err)) return
+      if (membershipAtEntry.on && isMembershipRefusal(err)) { toJoinCheckout(ownChoices()); return }
       setRegisterError(err instanceof Error ? err.message : 'Registration failed')
       // The refusal may mean the event filled, or the player got in from another tab: read it again, so the dialog
       // and the page offer what can be done now (the waitlist, say).
@@ -565,6 +584,10 @@ export function TournamentDetailPage() {
       const { paymentUrl } = await payRegistration(myRegistration.id)
       window.location.href = paymentUrl
     } catch (err) {
+      if (isMembershipRefusal(err) && tournament) {
+        keepReturnEvent({ path: `/tournaments/${tournament.id}`, name: tournament.name })
+        setMembershipMissing(true)
+      }
       setRegisterError(err instanceof Error ? err.message : 'Could not start payment')
     } finally {
       setPayingNow(false)
@@ -1222,6 +1245,9 @@ export function TournamentDetailPage() {
                     {registerError && (
                       <p className="text-sm text-destructive">{registerError}</p>
                     )}
+                    {membershipMissing && (
+                      <Button asChild variant="outline" className="min-h-11 w-full"><Link to="/membership">Get your LCA membership</Link></Button>
+                    )}
                     {!myWaitlisted && myRegistration.payment_status === 'paid' && tournament.status === 'upcoming' && !isCancelled(tournament.cancelled_at) && tournament.sections.length > 1 && (
                       <p className="text-sm text-muted-foreground">
                         To change your section, <Link to="/contact" className="font-medium text-ink underline">contact the organizers</Link>.
@@ -1414,8 +1440,14 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
+                      {selfNeedsMembership && !isFull && (
+                        <p data-slot="membership-needed" className="rounded-md border border-warn-300 bg-warn-50 p-2.5 text-sm text-warn-900">
+                          This event needs a current LCA membership, and you don't have one for its date. Add it at the next step and pay once for both.
+                        </p>
+                      )}
+
                       <Button type="submit" size="lg" className={cn('min-h-11 w-full', goldBtn)} disabled={registering || !!blockingProblem}>
-                        {registering ? 'Submitting…' : isFull ? 'Join the waitlist' : 'Register now'}
+                        {registering ? 'Submitting…' : isFull ? 'Join the waitlist' : selfNeedsMembership ? 'Continue: membership and entry' : 'Register now'}
                       </Button>
 
                       {!user && (
@@ -1441,6 +1473,7 @@ export function TournamentDetailPage() {
                     carried={chosenFrom(addressQuery, tournament)}
                     onFamily={setFamilyCount}
                     onOwnId={refreshMember}
+                    join={membershipAtEntry.on && !isFull ? { selfNeeds: selfNeedsMembership, childNeeds: needsMembership, go: toJoinCheckout } : undefined}
                   />
                 )}
 

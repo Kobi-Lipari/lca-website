@@ -31,6 +31,7 @@ import { batchRegistrationRequestSchema } from '../../../domain/contracts/regist
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
+import { membershipRefusal } from '../../utils/registration/membershipGate'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 import { pauseRefusal } from '../../utils/pauses'
 import { CANCELLED_REFUSALS, isCancelled } from '../../../domain/events/cancelled'
@@ -197,6 +198,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       )
     }
   }
+
+  // Every player needs a current LCA membership where the event asks for one (joinAndEnter).
+  const noMembership = await membershipRefusal(db, tournament, resolved.map((r) => r.memberId), payer.id)
+  if (noMembership) return noMembership
 
   // ── Checkout for the paid entries (before any rows exist) ────────────────
   const stamp = Date.now().toString(36)

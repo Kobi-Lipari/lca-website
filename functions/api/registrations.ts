@@ -23,6 +23,7 @@ import { formatDate } from '../../domain/format'
 import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../utils/registration/byes'
+import { membershipRefusal } from '../utils/registration/membershipGate'
 import {
   guardedEntryStatements,
   guardedWaitlistStatement,
@@ -199,6 +200,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return joinWaitlist()
     }
   }
+
+  // An entry needs a current LCA membership where the event asks for one (joinAndEnter). The waitlist above does
+  // not: nothing is charged or entered there.
+  const noMembership = await membershipRefusal(context.env.DB, tournament, [authed.member.id], authed.member.id)
+  if (noMembership) return noMembership
 
   const registrationId = newRegistrationId(tournament.id)
   const paymentId = `pay-${registrationId}`

@@ -108,17 +108,17 @@ describe('who may read and change the settings', () => {
 })
 
 describe('GET /api/admin/site-settings', () => {
-  it('shows all ten settings at the values the site runs with today, nobody having changed one', async () => {
+  it('shows all eleven settings at the values the site runs with today, nobody having changed one', async () => {
     flags.cardOn = true
     const admin = await seedAdmin()
     const body = await expectContract(await invoke(adminGet, { as: admin }), GET_RESPONSE)
     // The control room's pauses are listed only once they are on this site (sitePauses, off).
     expect(body.settings.map((s) => s.name)).toEqual(SETTING_NAMES.filter((n) => !isPause(n)))
-    expect(body.settings).toHaveLength(10)
+    expect(body.settings).toHaveLength(11)
     const values = Object.fromEntries(body.settings.map((s) => [s.name, s.value]))
     expect(values).toEqual({
       emailPaused: 'off', rosterShortNames: 'off', repEvents: 'off', tournamentResults: 'off', eventDayCard: 'all',
-      live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off', seatSecondStep: 'off',
+      live: 'off', memberImport: 'on', feedStaleNote: 'on', instagram: 'off', seatSecondStep: 'off', joinAndEnter: 'off',
     })
     for (const s of body.settings) {
       expect(s.changedAt, s.name).toBeNull()

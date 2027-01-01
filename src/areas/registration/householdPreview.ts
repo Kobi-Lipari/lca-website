@@ -42,6 +42,7 @@ export interface PreviewChoice {
 /** The payer's own word that they are 65 or older, as /membership asks it; LCA stores no age. */
 export interface PreviewOptions {
   senior?: boolean
+  student?: boolean
   prefer?: 'family' | 'separate'
   forceAll?: boolean
 }
@@ -68,6 +69,7 @@ export function previewHousehold(
       name: m.name,
       role: m.isPayer ? 'guardian' : 'child',
       senior: m.isPayer && options.senior === true,
+      student: m.isPayer && options.student === true,
       needsMembership: needsMembershipAtCheckout(
         { membership_status: m.membershipStatus, membership_expiry: m.membershipExpiry },
         { club_id: tournament.club_id, requires_lca_membership: tournament.requires_lca_membership, date: tournament.date },
