@@ -201,6 +201,7 @@ export function GovernanceDocuments({
   layout = 'accordion',
   onCount,
   gaps = false,
+  onChanged,
 }: {
   category: ApiGovernanceDocument['category']
   title: string
@@ -210,6 +211,8 @@ export function GovernanceDocuments({
   gaps?: boolean
   /** Told how many documents the list holds once it has loaded, and again whenever that changes. */
   onCount?: (count: number) => void
+  /** Told once a document has been added, changed or deleted here. */
+  onChanged?: () => void
 }) {
   const [docs, setDocs] = useState<ApiGovernanceDocument[]>([])
   const [loading, setLoading] = useState(true)
@@ -304,6 +307,7 @@ export function GovernanceDocuments({
       }
 
       cancelForm()
+      onChanged?.()
     } catch (err) {
       console.error('Failed to save document:', err)
       alert(err instanceof Error ? err.message : 'Failed to save document.')
@@ -317,6 +321,7 @@ export function GovernanceDocuments({
     await adminDeleteGovernanceDocument(id)
     setDocs((prev) => prev.filter((d) => d.id !== id))
     if (editingId === id) cancelForm()
+    onChanged?.()
   }
 
   useEffect(() => {
@@ -488,6 +493,7 @@ export function GovernanceSections({
   idOf,
   hideEmpty = false,
   onCounts,
+  onChanged,
 }: {
   sections: readonly GovernanceSection[]
   isAdmin: boolean
@@ -499,6 +505,8 @@ export function GovernanceSections({
   hideEmpty?: boolean
   /** Told each list's count as it is read; below zero for one that could not be read. */
   onCounts?: (counts: Partial<Record<string, number>>) => void
+  /** Told once a document in any of the lists has been added, changed or deleted. */
+  onChanged?: () => void
 }) {
   const [counts, setCounts] = useState<Partial<Record<string, number>>>({})
   const report = useCallback((category: string, count: number) => {
@@ -527,7 +535,7 @@ export function GovernanceSections({
           <Fragment key={section.category}>
             {loaded && at > 0 && between}
             <div id={idOf?.(section.category)} hidden={!loaded || !shown(section)}>
-              <SectionCounter section={section} isAdmin={isAdmin} layout={layout} report={report} />
+              <SectionCounter section={section} isAdmin={isAdmin} layout={layout} report={report} onChanged={onChanged} />
             </div>
           </Fragment>
         )
@@ -537,12 +545,13 @@ export function GovernanceSections({
 }
 
 /** One list, telling GovernanceSections its count under its own category. */
-function SectionCounter({ section, isAdmin, layout, report }: {
+function SectionCounter({ section, isAdmin, layout, report, onChanged }: {
   section: GovernanceSection
   isAdmin: boolean
   layout?: 'accordion' | 'preview'
   report: (category: string, count: number) => void
+  onChanged?: () => void
 }) {
   const onCount = useCallback((count: number) => report(section.category, count), [report, section.category])
-  return <GovernanceDocuments category={section.category} title={section.title} isAdmin={isAdmin} layout={layout} onCount={onCount} gaps={section.gaps} />
+  return <GovernanceDocuments category={section.category} title={section.title} isAdmin={isAdmin} layout={layout} onCount={onCount} gaps={section.gaps} onChanged={onChanged} />
 }

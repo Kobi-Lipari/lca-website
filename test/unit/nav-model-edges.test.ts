@@ -84,7 +84,7 @@ const EARLY: FeatureName[] = ['newAbout', 'newNews', 'newMembership', 'newClubs'
 
 /** One switch turned on over every switch off, with the chrome it draws in when it needs one. */
 const opened = (name: FeatureName): Features =>
-  withOn(name, ...(GATED.includes(name) ? CHROME : []), ...(name === 'eventStripLive' ? (['eventStrip'] as const) : []))
+  withOn(name, ...(GATED.includes(name) ? CHROME : []), ...(name === 'eventStripLive' ? (['eventStrip'] as const) : []), ...(name === 'recordsPage' ? (['newAbout'] as const) : []))
 
 /** Friday, October 23, 2026 at noon UTC. */
 const PEOPLE = navPersonas(new Date(Date.UTC(2026, 9, 23, 12)))
@@ -144,7 +144,8 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'Governance', off: '/governance/board', moves: ['newAbout', '/about/board'] },
     { label: 'Board and regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
     { label: 'Bylaws and rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
-    { label: 'Minutes', off: '/governance/minutes', moves: ['newAbout', '/about/minutes'] },
+    { label: 'Minutes', off: '/governance/minutes', moves: ['newAbout', '/about/minutes'], retires: 'recordsPage' },
+    { label: 'Records', off: '/about/records', opens: 'recordsPage' },
     { label: 'Annual meeting', off: '/meeting' },
     { label: 'State champions', off: '/champions', moves: ['newNews', '/about/champions'] },
     { label: 'Contact', off: '/contact' },
@@ -190,7 +191,7 @@ describe('the destinations brief 1.4 lists', () => {
       expect(isLive(id!, opened(row.opens))).toBe(true)
     } else if (row.retires) {
       expect(isLive(id!, ALL_OFF)).toBe(true)
-      expect(isLive(id!, withOn(row.retires))).toBe(false)
+      expect(isLive(id!, opened(row.retires))).toBe(false)
       expect(isLive(id!, withOff(row.retires))).toBe(true)
     } else {
       // A row of a page that exists today, which no switch takes away.

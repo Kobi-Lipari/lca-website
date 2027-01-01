@@ -69,7 +69,9 @@ export function homeGroups(emailLabel: string, mailing: boolean, archive = false
 export function homePath(id: HomeSection): string {
   if (id === 'home') return '/admin'
   // Minutes and documents are kept on their own public pages, where Admin's viewers also edit them.
+  if (id === 'minutes' && FEATURES.recordsPage) return `${navEntry('records').href}#manage`
   if (id === 'minutes') return navEntry('minutes').href ?? '/governance/minutes'
+  if (id === 'documents' && FEATURES.recordsPage) return `${navEntry('records').href}#manage`
   if (id === 'documents') return navEntry('bylawsRules').href ?? '/governance/bylaws'
   return `/admin/${id}`
 }

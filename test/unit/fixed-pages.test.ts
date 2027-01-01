@@ -21,7 +21,7 @@ const fileOf = (key: PageKey) => `functions${PAGES[key].path}.ts`
 
 /** The switches a page needs on to be drawn at its address, where it has any. */
 const NEEDS: Partial<Record<PageKey, FeatureName[]>> = {
-  board: ['newAbout'], bylaws: ['newAbout'], minutes: ['newAbout'], champions: ['championsPage'], sponsor: ['becomeSponsor'],
+  records: ['recordsPage'], board: ['newAbout'], bylaws: ['newAbout'], minutes: ['newAbout'], champions: ['championsPage'], sponsor: ['becomeSponsor'],
   search: ['siteSearch'], suggestClub: ['newClubs'], results: ['newNews'], join: ['joinPath'], give: ['newMembership'],
 }
 
@@ -54,10 +54,11 @@ describe('the fixed pages', () => {
     if (asked) expect(NEEDS[key], key).toContain(asked)
   })
 
-  it('are in the sitemap by address, but the home page and Search, which asks not to be listed', () => {
+  it('are in the sitemap by address, but the home page, Search, which asks not to be listed, and Minutes, whose place Records has taken', () => {
     const paths = fixedPagePaths()
-    expect(paths).toEqual(KEYS.filter((key) => key !== 'search').map((key) => PAGES[key].path))
+    expect(paths).toEqual(KEYS.filter((key) => key !== 'search' && key !== 'minutes').map((key) => PAGES[key].path))
     expect(paths).not.toContain('/')
+    expect((PAGES.minutes as PageInfo).movedTo).toBe(PAGES.records.path)
     expect(paths.filter((path) => /^\/(admin|dashboard|account|workspace|board|manage|my|family|renew)(\/|$)/.test(path))).toEqual([])
     // The page's own noindex tag and the table's mark go together.
     expect((PAGES.search as PageInfo).noIndex).toBe(true)

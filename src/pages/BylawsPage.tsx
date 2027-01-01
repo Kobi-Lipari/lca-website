@@ -3,6 +3,7 @@ import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { CurrentBylaws } from '@/areas/governance/components/CurrentBylaws'
 import { BylawsReader } from '@/areas/governance/components/BylawsReader'
+import { BylawsRecordPage } from '@/pages/RecordsPage'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -27,7 +28,12 @@ const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
   { category: 'rules', title: 'Rules & policy documents' },
 ]
 
+/** With recordsPage on, the bylaws and the rules on the records' reading view (src/pages/RecordsPage.tsx). */
 export function BylawsPage() {
+  return FEATURES.recordsPage && FEATURES.newAbout ? <BylawsRecordPage /> : <BylawsAndRules />
+}
+
+function BylawsAndRules() {
   usePageMeta('bylaws')
   const { role, seats } = useAuth()
   // Admins, the President and the Secretary - Treasurer manage these documents.

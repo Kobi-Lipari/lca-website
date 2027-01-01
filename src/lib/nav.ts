@@ -62,7 +62,8 @@ export function liveMarkerOn(features: Features = FEATURES): boolean {
 
 /**
  * A switch as the model reads it: the four that draw inside the chrome count
- * only while their gate above is open; every other switch is read as written.
+ * only while their gate above is open, and the Records page only with the About
+ * page's tabs; every other switch is read as written.
  */
 export function switchOn(name: FeatureName, features: Features = FEATURES): boolean {
   switch (name) {
@@ -74,6 +75,9 @@ export function switchOn(name: FeatureName, features: Features = FEATURES): bool
       return eventStripLiveOn(features)
     case 'liveMarker':
       return liveMarkerOn(features)
+    // The Records page is one of the About page's tabs, so it waits for them.
+    case 'recordsPage':
+      return features.newAbout && features.recordsPage
     default:
       return features[name]
   }
@@ -166,7 +170,9 @@ const ENTRIES = {
   governance: { label: 'Governance', kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
   boardRegions: { label: PAGES.board.name, kind: 'page', href: '/governance/board', moves: { when: 'newAbout', href: '/about/board' } },
   bylawsRules: { label: PAGES.bylaws.name, kind: 'page', href: '/governance/bylaws', moves: { when: 'newAbout', href: '/about/bylaws' } },
-  minutes: { label: PAGES.minutes.name, kind: 'page', href: '/governance/minutes', moves: { when: 'newAbout', href: '/about/minutes' } },
+  // With recordsPage on, Records takes the place of Minutes everywhere Minutes was.
+  records: { label: PAGES.records.name, kind: 'page', href: PAGES.records.path, liveWith: 'recordsPage' },
+  minutes: { label: PAGES.minutes.name, kind: 'page', href: '/governance/minutes', goneWith: 'recordsPage', moves: { when: 'newAbout', href: '/about/minutes' } },
   annualMeeting: { label: PAGES.annualMeeting.name, kind: 'page', href: '/meeting' },
   // With championsPage on the page is at its own address again, whatever newNews says.
   stateChampions: { label: PAGES.champions.name, kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions', unless: 'championsPage' } },
@@ -802,7 +808,7 @@ export interface FooterColumn {
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'calendar', 'results', 'scholastic', 'runTournament', 'scanner'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
-  { title: 'About', name: 'About LCA', links: ['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting', 'stateChampions'] },
+  { title: 'About', name: 'About LCA', links: ['aboutLca', 'history', 'boardRegions', 'bylawsRules', 'records', 'minutes', 'annualMeeting', 'stateChampions'] },
   { title: 'Help and contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'becomeSponsor', 'glossary'] },
 ]
 
@@ -863,7 +869,10 @@ export const SEARCH_SYNONYMS = {
   history: 'history',
   bylaws: 'bylawsRules',
   rules: 'bylawsRules',
-  minutes: 'minutes',
+  // Records answers to what it holds; with recordsPage off, Minutes is found by its own name.
+  minutes: 'records',
+  treasurer: 'records',
+  amendments: 'records',
   board: 'boardRegions',
   officers: 'boardRegions',
   regions: 'boardRegions',

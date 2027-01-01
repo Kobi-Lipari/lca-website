@@ -17,7 +17,7 @@ const APP_ROUTES = [
   '/contact', '/search', '/support', '/login', '/register', '/signup', '/forgot-password', '/reset-password',
   '/donate', '/donate/success', '/give', '/give/thanks',
   '/email/unsubscribe/:token', '/email/preferences/:token',
-  '/meeting', '/about', '/history', '/history/longer', '/champions', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions',
+  '/meeting', '/about', '/history', '/history/longer', '/champions', '/about/board', '/about/bylaws', '/about/minutes', '/about/records', '/about/records/:id', '/about/champions',
   '/governance', '/governance/board', '/governance/bylaws', '/governance/minutes', '/governance/rules', '/governance/:tab', '/state-champions',
   '/dashboard', '/dashboard/card', '/dashboard/games', '/dashboard/games/:id', '/finish-profile', '/family/:childId',
   '/account/security', '/manage/club', '/my/club/:slug', '/board/inbox', '/board/members',

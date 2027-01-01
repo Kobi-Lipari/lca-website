@@ -56,7 +56,7 @@ describe('REDESIGN_STATUS.md, step 7', () => {
       .map((r) => r.file.slice(ROOT.length + 1).split('\\').join('/'))
       .filter((f) => exportedMethods(readFileSync(join(ROOT, f), 'utf8')).length > 0)
       .filter(notFixedPage)
-    expect(pageFiles.sort()).toEqual(['functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
+    expect(pageFiles.sort()).toEqual(['functions/about/records/[id].ts', 'functions/assets/[[path]].ts', 'functions/clubs/[id].ts', 'functions/index.ts', 'functions/news/[slug].ts', 'functions/news/rss.xml.ts', 'functions/robots.txt.ts', 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts', 'functions/tournaments/p/[slug].ts'])
     // functions/index.ts, the page function of `/` that writes the hero picture's preload, is WS03's, and the status record
     // names it in WS03's own entry; step 7's record names the five it found.
     for (const f of pageFiles.filter((p) => p !== 'functions/index.ts')) expect(status, f).toContain(`\`${f}\``)

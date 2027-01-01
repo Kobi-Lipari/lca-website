@@ -2,6 +2,8 @@
 //
 // /give (WS12), shown while newMembership is on: one plain page and one form.
 // No goals, bars or totals, no name or email asked, nothing about taxes.
+import { recordsHome, reportHref } from '@/lib/recordLinks'
+import { FEATURES } from '@/lib/features'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { GiveForm } from '@/areas/membership/components/GiveForm'
@@ -56,11 +58,11 @@ export function GivePage() {
         <h2 id="where-money" className="text-xl font-bold text-ink">Where the money goes</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {report ? (
-            <Link to="/about/minutes#treasurer" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">
+            <Link to={reportHref(report)} className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-2">
               The figures are in the treasurer&rsquo;s report{report.year ? `, ${report.year}` : ''} &rarr;
             </Link>
           ) : (
-            <>The treasurer publishes a report after each fiscal year; the latest is on the <Link to="/about/minutes" className="font-medium text-ink underline underline-offset-2">Minutes page</Link>.</>
+            <>The treasurer publishes a report after each fiscal year; the latest is on the <Link to={FEATURES.recordsPage ? reportHref() : recordsHome().path} className="font-medium text-ink underline underline-offset-2">{recordsHome().name} page</Link>.</>
           )}
         </p>
       </section>

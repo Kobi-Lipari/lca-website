@@ -4,19 +4,11 @@
 // amendments, and which years of minutes are missing. Everything is read from the documents themselves (their year,
 // their date, their title); nothing is written in here, so a date that is not in the data is never shown.
 import type { ApiGovernanceDocument } from '@/areas/governance/api'
+import { byNewest, yearOf } from '@domain/governance/records'
 
 type Doc = Pick<ApiGovernanceDocument, 'title' | 'doc_date' | 'year'>
 
-/** A document's year: its year, else the year of its date, else a four-digit year in its title, else null. */
-export function yearOf(doc: Doc): number | null {
-  if (doc.year) return doc.year
-  const fromDate = /^(\d{4})-/.exec(doc.doc_date ?? '')
-  if (fromDate) return Number(fromDate[1])
-  const fromTitle = /\b(19|20)\d{2}\b/.exec(doc.title)
-  return fromTitle ? Number(fromTitle[0]) : null
-}
-
-const byNewest = (a: Doc, b: Doc) => (yearOf(b) ?? 0) - (yearOf(a) ?? 0) || (b.doc_date ?? '').localeCompare(a.doc_date ?? '')
+export { yearOf }
 
 /**
  * The bylaws page's two parts. An amendment is a document in the amendments category, or in bylaws with "amendment" in

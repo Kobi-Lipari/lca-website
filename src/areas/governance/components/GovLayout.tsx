@@ -35,7 +35,7 @@ function allGovLinks() {
       { label: PAGES.history.name, href: PAGES.history.path },
       { label: PAGES.board.name,   href: '/about/board' },
       { label: PAGES.bylaws.name,  href: '/about/bylaws' },
-      { label: PAGES.minutes.name, href: '/about/minutes' },
+      FEATURES.recordsPage ? { label: PAGES.records.name, href: PAGES.records.path } : { label: PAGES.minutes.name, href: '/about/minutes' },
       { label: PAGES.annualMeeting.name, href: '/meeting' },
       { label: PAGES.champions.name, href: FEATURES.aboutChampions && !FEATURES.championsPage ? '/about/champions' : '/champions' },
     ]
