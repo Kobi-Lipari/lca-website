@@ -64,8 +64,12 @@ describe('the sync', () => {
 
   it('takes a post off only when the fetch covered its time and it did not come back', async () => {
     await run([post('300', { createdTime: '2026-10-05T15:30:00Z' }), post('301', { createdTime: '2026-08-01T15:30:00Z' })], { since: '2026-07-01T00:00:00Z', until: '2026-10-31T00:00:00Z' })
-    // The next fetch covers September to October only and returns neither: 300 is gone, 301 is older than the window and stays.
-    const summary = await run([], WINDOW)
+    // No posts at all is no answer about any of them.
+    expect((await run([], WINDOW)).removed).toBe(0)
+    // Nor is a post newer than both, whatever the window asked for.
+    expect((await run([post('303', { createdTime: '2026-10-20T15:30:00Z' })], WINDOW)).removed).toBe(0)
+    // The next fetch covers September to October only and returns one from before 300, not 300: 300 is gone, 301 is older than the window and stays.
+    const summary = await run([post('302', { createdTime: '2026-09-02T15:30:00Z' }), post('303', { createdTime: '2026-10-20T15:30:00Z' })], WINDOW)
     expect(summary.removed).toBe(1)
     const byId = Object.fromEntries((await rows()).map((r) => [r.slug, r.hidden_at]))
     expect(byId['fb-300']).not.toBeNull()
@@ -74,7 +78,8 @@ describe('the sync', () => {
 
   it('puts back a post that returns after the site took it off, but never one an admin hid', async () => {
     await run([post('400'), post('401')])
-    await run([])
+    // An older post came back and these two did not.
+    expect((await run([post('399', { createdTime: '2026-09-01T12:00:00Z' })])).removed).toBe(2)
     const admin = 'admin-member'
     await env.DB.prepare(`INSERT INTO members (id, email, full_name, role) VALUES (?, 'a@test.lca', 'Admin One', 'lca_admin')`).bind(admin).run()
     await env.DB.prepare(`UPDATE lca_posts SET hidden_at = datetime('now'), hidden_by = ? WHERE slug = 'fb-401'`).bind(admin).run()

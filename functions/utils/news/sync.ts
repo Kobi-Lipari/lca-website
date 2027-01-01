@@ -9,7 +9,10 @@
 //     expire, so the site keeps its own copy);
 //   - an edited post's text is updated;
 //   - a post is taken off the site only when this fetch's window covered its
-//     time and it did not come back; one older than the window is left alone;
+//     time, a post older than it came back, and it did not; one older than the
+//     window or than the oldest post returned is left alone, since an answer can
+//     be short for other reasons than the page having no more posts;
+//   - an answer with no posts changes nothing;
 //   - a post an admin hid stays hidden, and one promoted keeps its headline;
 //   - a second run with the same posts changes nothing.
 // With NEWS_MIRROR_ON unset it writes no row at all.
@@ -79,6 +82,7 @@ function bodyHtml(message: string): string {
 export async function syncFacebookPosts(deps: SyncDeps): Promise<SyncSummary> {
   const summary: SyncSummary = { inserted: 0, updated: 0, removed: 0, restored: 0 }
   if (!(deps.on ?? NEWS_MIRROR_ON)) return summary
+  if (deps.posts.length === 0) return summary
   const { db } = deps
 
   const { results: existing } = await db.prepare(
@@ -125,7 +129,8 @@ export async function syncFacebookPosts(deps: SyncDeps): Promise<SyncSummary> {
 
   // Gone from the page: only a post whose time the fetch covered, and that did not come back. The site takes it off
   // as the system (no hidden_by), so that an admin's own hide is never undone and a post that returns is put back.
-  const sinceMs = Date.parse(deps.window.since)
+  // Nothing older than the oldest post returned is judged, whatever the window asked for.
+  const sinceMs = Math.max(Date.parse(deps.window.since), ...deps.posts.map((p) => Date.parse(p.createdTime)).filter(Number.isFinite).sort((a, b) => a - b).slice(0, 1))
   const untilMs = Date.parse(deps.window.until)
   for (const row of existing ?? []) {
     if (returned.has(row.facebook_post_id) || row.hidden_at !== null) continue
