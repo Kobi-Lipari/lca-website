@@ -79,7 +79,7 @@ export const PAGES = {
   history: {
     name: 'Our history',
     path: '/history',
-    description: "The Louisiana Chess Association's story by date, from 1909 to today: the founding, the state title, its presidents and the source of each date.",
+    description: "The Louisiana Chess Association's story by date, from 1909 to today: the founding, the state title and the source of each date.",
     section: 'about',
   },
   longerHistory: {
