@@ -22,6 +22,7 @@ vi.mock('@/contexts/auth-context', async (importOriginal) => ({ ...(await import
 
 const { RecordPage, RecordsPage } = await import('@/pages/RecordsPage')
 const { BylawsPage } = await import('@/pages/BylawsPage')
+const { forgetRecords } = await import('@/areas/governance/useRecords')
 const { MinutesPage } = await import('@/pages/MinutesPage')
 
 const doc = (id: string, category: string, title: string, doc_date: string | null, content: string | null = '<p>Made-up words.</p>', file_url: string | null = null) =>
@@ -56,7 +57,7 @@ const here = () => screen.getByTestId('here').textContent
 const list = () => screen.getByRole('region', { name: 'Year by year' })
 const hrefs = (el: HTMLElement) => within(el).queryAllByRole('link').map((a) => a.getAttribute('href'))
 
-beforeEach(() => { Object.assign(held, { docs: RECORDS, fail: false, role: 'member', asked: 0 }) })
+beforeEach(() => { Object.assign(held, { docs: RECORDS, fail: false, role: 'member', asked: 0 }); forgetRecords() })
 afterEach(cleanup)
 
 describe('the Records page', () => {

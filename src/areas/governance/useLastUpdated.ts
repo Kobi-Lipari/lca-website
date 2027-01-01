@@ -2,7 +2,7 @@
 //
 // The newest stamp among the records a tab shows, read once the tab opens.
 import { useEffect, useState } from 'react'
-import { getBoardMembers, getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
+import { getBoardMembers, getBoardSeats, getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
 import { lastUpdatedWords, latestStamp } from '@/areas/governance/lastUpdated'
 
 export type StampSource = ReadonlyArray<ApiGovernanceDocument['category']> | 'board'
@@ -19,7 +19,8 @@ export function useLastStamp(source: StampSource | null): { ready: boolean; stam
       if (live) setState({ ready: true, stamp: latestStamp(stamps) })
     }
     const read = source === 'board'
-      ? getBoardMembers().then((members) => members.map((m) => m.created_at))
+      // A seat's row dates from when the seat was made, so the holders' changes are read beside it.
+      ? Promise.all([getBoardMembers(), getBoardSeats()]).then(([members, seats]) => [...members.map((m) => m.created_at), ...seats.map((s) => s.changed_at)])
       : Promise.all(source.map((category) => getGovernanceDocuments(category))).then((lists) => lists.flat().map((d) => d.created_at))
     read.then(done, () => done([]))
     return () => { live = false }

@@ -7,14 +7,16 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const held = vi.hoisted(() => ({ docs: {} as Record<string, unknown[]> }))
+const held = vi.hoisted(() => ({ docs: {} as Record<string, unknown[]>, members: [] as unknown[], seats: [] as unknown[] }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   getGovernanceDocuments: (category: string) => Promise.resolve(held.docs[category] ?? []),
-  getBoardSeats: () => Promise.resolve([]),
+  getBoardMembers: () => Promise.resolve(held.members),
+  getBoardSeats: () => Promise.resolve(held.seats),
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
+const { useLastStamp } = await import('@/areas/governance/useLastUpdated')
 const { RecordsList } = await import('@/areas/governance/components/RecordsList')
 const { WhatYourDuesDo } = await import('@/areas/membership/components/WhatYourDuesDo')
 const { GiveLine } = await import('@/areas/membership/components/GiveLine')
@@ -23,7 +25,7 @@ const { ContactPage } = await import('@/pages/ContactPage')
 const { ORGANIZER_SITE_WORDS } = await import('@/areas/events/components/OrganizerSiteButton')
 const { giveLabel } = await import('@/components/donateParts')
 
-afterEach(() => { cleanup(); held.docs = {} })
+afterEach(() => { cleanup(); held.docs = {}; held.members = []; held.seats = [] })
 
 const draw = (node: React.ReactNode, entry = '/') => render(<MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>)
 const REPORT = { id: 't', category: 'treasurer', title: 'Report', year: 2025, doc_date: null, created_at: '2026-01-01' }
@@ -35,6 +37,22 @@ describe('the About records', () => {
     await waitFor(() => expect(rules.closest('li')!.textContent).toContain('Tournament rules are on the Bylaws page'))
     expect(rules.closest('li')!.textContent).not.toContain('Not published')
     expect(rules.getAttribute('href')).toBe('/about/bylaws#tournament-rules')
+  })
+
+  it('count the bylaws apart from their amendments', async () => {
+    const bylaw = (id: string, title: string) => ({ ...REPORT, id, category: 'bylaws', title })
+    held.docs = { bylaws: [bylaw('a', 'Bylaws'), bylaw('b', '2018 Amendments'), bylaw('c', '2017 Amendments')] }
+    draw(<RecordsList />)
+    const row = screen.getByRole('link', { name: 'Bylaws' }).closest('li')!
+    await waitFor(() => expect(row.textContent).toContain('1 set of bylaws and 2 amendments published. Last updated'))
+  })
+
+  it("date the Board page from the last time a seat changed hands, not from when its row was made", async () => {
+    held.members = [{ created_at: '2026-07-07 16:00:00' }]
+    held.seats = [{ changed_at: '2026-11-20 18:00:00' }, { changed_at: null }]
+    function Stamp() { return <p>{useLastStamp('board').stamp}</p> }
+    draw(<Stamp />)
+    await screen.findByText('2026-11-20 18:00:00')
   })
 
   it("send the treasurer's reports link to the reports", async () => {

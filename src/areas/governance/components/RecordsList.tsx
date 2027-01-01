@@ -8,9 +8,18 @@ import { Link } from 'react-router-dom'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { recordsHome } from '@/lib/recordLinks'
+import { recordKind } from '@domain/governance/records'
 import { latestStamp, lastUpdatedWords } from '@/areas/governance/lastUpdated'
 
 const MINUTES_HOME = recordsHome().path
+
+/** How many a row has, in words. Amendments are stored with the bylaws, so the two are counted apart. */
+function countWords(docs: readonly ApiGovernanceDocument[]): string {
+  const amendments = docs.filter((d) => d.category === 'bylaws' && recordKind(d) === 'amendments').length
+  const bylaws = docs.length - amendments
+  if (amendments === 0) return `${docs.length} published`
+  return `${bylaws} ${bylaws === 1 ? 'set' : 'sets'} of bylaws and ${amendments} ${amendments === 1 ? 'amendment' : 'amendments'} published`
+}
 
 const RECORDS: ReadonlyArray<{ category: ApiGovernanceDocument['category']; label: string; to: string }> = [
   { category: 'bylaws', label: 'Bylaws', to: '/about/bylaws' },
@@ -41,7 +50,7 @@ export function RecordsList() {
             <li key={r.category} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
               <Link to={builtIn ? '/about/bylaws#tournament-rules' : r.to} className="min-h-11 py-2 text-sm font-medium text-ink underline underline-offset-2">{r.label}</Link>
               <span className="text-xs text-muted-foreground">
-                {!docs ? 'Loading…' : docs.length === 0 ? (builtIn ? 'Tournament rules are on the Bylaws page' : 'Not published yet') : `${docs.length} published. ${lastUpdatedWords(stamp)}`}
+                {!docs ? 'Loading…' : docs.length === 0 ? (builtIn ? 'Tournament rules are on the Bylaws page' : 'Not published yet') : `${countWords(docs)}. ${lastUpdatedWords(stamp)}`}
               </span>
             </li>
           )

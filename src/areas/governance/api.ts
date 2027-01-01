@@ -21,6 +21,8 @@ export interface ApiBoardSeat {
   sort_order: number
   /** 1 = may be held by several people at once (e.g. US Chess Delegate). */
   is_shared: number
+  /** When someone last took or left this seat; null when nobody has. */
+  changed_at?: string | null
   /** Holders joined with ' & ', or the seat's fallback name when vacant. */
   holder_name: string
   /** 0 when nobody currently holds the seat. */
