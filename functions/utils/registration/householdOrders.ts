@@ -18,6 +18,9 @@
 // An order whose checkout lapsed (Stripe's checkout.session.expired, or the
 // page seen expired) or that the payer cancelled gives its entries and
 // membership payments back: the entries are removed, so their seats are free.
+// An entry the director has already checked in or paired is kept, with its
+// payment row still to be paid: it is only let go by the order, and is paid
+// from then on as any unpaid entry is (Pay now, or recorded at the door).
 // A payment that still arrives for such an order is never dropped: the order
 // goes to review, for an admin to refund or to enter the players again.
 //
@@ -37,6 +40,7 @@ import { escapeHtml } from '../email'
 import { sendKept } from '../mail/kept'
 import { money, noteOverLimit } from '../payments/settleTournament'
 import { isCancelled } from '../../../domain/events/cancelled'
+import { expireCheckoutSession, retrieveCheckoutSession } from '../stripe'
 
 /** ok: settled, already settled, or held for review. retry: the answer to Stripe that asks for the delivery again. */
 export type HouseholdSettleOutcome = 'ok' | 'retry'
@@ -389,11 +393,17 @@ async function settleOrder(
   return 'ok'
 }
 
+/** SQL, true for the registrations row aliased `r` when the director has checked the player in or given them a game. */
+const ENTRY_IN_PLAY = `(r.checked_in_at IS NOT NULL OR EXISTS (
+  SELECT 1 FROM tournament_games g WHERE g.tournament_id = r.tournament_id AND (g.white_member_id = r.member_id OR g.black_member_id = r.member_id)))`
+
 /**
  * Gives an order back: 'expired' when Stripe closed its checkout, 'cancelled' when the payer did (after Stripe closed
  * the page), 'released' when an admin did. The entries still unpaid are removed (their seats are free again), their
- * payment rows and the membership payment rows are marked failed. Only a pending order moves, or, for an admin's
- * release, one in review (which then also records that a refund is owed). Safe to run again.
+ * payment rows and the membership payment rows are marked failed. An unpaid entry that is checked in or has a game
+ * (ENTRY_IN_PLAY) stays on the entry list with its payment row as it was, no longer held by the order. Only a pending
+ * order moves, or, for an admin's release, one in review (which then also records that a refund is owed). Safe to run
+ * again.
  */
 export async function releaseHouseholdOrder(
   db: D1Database,
@@ -422,10 +432,20 @@ export async function releaseHouseholdOrder(
                 SELECT 1 FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND payment_status = 'paid'
                 UNION ALL SELECT 1 FROM payments WHERE id IN (SELECT value FROM json_each(?4)) AND status = 'completed'))`,
     ).bind(orderId, status, JSON.stringify(entryIds), JSON.stringify(paymentIds)),
-    db.prepare(`UPDATE payments SET status = 'failed' WHERE id IN (SELECT value FROM json_each(?3)) AND status = 'pending' AND ${released}`)
-      .bind(orderId, status, JSON.stringify(paymentIds)),
-    db.prepare(`DELETE FROM registrations WHERE id IN (SELECT value FROM json_each(?3)) AND payment_status = 'pending' AND ${released}`)
-      .bind(orderId, status, JSON.stringify(entryIds)),
+    db.prepare(
+      `UPDATE payments SET status = 'failed' WHERE id IN (SELECT value FROM json_each(?3)) AND status = 'pending' AND ${released}
+          AND NOT (type = 'tournament' AND EXISTS (SELECT 1 FROM registrations r WHERE r.id = payments.reference_id AND ${ENTRY_IN_PLAY}))`,
+    ).bind(orderId, status, JSON.stringify(paymentIds)),
+    // A row still waiting after that is a kept entry's. The order's closed page is taken off it, so it is paid from
+    // here on as an entry of its own; checkout_at stays, so it takes no place until it is paid (seats.ts).
+    db.prepare(
+      `UPDATE payments SET stripe_session_id = NULL
+        WHERE id IN (SELECT value FROM json_each(?3)) AND status = 'pending' AND type = 'tournament' AND ${released}`,
+    ).bind(orderId, status, JSON.stringify(paymentIds)),
+    db.prepare(
+      `DELETE FROM registrations AS r WHERE r.id IN (SELECT value FROM json_each(?3)) AND r.payment_status = 'pending' AND ${released}
+          AND NOT ${ENTRY_IN_PLAY}`,
+    ).bind(orderId, status, JSON.stringify(entryIds)),
   ]
   if (status === 'released') {
     statements.push(db.prepare(
@@ -450,4 +470,51 @@ export async function orderHasPaidRows(db: D1Database, entryIds: readonly string
         OR EXISTS (SELECT 1 FROM payments WHERE id IN (SELECT value FROM json_each(?2)) AND status = 'completed')`,
   ).bind(JSON.stringify(entryIds), JSON.stringify(paymentIds)).first()
   return !!row
+}
+
+/** What a buyer reads when an earlier order for the same membership turned out to be paid. */
+export const EARLIER_ORDER_PAID = 'A payment for an earlier order with this membership has just come through, so nothing more was charged. Reload the page to see it.'
+
+/**
+ * One open payment page for a person's membership at a time. Before a membership is sold to `memberId`, every order
+ * still waiting for payment that also sells that person one (their own line, or a place under a Family membership
+ * the order buys) has its payment page closed and is given back, as when the page lapses. An order whose page turns
+ * out to be paid is settled instead, and the answer is 'paid': the caller then sells nothing. A page Stripe cannot
+ * be asked about is left as it is. Never throws.
+ */
+export async function closeOpenOrdersSelling(env: Env, siteUrl: string, memberId: string): Promise<'paid' | 'clear'> {
+  let paid = false
+  try {
+    const { results } = await env.DB.prepare(
+      `SELECT DISTINCT o.id, o.stripe_session_id AS session FROM registration_orders o
+         JOIN registration_order_lines l ON l.order_id = o.id
+        WHERE o.status = 'pending' AND o.stripe_session_id IS NOT NULL
+          AND l.member_id = ? AND l.payment_id IS NOT NULL AND l.kind IN ('membership', 'family_covered')
+        ORDER BY o.created_at DESC LIMIT 5`,
+    ).bind(memberId).all<{ id: string; session: string }>()
+    for (const order of results ?? []) {
+      const settleIfPaid = async (): Promise<boolean | null> => {
+        const session = await retrieveCheckoutSession(env.STRIPE_SECRET_KEY, order.session).catch(() => null)
+        if (!session) return null
+        if (session.payment_status !== 'paid') return false
+        await settleHouseholdOrder(env, siteUrl, { orderId: order.id, paymentIntent: session.payment_intent, chargedCents: session.amount_total })
+        return true
+      }
+      const before = await settleIfPaid()
+      if (before) paid = true
+      if (before !== false) continue
+      const closed = await expireCheckoutSession(env.STRIPE_SECRET_KEY, order.session)
+      if (closed === 'failed') continue
+      // Not open any more: it was paid or it lapsed. Look once more before the order is given back.
+      if (closed === 'closed') {
+        const after = await settleIfPaid()
+        if (after) paid = true
+        if (after !== false) continue
+      }
+      await releaseHouseholdOrder(env.DB, order.id, 'expired')
+    }
+  } catch (err) {
+    console.warn('open orders for a membership could not be closed:', err instanceof Error ? err.message : String(err))
+  }
+  return paid ? 'paid' : 'clear'
 }

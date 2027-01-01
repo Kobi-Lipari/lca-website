@@ -18,6 +18,7 @@ import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { pauseRefusal } from '../../utils/pauses'
 import { tooBusy } from '../../utils/busy'
+import { EARLIER_ORDER_PAID, closeOpenOrdersSelling } from '../../utils/registration/householdOrders'
 
 interface CheckoutBody {
   tier?: string
@@ -59,8 +60,8 @@ async function earlierCheckouts(db: D1Database, memberId: string, keepPaymentId:
 }
 
 /**
- * Whether an earlier checkout for this child turns out to be paid, with Stripe's notice not yet in. It is recorded
- * then, so the parent is not sent to pay again. A checkout Stripe cannot be asked about is left to be closed.
+ * Whether an earlier checkout for this person turns out to be paid, with Stripe's notice not yet in. It is recorded
+ * then, so the buyer is not sent to pay again. A checkout Stripe cannot be asked about is left to be closed.
  */
 export async function alreadyPaid(env: Env, siteUrl: string, childId: string): Promise<boolean> {
   let paid = false
@@ -175,6 +176,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const priceFor = PRICE_FOR[tier]
   if (!child && priceFor && body?.confirmed !== true) return errorResponse(tickRefusal(priceFor), 400)
   const memberId = child?.id ?? authed.member.id
+  const siteUrl = resolveSiteUrl(context.env, context.request)
+  // The buyer's own earlier checkout is looked at as a child's is above: one already paid is recorded, not sold again.
+  if (!child && await alreadyPaid(context.env, siteUrl, memberId)) {
+    return errorResponse('A payment for your membership has just come through. Nothing more is due.', 409)
+  }
+  // An order still waiting that sells this person a membership with an entry is closed, or recorded if it was paid.
+  if ((await closeOpenOrdersSelling(context.env, siteUrl, memberId)) === 'paid') return errorResponse(EARLIER_ORDER_PAID, 409)
   const paymentId = `pay-membership-${memberId}-${Date.now().toString(36)}`
   const amount = MEMBERSHIP_TIER_PRICES[tier]
   const origin = new URL(context.request.url).origin

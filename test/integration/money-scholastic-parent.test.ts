@@ -9,11 +9,16 @@
 // Every name and address is made up; Stripe is the harness stand-in.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { invoke, resetHarness, stripeSessions } from './harness'
+import { invoke, resetHarness, stripeBehavior, stripeSessions } from './harness'
 import { seedMember } from './factories'
 import { SCHOLASTIC_NOT_FOR_PARENT, onRequestPost as checkoutPost } from '../../functions/api/membership/checkout'
 
-beforeEach(resetHarness)
+// Each payment page opened here is still open and unpaid: one that was paid is recorded and nothing more is sold.
+beforeEach(() => {
+  resetHarness()
+  stripeBehavior.sessionPaymentStatus = 'unpaid'
+  stripeBehavior.sessionStatus = 'open'
+})
 
 let n = 0
 async function parentWithChild() {

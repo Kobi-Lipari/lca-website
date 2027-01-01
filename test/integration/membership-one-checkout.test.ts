@@ -8,7 +8,12 @@ import { onRequestPost as membershipCheckout } from '../../functions/api/members
 import { seedMember } from './factories'
 import { invoke, resetHarness, stripeBehavior, stripeExpireCalls } from './harness'
 
-beforeEach(() => resetHarness())
+// Each payment page opened here is still open and unpaid: one that was paid is recorded and nothing more is sold.
+beforeEach(() => {
+  resetHarness()
+  stripeBehavior.sessionPaymentStatus = 'unpaid'
+  stripeBehavior.sessionStatus = 'open'
+})
 
 const start = async (member: string) => {
   const res = await invoke(membershipCheckout, { method: 'POST', as: member, body: { tier: 'adult' } })
