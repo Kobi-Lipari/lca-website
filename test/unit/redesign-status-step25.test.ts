@@ -92,7 +92,7 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
     // link's hover and the date, place, time and entries icons; and the State champions honor board page (behind championsPage),
     // five on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and the
     // plaques' headings; the rest is as step 25 left it.
-    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|event\/EventHeader\.tsx$|components\/ChampionsBoard\.tsx$/.test(u.file))
+    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|home\/MembershipBand\.tsx$|event\/EventHeader\.tsx$|components\/ChampionsBoard\.tsx$/.test(u.file))
     expect(since.map((u) => `${u.file} ${u.ground}`)).toEqual([
       'src/areas/events/components/ChampionsBoard.tsx navy',
       'src/areas/events/components/ChampionsBoard.tsx navy',
@@ -104,6 +104,8 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
+      // The homepage's navy membership band (homeOnce), its label.
+      'src/components/home/MembershipBand.tsx navy',
       'src/components/layout/MobileMenu.tsx navy',
       'src/components/layout/SiteFooter.tsx navy',
     ])

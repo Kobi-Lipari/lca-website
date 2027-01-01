@@ -7,13 +7,13 @@
 // Facebook unless it was promoted to a story of its own. Pictures hold their
 // box from the start (width, height and an aspect ratio) and load lazily below
 // the fold, so nothing moves when they arrive. No Facebook script loads.
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Pin } from 'lucide-react'
 import type { LatestRow, PinnedRow } from '@domain/contracts'
 import { CATEGORY_LABELS } from '@domain/news/categories'
 import { monthHeading } from '@domain/news/months'
-import { shownSummary, shownTitle } from '@domain/news/mirrorDisplay'
+import { saysNothing, shownSummary, shownTitle } from '@domain/news/mirrorDisplay'
 import { formatEventDate } from '@domain/format'
 import { Button } from '@/components/ui/button'
 import { FEATURES } from '@/lib/features'
@@ -87,16 +87,20 @@ function TitleLink({ row, className }: { row: LatestRow; className: string }) {
   )
 }
 
-/** The newest post, or the pinned one, as one wide card (newsLeadCard). */
-function LeadCard({ row, pinned }: { row: LatestRow; pinned: PinnedRow | null }) {
+/** A picture that did not load is taken out with its box, never drawn as a broken frame. */
+type Broken = (src: string) => void
+
+/** The lead post, or the pinned one, as one wide card (newsLeadCard). */
+function LeadCard({ row, pinned, onBroken }: { row: LatestRow; pinned: PinnedRow | null; onBroken: Broken }) {
+  const picture = row.image_url
   return (
-    <article data-slot="news-lead" className="rounded-2xl border border-hairline bg-surface shadow-sm">
-      <div className={row.image_url ? 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : undefined}>
-        {row.image_url && (
-          <img src={row.image_url} alt="" width={640} height={400} decoding="async"
-            className="aspect-[16/10] size-full rounded-t-2xl bg-surface-2 object-cover md:rounded-l-2xl md:rounded-tr-none" />
+    <article data-slot="news-lead" data-source={row.source} className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-sm">
+      <div className={picture ? 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : undefined}>
+        {picture && (
+          <img src={picture} alt="" width={640} height={400} decoding="async" onError={() => onBroken(picture)}
+            className="aspect-[16/10] size-full bg-surface-2 object-cover" />
         )}
-        <div className="min-w-0 p-5 sm:p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           {pinned && (
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
               <Pin className="size-4" aria-hidden="true" />
@@ -113,26 +117,66 @@ function LeadCard({ row, pinned }: { row: LatestRow; pinned: PinnedRow | null })
           {shownSummary(row.title, row.summary) && <p className="mt-3 line-clamp-4 text-[15px] leading-relaxed text-ink-muted">{shownSummary(row.title, row.summary)}</p>}
         </div>
       </div>
-      <footer className="flex min-h-11 flex-wrap items-center gap-x-4 border-t border-hairline px-5 py-1 text-sm sm:px-6">
+      <footer className="flex min-h-11 flex-wrap items-center gap-x-4 border-t border-hairline px-4 py-1 text-sm sm:px-6">
         <span className="inline-flex min-h-11 items-center"><Mark row={row} /></span>
       </footer>
     </article>
   )
 }
 
-/** The posts before the lead, a date and a title each (newsLeadCard). */
-function OlderList({ rows }: { rows: readonly LatestRow[] }) {
+/** The posts under the lead: the date with its source, and the title, with the post's own photo at the right where it has one (newsLeadCard). */
+function OlderList({ rows, onBroken }: { rows: readonly LatestRow[]; onBroken: Broken }) {
   return (
     <ul aria-label="Older posts" className="mt-4 divide-y divide-hairline border-y border-hairline">
-      {rows.map((row) => (
-        <li key={row.id} data-source={row.source} className="flex flex-col gap-x-4 py-1 sm:flex-row sm:items-center">
-          <time dateTime={row.published_at} className="shrink-0 pt-2 text-sm text-ink-muted sm:w-40 sm:pt-0">{formatEventDate(row.published_at)}</time>
-          <TitleLink row={row} className="flex min-h-11 min-w-0 flex-1 items-center break-words font-semibold text-ink [overflow-wrap:anywhere] hover:underline" />
-        </li>
-      ))}
+      {rows.map((row) => {
+        const picture = row.image_url
+        const summary = shownSummary(row.title, row.summary)
+        return (
+          <li key={row.id} data-source={row.source} className="flex items-start gap-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+                <time dateTime={row.published_at}>{formatEventDate(row.published_at)}</time>
+                <span aria-hidden="true">·</span>
+                <span className="[&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center"><Mark row={row} /></span>
+              </p>
+              <TitleLink row={row} className="flex min-h-11 items-start break-words pt-0.5 pb-2 text-base leading-snug font-semibold text-ink [overflow-wrap:anywhere] hover:underline" />
+              {summary && <p className="-mt-3 line-clamp-2 text-[15px] leading-relaxed text-ink-muted max-sm:hidden">{summary}</p>}
+            </div>
+            {picture && (
+              <img src={picture} alt="" width={160} height={120} loading="lazy" decoding="async" onError={() => onBroken(picture)}
+                className="aspect-square w-20 flex-none rounded-lg border border-hairline bg-surface-2 object-cover sm:aspect-[4/3] sm:w-40" />
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }
+
+/** The most photos drawn under the list. */
+const PHOTOS = 6
+
+/** The photos of posts that have no words: pictures that open their posts, in place of rows that could only say "A photo" (newsLeadCard). */
+function Photos({ rows, onBroken }: { rows: readonly LatestRow[]; onBroken: Broken }) {
+  return (
+    <section aria-labelledby="news-photos" className="mt-8">
+      <h3 id="news-photos" className="text-lg font-bold text-ink">Photos from Facebook</h3>
+      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        {rows.slice(0, PHOTOS).map((row) => (
+          <li key={row.id}>
+            <a href={row.href ?? row.facebook_url ?? FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-hairline outline-none focus-visible:ring-3 focus-visible:ring-focus">
+              <img src={row.image_url!} alt={`Photo posted ${formatEventDate(row.published_at)} (on Facebook, opens in a new tab)`} width={320} height={320} loading="lazy" decoding="async"
+                onError={() => onBroken(row.image_url!)} className="aspect-square w-full bg-surface-2 object-cover" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** How far down the list the lead card looks for a post with a photo before it takes the newest as it is. */
+const LEAD_WITHIN = 4
 
 export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty }: {
   pinned: PinnedRow | null
@@ -143,6 +187,8 @@ export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty
   /** What to say when the filters leave nothing. */
   empty: ReactNode
 }) {
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
+  const onBroken = useCallback((src: string) => setBroken((before) => (before.has(src) ? before : new Set(before).add(src))), [])
   const groups: Array<{ heading: string; rows: LatestRow[] }> = []
   for (const row of items) {
     const heading = monthHeading(row.published_at)
@@ -153,21 +199,27 @@ export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty
   let index = pinned ? 1 : 0
   const more = next && (
     <div className="mt-6">
-      <Button type="button" variant="outline" disabled={loadingMore} onClick={onLoadMore}>
+      <Button type="button" variant="outline" className="min-h-11 px-4" disabled={loadingMore} onClick={onLoadMore}>
         {loadingMore ? 'Loading…' : 'Load 10 more'}
       </Button>
     </div>
   )
-  const lead = pinned ?? items[0]
-  if (FEATURES.newsLeadCard && lead) {
-    const older = pinned ? items : items.slice(1)
-    return (
-      <div>
-        <LeadCard row={lead} pinned={pinned} />
-        {older.length > 0 && <OlderList rows={older} />}
-        {more}
-      </div>
-    )
+  if (FEATURES.newsLeadCard) {
+    const shown = items.map((row) => (row.image_url && broken.has(row.image_url) ? { ...row, image_url: null } : row))
+    const told = shown.filter((row) => !saysNothing(row))
+    const photos = shown.filter((row) => row.image_url && saysNothing(row))
+    const lead = pinned ?? told.slice(0, LEAD_WITHIN).find((row) => row.image_url) ?? told[0]
+    const older = told.filter((row) => row !== lead)
+    if (lead || photos.length > 0) {
+      return (
+        <div>
+          {lead && <LeadCard row={lead.image_url && broken.has(lead.image_url) ? { ...lead, image_url: null } : lead} pinned={pinned} onBroken={onBroken} />}
+          {older.length > 0 && <OlderList rows={older} onBroken={onBroken} />}
+          {more}
+          {photos.length > 0 && <Photos rows={photos} onBroken={onBroken} />}
+        </div>
+      )
+    }
   }
   return (
     <div>

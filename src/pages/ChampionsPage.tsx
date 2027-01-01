@@ -123,7 +123,7 @@ function ChampionsBoardPage() {
   return (
     <div>
       <PageHero
-        photo="champions"
+        photo="about"
         title={PAGES.champions.name}
         trail={pageTrail('champions')}
         subtitle="Louisiana's state champions since 1915 and the scholastic section champions since 2009."

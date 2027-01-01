@@ -67,5 +67,6 @@ fails when a listed page no longer shows more than one. Today the list holds one
 - `test/a11y/public-pages.ts` lists the pages. Add a new public page there.
 - `test/home-lighter/home-lighter.spec.ts` holds the same two rules for the
   Home page visitors see, which the builds above do not draw. Home shows one
-  gold button, "See the event". Its membership band keeps a navy Join until the
-  `homeOnce` switch is turned on (work list W17), when it becomes a link.
+  gold button, "See the event". Its membership band is navy
+  with one white button, "Choose a membership" (the `homeOnce` switch); with
+  that switch off it has a navy Join.

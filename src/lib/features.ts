@@ -167,7 +167,7 @@ const DECLARED = {
    * two more events on the same dates and place as "Same weekend" rows under its button; "Coming up" becomes "After that" and
    * leaves out the hero's event and those rows (unchanged while the card takes turns with sponsors); the "This weekend" card
    * keeps the next tournament on an empty weekend and holds the club finder, so the separate "Find a club near you" bar goes; the chip
-   * "Near me" reads "Clubs near me"; and the membership band's Join button becomes a "See membership" link, so the strip under
+   * "Near me" reads "Clubs near me"; and the membership band is navy, its prices tiles and its one button a white "Choose a membership", so the strip under
    * the hero holds the page's one gold Join button. Changes nothing unless the lighter homepage is on as well. Off until checked
    * on a preview. Site only, with no server constant.
    */
@@ -986,11 +986,12 @@ const DECLARED = {
 
   /**
    * The News page's posts as one wide lead card, the newest or the pinned one, over a short list of the older ones, a date and a
-   * title each, with titles shown without emoji. On the older News page, where saved posts are being served, the note that they
+   * title each with its photo where the post has one, with titles shown without emoji. A post with no words is not in the list;
+   * its photo is one of up to six under it, each a link to its post. On the older News page, where saved posts are being served, the note that they
    * may be out of date sits in the lead card's footer. It applies to whichever News page newNews draws. Off, both are as they
    * were. Site only: the server needs no switch.
    */
-  newsLeadCard: false,
+  newsLeadCard: true,
 
   /**
    * The standard page header on a club's own page: the logo on its plate, the trail Home, Clubs and the club's name above

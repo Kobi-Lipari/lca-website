@@ -106,8 +106,11 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(page.getByRole('heading', { level: 1 })).toHaveText('My LCA')
           await expect(page.getByRole('heading', { level: 2, name: 'Home' })).toBeVisible()
           await expect(nav.getByRole('link', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
-          await expect(page.getByRole('heading', { level: 3, name: 'To do' })).toBeVisible()
-          await expect(page.getByRole('heading', { level: 3, name: 'Coming up' })).toBeVisible()
+          // With an entry coming up: To do, then Coming up. With none: the membership card for whoever has one, then the next LCA tournaments.
+          const unentered = key === 'member' || key === 'new-member'
+          await expect(page.getByRole('heading', { level: 3, name: 'To do' })).toHaveCount(key === 'member' ? 0 : 1)
+          await expect(page.getByRole('heading', { level: 3, name: unentered ? 'Next LCA tournaments' : 'Coming up' })).toBeVisible()
+          await expect(page.getByRole('region', { name: 'Your membership card' })).toHaveCount(key === 'member' ? 1 : 0)
           if (key === 'parent-pending') {
             await expect(nav.getByRole('link', { name: 'Registrations, 2 with payment pending' })).toBeVisible()
             await expect(page.getByRole('button', { name: /^Pay now, / }).first()).toBeEnabled()

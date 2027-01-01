@@ -5,12 +5,14 @@
 // come from todoRules.ts; this file only draws them. The only gold
 // button on the panel is the hero's: View event and Browse tournaments lead to
 // another page and commit to nothing (docs/style/buttons.md).
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ArrowRight, Check, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import type { EventRow } from '@domain/contracts'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { Button } from '@/components/ui/button'
+import { NextTournaments } from '@/components/dashboard/rail/NextTournaments'
 import { RoundLine } from '@/components/dashboard/rail/PlayLine'
 import { Chip, EntryList, EntryRow, StatusChip } from '@/components/dashboard/rail/RailParts'
 import { searchForItem } from '@/components/dashboard/rail/railAddress'
@@ -127,29 +129,41 @@ export function NextEventCard({ reg, now }: { reg: ApiRegistration; now: Date })
   )
 }
 
-/** Home: To do, then Coming up. */
-export function HomePanel({ rows, registrations, now, pay }: {
+/**
+ * Home: To do, then Coming up. With no entry coming up and `lead` given, the membership card comes first, what waits next (one
+ * line when nothing does), then LCA's next tournaments.
+ */
+export function HomePanel({ rows, registrations, now, pay, lead }: {
   rows: ReadonlyArray<TodoRow>
   registrations: ReadonlyArray<ApiRegistration>
   now: Date
   pay: PayNow
+  /** For someone with no entry coming up: their card, null for none to show, and the next events, null while they load. */
+  lead?: { card: ReactNode; events: readonly EventRow[] | null }
 }) {
   const next = nextEntry(registrations, now)
   const { upcoming } = splitRegistrations(registrations, now)
   const also = upcoming.filter((reg) => reg.id !== next?.id).slice(0, 2)
   const waiting = rows.length
+  const calm = lead !== undefined && waiting === 0
   return (
-    <div className="space-y-10">
-      <section aria-labelledby="home-todo">
+    <div className={lead ? 'space-y-6' : 'space-y-10'}>
+      {lead?.card}
+      {calm ? (
+        <p className="flex items-center gap-2 text-[15px] text-ink-muted">
+          <Check className="size-5 flex-none text-ok" aria-hidden="true" />
+          Nothing is waiting on you.
+        </p>
+      ) : <section aria-labelledby="home-todo">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
           <h3 id="home-todo" className="text-lg font-bold text-ink">To do</h3>
           {waiting > 0 && <p className="text-sm text-muted-foreground">{waiting === 1 ? '1 thing waiting' : `${waiting.toLocaleString('en-US')} things waiting`}</p>}
         </div>
         <PayNowNotice pay={pay} />
         <TodoHero rows={rows} registrations={registrations} pay={pay} />
-      </section>
+      </section>}
 
-      <section aria-labelledby="home-coming">
+      {lead && (lead.events === null || lead.events.length > 0) ? <NextTournaments events={lead.events} /> : <section aria-labelledby="home-coming">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
           <h3 id="home-coming" className="text-lg font-bold text-ink">Coming up</h3>
           {upcoming.length > 0 && <p className="text-sm text-muted-foreground">{upcoming.length === 1 ? '1 registration' : `${upcoming.length.toLocaleString('en-US')} registrations`}</p>}
@@ -176,7 +190,7 @@ export function HomePanel({ rows, registrations, now, pay }: {
             See all {upcoming.length.toLocaleString('en-US')} registrations
           </Link>
         )}
-      </section>
+      </section>}
     </div>
   )
 }

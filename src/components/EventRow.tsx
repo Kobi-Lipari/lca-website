@@ -11,9 +11,12 @@
 // the event's details beside or under the list) passes `onSelect`; the name and date then form one button and the action
 // stays a link of its own, so nothing is nested. Under 600 px the action drops under the words, so the words are never
 // squeezed into a thin column and the row never scrolls sideways at 320.
+//
+// A row that opens in place (`expanded` given: the Tournaments list on a phone) is one button from edge to edge with a
+// chevron at its right that turns when it opens, and no action of its own: its Register button is in what it opens.
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
 import { RUN_BY_LCA } from '@/lib/eventRowWords'
@@ -44,7 +47,7 @@ export interface EventRowProps {
   /** A selecting row (the Tournaments list): the name and date are one button that picks it. */
   onSelect?: () => void
   selected?: boolean
-  /** A row that opens in place says whether it is open, and what it opens. */
+  /** A row that opens in place says whether it is open, and what it opens. It draws a chevron and leaves its action out. */
   expanded?: boolean
   controls?: string
   /** The attribute the pages' scripts find a row by. */
@@ -79,13 +82,14 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
     </>
   )
   const lead = 'flex min-w-0 items-start gap-3'
+  const opens = onSelect !== undefined && expanded !== undefined
   return (
     <div
       data-slot="event-row"
       data-event-row={rowKey}
       data-lca={lca ? '' : undefined}
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-3.5 py-3.5 min-[601px]:px-[18px]',
+        !opens && 'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-3.5 py-3.5 min-[601px]:px-[18px]',
         selected && 'bg-lca-gold/5',
         className,
       )}
@@ -97,12 +101,15 @@ export function EventRow({ name, start, end, lca, meta, tags = [], action, child
           aria-expanded={expanded}
           aria-controls={controls}
           onClick={onSelect}
-          className={cn(lead, 'min-h-11 w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-focus')}
-        >{body}</button>
+          className={cn(lead, 'min-h-11 w-full rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-focus', opens && 'px-3.5 py-3.5 hover:bg-surface-2 focus-visible:ring-inset min-[601px]:px-[18px]')}
+        >
+          {body}
+          {opens && <ChevronDown aria-hidden="true" className={cn('size-5 flex-none self-center text-gold-ink transition-transform', expanded && 'rotate-180')} />}
+        </button>
       ) : (
         <div className={lead}>{body}</div>
       )}
-      {action && (
+      {action && !opens && (
         <div className="max-[599px]:col-start-1 max-[599px]:row-start-2 max-[599px]:pl-[calc(5rem+0.75rem)] min-[600px]:self-center">
           {lca && !quiet ? (
             <Button asChild variant="gold" className="h-11 min-w-11 px-4 text-sm">

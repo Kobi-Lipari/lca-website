@@ -15,13 +15,16 @@ import { Link } from 'react-router-dom'
 import { Check, IdCard } from 'lucide-react'
 
 import type { ApiMember } from '@/areas/membership/api'
+import { cardFacts } from '@/areas/membership/memberCardModel'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
+import { HomeCard } from '@/components/dashboard/rail/HomeCard'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { useNextLcaEvents } from '@/components/dashboard/rail/useNextLcaEvents'
 import { PaymentsPanel } from '@/components/dashboard/rail/PaymentsPanel'
 import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
@@ -31,8 +34,9 @@ import { usePayNow } from '@/components/dashboard/rail/usePayNow'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { RAIL_ITEM_LABELS, railCounts, railGroups, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { dayWords } from '@/components/dashboard/rail/railWords'
-import { dayOf, owesPayment, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { dayOf, nextEntry, owesPayment, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useSiteEventSetting } from '@/lib/siteSettings'
+import { cn } from '@/lib/utils'
 
 export interface RailPageProps {
   readonly person: RailPerson
@@ -140,8 +144,17 @@ export function RailPage(props: RailPageProps) {
   const cardOn = useSiteEventSetting('eventDayCard', null)
   const showCard = cardOn && !!member && member.membership_status !== 'none'
 
+  // Home with no entry coming up opens with the membership card and then LCA's next tournaments; the card then says what the
+  // header's membership line and Show my card say, so the header leaves those two out.
+  const unentered = current === 'home' && !loading && !error && nextEntry(registrations, now) === null
+  const nextEvents = useNextLcaEvents(unentered)
+  const homeCard = unentered && member && member.membership_status !== 'none' ? cardFacts(member) : null
+  // While the page loads, Home's header waits too, so it does not shrink when the card takes its place.
+  const headerFacts = !homeCard && !(current === 'home' && loading)
+  const lead = unentered ? { card: homeCard && <HomeCard facts={homeCard} cardLink={showCard} />, events: nextEvents } : undefined
+
   let panel: ReactNode = null
-  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />{tools && <div className="mt-8">{tools}</div>}</>
+  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} pay={pay} lead={lead} />{tools && <div className="mt-8">{tools}</div>}</>
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} pay={pay} />
   else if (current === 'membership') panel = <MembershipPanel member={member} childIsMember={facts.childIsMember} />
   else if (current === 'profile') panel = account.profile
@@ -166,16 +179,16 @@ export function RailPage(props: RailPageProps) {
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
-        meta={through || showCard || places.length > 0 ? (
+        meta={(headerFacts && (through || showCard)) || places.length > 0 ? (
           <>
             <PlaceLinks places={places} />
-            {through && (
+            {through && headerFacts && (
               <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full border border-white/40 px-3 py-1 text-sm font-medium text-white sm:self-center">
                 <Check className="size-4" aria-hidden="true" />
                 LCA member through {dayWords(through)}
               </p>
             )}
-            {showCard && (
+            {showCard && headerFacts && (
               <Link
                 to="/dashboard/card"
                 className="mt-2 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/70 px-4 text-base font-semibold text-white hover:border-white sm:mt-3 sm:min-h-11 sm:w-auto sm:text-sm"
@@ -200,7 +213,7 @@ export function RailPage(props: RailPageProps) {
           <div className={phone ? 'block' : 'grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]'}>
             {!phone && <DashboardRail groups={groups} current={current} counts={counts} />}
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
-              <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+              <h2 ref={heading} tabIndex={-1} className={cn('mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2', homeCard && phone && 'sr-only')}>
                 {RAIL_ITEM_LABELS[current]}
               </h2>
               {panel}

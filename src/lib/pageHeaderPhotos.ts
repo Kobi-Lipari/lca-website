@@ -12,7 +12,7 @@
 /** The pages that carry a photo in their header, the five most used first (each of those has a photo of its own). */
 export const HEADER_PHOTO_PAGES = [
   'tournaments', 'clubs', 'news', 'membership', 'scholastic',
-  'about', 'champions', 'sponsor', 'contact', 'board', 'bylaws', 'minutes', 'results', 'support', 'glossary',
+  'about', 'sponsor', 'contact', 'results', 'support', 'glossary',
 ] as const
 export type HeaderPhotoPage = (typeof HEADER_PHOTO_PAGES)[number]
 
@@ -36,7 +36,8 @@ export interface HeaderPhotoSetting {
 }
 
 /**
- * The photo, crop and shade of each page. Slide 3 is the Home hero's photo, on About LCA, the page that says who the association is.
+ * The photo, crop and shade of each page. Slide 3 is the Home hero's photo, on every page of the About area (GovLayout and
+ * RecordFrame name 'about'): About LCA, the histories, Board and regions, Bylaws, Records, Minutes, Annual meeting and State champions.
  * Each strength is the least that held 4.5 to 1 on every line of words at every width measured (360 to 1920 pixels, in a browser and
  * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin. About LCA's even shade was raised two points, from 0.69 to 0.71: at 320 pixels wide, a width the file
  * measure does not take, the "Since 1909" mark sits over a brighter part of the photo and the browser measure in
@@ -49,12 +50,8 @@ export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {
   membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.7, fallShade: 0.7 },
   scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.7, fallShade: 0.7 },
   about: { slide: 3, focusX: 85, focusY: 65, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
-  champions: { slide: 4, focusX: 80, focusY: 70, zoom: 1.6, evenShade: 0.71, fallShade: 0.71 },
   sponsor: { slide: 5, focusX: 18, focusY: 40, zoom: 1.6, evenShade: 0.65, fallShade: 0.65 },
   contact: { slide: 2, focusX: 82, focusY: 65, zoom: 1.6, evenShade: 0.69, fallShade: 0.69 },
-  board: { slide: 1, focusX: 20, focusY: 45, zoom: 1.6, evenShade: 0.66, fallShade: 0.66 },
-  bylaws: { slide: 4, focusX: 15, focusY: 60, zoom: 1.7, evenShade: 0.69, fallShade: 0.69 },
-  minutes: { slide: 5, focusX: 85, focusY: 70, zoom: 1.7, evenShade: 0.71, fallShade: 0.71 },
   results: { slide: 2, focusX: 15, focusY: 40, zoom: 1.7, evenShade: 0.65, fallShade: 0.65 },
   support: { slide: 1, focusX: 85, focusY: 60, zoom: 1.7, evenShade: 0.68, fallShade: 0.68 },
   glossary: { slide: 3, focusX: 20, focusY: 70, zoom: 1.7, evenShade: 0.64, fallShade: 0.64 },

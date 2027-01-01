@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   FALL_FROM_PX, HEADER_PHOTOS, HEADER_PHOTO_PAGES, SOFTENING_CSS, SOFTENING_PX_AT_1280, evenShadeCss, fallShadeCss, shadeAt,
 } from '../../src/lib/pageHeaderPhotos'
-import { LINES, measureHeader } from './pageHeaderContrast'
+import { ABOUT_WORDS, LINES, measureHeader } from './pageHeaderContrast'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -61,16 +61,17 @@ describe('the words over the photo, from the files', () => {
   const widths = [360, 390, 640, 900, 901, 1024, 1280, 1440, 1920]
 
   it('measures nine widths on every page, both sides of the 901 pixel change', () => {
-    for (const page of HEADER_PHOTO_PAGES) expect(Object.keys(LINES[page]).map(Number)).toEqual(widths)
+    for (const page of [...HEADER_PHOTO_PAGES, ...ABOUT_WORDS]) expect(Object.keys(LINES[page]).map(Number)).toEqual(widths)
   })
 
-  for (const page of HEADER_PHOTO_PAGES) {
-    it(`${page}: every line of words holds 4.5 to 1 at the 5th percentile of the pixels behind it, at every width`, () => {
+  const pairs = [...HEADER_PHOTO_PAGES.map((page) => ({ page, words: page })), ...ABOUT_WORDS.map((words) => ({ page: 'about' as const, words }))]
+  for (const { page, words } of pairs) {
+    it(`${words}: every line of words holds 4.5 to 1 at the 5th percentile of the pixels behind it, at every width`, () => {
       for (const width of widths) {
-        const lines = measureHeader(page, width)
+        const lines = measureHeader(page, width, words)
         // Every width has at least the breadcrumb (or the phone's back link), the title and the line under it.
-        for (const kind of ['breadcrumb', 'title', 'subtitle']) expect(lines.some((l) => l.kind === kind), `${page} at ${width} has a ${kind}`).toBe(true)
-        for (const line of lines) expect(line.worst5, `${page} at ${width}, ${line.kind}`).toBeGreaterThanOrEqual(4.5)
+        for (const kind of ['breadcrumb', 'title', 'subtitle']) expect(lines.some((l) => l.kind === kind), `${words} at ${width} has a ${kind}`).toBe(true)
+        for (const line of lines) expect(line.worst5, `${words} at ${width}, ${line.kind}`).toBeGreaterThanOrEqual(4.5)
       }
     }, 60_000)
   }
@@ -102,9 +103,10 @@ describe('the pages that carry a photo', () => {
     ]
     for (const [file, page] of direct) expect(read(file), file).toContain(`photo="${page}"`)
     const gov = read('src/areas/governance/components/GovLayout.tsx')
-    for (const [file, page] of [['AboutPage', 'about'], ['ChampionsPage', 'champions'], ['BoardPage', 'board'], ['BylawsPage', 'bylaws'], ['MinutesPage', 'minutes']]) {
-      expect(gov).toContain(`page === '${page}'`)
-      expect(read(`src/pages/${file}.tsx`)).toContain(`page="${page}"`)
-    }
+    // Every page of the About area has one photo, About LCA's: the frame most of them share names it, as do a record's reading view and State champions.
+    expect(gov).toContain('<PageHero photo="about"')
+    for (const file of ['AboutPage', 'AboutChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'RecordsPage', 'AnnualMeetingPage', 'HistoryPage', 'LongerHistoryPage']) expect(read(`src/pages/${file}.tsx`), file).toContain('<GovLayout')
+    expect(read('src/areas/governance/components/RecordFrame.tsx')).toContain('<PageHero photo="about"')
+    expect(read('src/pages/ChampionsPage.tsx')).toContain('photo="about"')
   })
 })

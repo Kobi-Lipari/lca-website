@@ -2,7 +2,7 @@
 //
 // The lighter homepage saying each thing once (homeOnce): the switch, the three plain functions the hero and the list share,
 // and the page drawn with it on (the hero card's "Same weekend" rows, "After that", one club finder inside the "This weekend"
-// card, "Clubs near me", a "See membership" link in place of a second Join button) and off (the page as it was). The feeds are made up.
+// card, "Clubs near me", a "Choose a membership" button in place of a second Join button) and off (the page as it was). The feeds are made up.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -171,12 +171,15 @@ describe('homeOnce, the page', () => {
     expect(screen.queryByRole('button', { name: /^Near me/ })).toBeNull()
   })
 
-  it('on: the membership band has a "See membership" link and no Join button, and keeps its prices and Renew', async () => {
+  it('on: the membership band is navy with a "Choose a membership" button and no Join button, and keeps its prices and Renew', async () => {
     setSwitches({ homeV2: true, homeLighter: true, homeOnce: true })
     draw()
     const band = (await screen.findByRole('heading', { name: 'Join the Louisiana Chess Association' })).closest('section') as HTMLElement
     const link = within(band).getByRole('link', { name: ONCE_WORDS.seeMembership })
     expect(link.getAttribute('href')).toBe('/membership')
+    expect(band.className).toContain('bg-brand-navy')
+    expect(link.className).not.toContain('bg-lca-gold')
+    expect(within(band).getAllByRole('listitem')).toHaveLength(4)
     expect(within(band).queryByRole('link', { name: 'Join LCA' })).toBeNull()
     expect(within(band).queryByRole('button')).toBeNull()
     expect(within(band).getByRole('link', { name: 'Renew' })).toBeTruthy()

@@ -748,9 +748,10 @@ describe('the gold guard on the tree', () => {
     // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
     // The State champions honor board page (behind championsPage) adds five in a 21st file, all on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and each plaque's heading.
     // Account security took the shared page header, which takes its gold shield away: 60 in 20 files.
-    expect(gold).toHaveLength(60)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(20)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(58)
+    // The homepage's navy membership band (homeOnce) adds its label: 61 in 21 files.
+    expect(gold).toHaveLength(61)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(21)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(59)
     expect(gold.filter((u) => u.file === 'src/areas/events/components/ChampionsBoard.tsx').map((u) => u.ground)).toEqual(['navy', 'navy', 'navy', 'navy', 'navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy'])
@@ -771,7 +772,8 @@ describe('the gold guard on the tree', () => {
     // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month's gold ink words: 116.
     // The homepage's event rows' Details link is an underlined ink link, not gold (the button roles), which takes one away: 115.
     // The Records pages add three on light sheets and rows: a heading's number, a provision's number and a row's arrow: 118.
-    expect(ink.length).toBe(118)
+    // The chevrons of a tournament row that opens in place and of My LCA's next tournaments: 120.
+    expect(ink.length).toBe(120)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',

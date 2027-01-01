@@ -74,32 +74,23 @@ function CompactMembership() {
 
 /**
  * The lighter membership band: the four prices, Join LCA and Renew, and one link to everything membership includes. The six
- * benefits live on the Membership page.
+ * benefits live on the Membership page. With homeOnce on it is the navy band below.
  */
 function LighterMembership() {
-  const once = onceOn()
-  const renew = <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink underline underline-offset-4">Renew</Link></span>
-  const more = <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">{once ? <>{ONCE_WORDS.seeMembership}<span aria-hidden="true" className="ml-1">→</span></> : 'See everything membership includes →'}</Link>
+  if (onceOn()) return <NavyMembership />
   return (
     <section aria-labelledby="membership-heading" className={`border-t border-hairline ${BAND_PAD}`}>
       <div className={`${BAND_WIDTH} grid items-center gap-6 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[901px]:gap-12`}>
         <div>
           <p className={CAPS_LABEL.replace('text-[11px]', 'text-xs')}>Membership</p>
           <h2 id="membership-heading" style={HEADING_FONT} className={`mb-3 mt-1.5 text-ink ${LIGHTER_H2}`}>Join the Louisiana Chess Association</h2>
-          {once ? (
-            // homeOnce: the header offers Join, so here the way in is a link.
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">{more}{renew}</div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <Button asChild className={ACTION_SIZE}>
-                  <Link to={navTo('joinLca')}>Join LCA</Link>
-                </Button>
-                {renew}
-              </div>
-              {more}
-            </>
-          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Button asChild className={ACTION_SIZE}>
+              <Link to={navTo('joinLca')}>Join LCA</Link>
+            </Button>
+            <span className="text-sm font-medium text-ink-muted">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-gold-ink underline underline-offset-4">Renew</Link></span>
+          </div>
+          <Link to={navTo('membership')} className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-ink hover:underline">See everything membership includes →</Link>
         </div>
         <div>
           <div aria-hidden="true" className="border-t-[3px] border-double border-ink" />
@@ -112,6 +103,39 @@ function LighterMembership() {
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * The band with homeOnce: navy, the four prices as tiles and one button to the Membership page, white because the page's gold
+ * is the hero's and the header holds Join (in dark mode it is the light button every navy button becomes). On a phone the button stands under the tiles; from 901 pixels the words and the
+ * button stand beside them. The navy is the brand's own in every look.
+ */
+function NavyMembership() {
+  return (
+    <section aria-labelledby="membership-heading" data-ring-ground="navy" className={`border-t border-white/15 bg-brand-navy text-white ${BAND_PAD}`}>
+      <div className={`${BAND_WIDTH} grid gap-5 min-[901px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] min-[901px]:grid-rows-2 min-[901px]:gap-x-12`}>
+        <div className="min-[901px]:self-end">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-lca-gold">Membership</p>
+          <h2 id="membership-heading" style={HEADING_FONT} className={`mt-1.5 ${LIGHTER_H2}`}>Join the Louisiana Chess Association</h2>
+        </div>
+        <ul className="grid grid-cols-2 gap-2.5 min-[901px]:col-start-2 min-[901px]:row-span-2 min-[901px]:row-start-1">
+          {PRICE_LIST.map((t) => (
+            <li key={t.name} className="rounded-xl border border-white/25 p-3.5 min-[901px]:p-5">
+              <span className="block text-base font-semibold">{t.name}</span>{' '}
+              <span className="my-1 block whitespace-nowrap text-[26px] font-bold leading-tight tabular-nums">${t.price}<span className="text-sm font-normal text-white/80"> /yr</span></span>{' '}
+              <span className="block text-sm leading-snug text-white/80">{t.who}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col items-center gap-1 min-[601px]:flex-row min-[601px]:flex-wrap min-[601px]:gap-x-5 min-[901px]:self-start">
+          <Button asChild variant="do" className={`w-full min-[601px]:w-auto ${ACTION_SIZE} bg-surface text-ink hover:bg-surface-2 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/80`}>
+            <Link to={navTo('membership')}>{ONCE_WORDS.seeMembership}</Link>
+          </Button>
+          <span className="text-sm font-medium text-white/80">Already a member? <Link to={navTo('renew')} className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">Renew</Link></span>
         </div>
       </div>
     </section>

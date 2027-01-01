@@ -270,8 +270,12 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
       'src/areas/households/components/FamilyViewBanner.tsx',
       'src/components/AnnouncementBanner.tsx',
       'src/components/ImpersonationBanner.tsx',
+      // My LCA's membership card on Home is navy, as the card itself is.
+      'src/components/dashboard/rail/HomeCard.tsx',
       // The homepage's new top: the photo's Glass panel and the trust line on it are navy grounds, so their ring is gold.
       'src/components/home/HomeHero.tsx',
+      // The homepage's membership band is navy with homeOnce on.
+      'src/components/home/MembershipBand.tsx',
       // The lighter homepage's strip on a phone is a navy ground on the photo, so its ring is gold.
       'src/components/home/PhoneStrip.tsx',
       // The sponsor panel (sponsors) is the same Glass panel, on the same navy photo, so its ring is gold too.
@@ -1362,9 +1366,10 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // The Menu sheet's band took the app bar's lockup, whose "Association" is white, so its gold one is gone: 56.
     // The State champions honor board page (behind championsPage) adds five in a 21st file, all on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and each plaque's heading.
     // Account security took the shared page header, which takes its gold shield away: 60 in 20 files.
-    expect(kept).toHaveLength(60)
+    // The homepage's navy membership band adds its label: 61 in 21.
+    expect(kept).toHaveLength(61)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(20)
+    expect(files.size).toBe(21)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.

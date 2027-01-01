@@ -29,7 +29,7 @@ export function RecordFrame({ title, subtitle, trail, parts, children, after }: 
 }) {
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle ?? undefined} trail={trail} className="print:hidden" />
+      <PageHero photo="about" title={title} subtitle={subtitle ?? undefined} trail={trail} className="print:hidden" />
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8 print:max-w-none print:p-0">
         <div className="hidden print:block">
           <p className="text-sm">Louisiana Chess Association</p>

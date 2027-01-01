@@ -81,10 +81,39 @@ describe('the newNews page\'s list with newsLeadCard on', () => {
     const older = within(screen.getByRole('list', { name: 'Older posts' })).getAllByRole('link')
     expect(older.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Results from the Fixture Open', '/news/results'],
+      // A post from Facebook names its source beside the date, as it did in the list by month.
+      ['Facebook ↗', 'https://example.org/fb/c'],
       // A title of emoji alone still names what it opens.
       ['Facebook post ↗ (on Facebook, opens in a new tab)', 'https://example.org/fb/c'],
     ])
     expect(screen.getByRole('button', { name: 'Load 10 more' })).toBeTruthy()
+  })
+
+  it('leads with the newest post that has a photo, near the top, and draws a photo beside each row that has one', () => {
+    const c = list(null, [
+      row({ id: 'n', title: 'Proud of this club!', facebook_url: 'https://example.org/fb/n' }),
+      row({ id: 'p', title: 'Fixture Open this weekend', image_url: '/p.jpg', facebook_url: 'https://example.org/fb/p' }),
+      row({ id: 'q', title: 'Results are up', image_url: '/q.jpg', facebook_url: 'https://example.org/fb/q' }),
+    ])
+    expect(lead(c).querySelector('img')?.getAttribute('src')).toBe('/p.jpg')
+    const rows = within(screen.getByRole('list', { name: 'Older posts' })).getAllByRole('listitem')
+    expect(rows.map((li) => li.querySelector('img')?.getAttribute('src') ?? null)).toEqual([null, '/q.jpg'])
+    // A picture that does not load goes with its box, and the lead is then the newest post as it is.
+    act(() => { lead(c).querySelector('img')!.dispatchEvent(new Event('error')) })
+    act(() => { c.querySelectorAll('img').forEach((img) => img.dispatchEvent(new Event('error'))) })
+    act(() => { c.querySelectorAll('img').forEach((img) => img.dispatchEvent(new Event('error'))) })
+    expect(c.querySelector('img')).toBeNull()
+    expect(within(lead(c)).getByRole('heading', { level: 3 }).textContent).toMatch(/^Proud of this club!/)
+  })
+
+  it('leaves a post with no words out of the list and shows its photo under it, a link to the post', () => {
+    const c = list(null, [...ROWS, row({ id: 'w', title: 'Photo post', image_url: '/w.jpg', facebook_url: 'https://example.org/fb/w' }), row({ id: 'x', title: 'Post from our Facebook page' })])
+    expect(c.textContent).not.toMatch(/A photo from Facebook|A post on Facebook/)
+    expect(within(screen.getByRole('list', { name: 'Older posts' })).getAllByRole('listitem')).toHaveLength(2)
+    const photos = screen.getByRole('region', { name: 'Photos from Facebook' })
+    const links = within(photos).getAllByRole('link')
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['https://example.org/fb/w'])
+    expect(links[0].querySelector('img')!.getAttribute('alt')).toMatch(/^Photo posted .*\(on Facebook, opens in a new tab\)$/)
   })
 
   it('leads with the pinned post, says how long it stays, and lists every other', () => {

@@ -163,12 +163,17 @@ describe('the pages that draw it', () => {
       row({ id: 'l', slug: 'lca-open', name: 'LCA Open', source: 'lca', organizer: null, status: 'open', external_url: null, registered_count: 4, capacity: 20, price_now: 25, price_next: null, next_price_change: null } as Partial<EventRowData>),
     ]
     const select = vi.fn()
+    // Beside a pane each row keeps its own way out.
+    const beside = wrap(<ListView rows={rows} selectedKey={null} onSelect={select} groupBy="none" />)
+    expect(screen.getByRole('link', { name: /^Register on organizer's site for Sample Open, opens the organizer's site in a new tab/ }).getAttribute('href')).toBe('https://example.test/x')
+    expect(screen.getByRole('link', { name: 'Register for LCA Open' }).getAttribute('href')).toBe('/tournaments/l')
+    beside.unmount()
+    // Opened in place (a phone), a row is one button, and its way out is in what it opens.
     wrap(<ListView rows={rows} selectedKey="sample-open" onSelect={select} groupBy="none" renderOpen={(r, id) => <p id={id}>{`Open: ${r.name}`}</p>} />)
     expect(screen.getByText('Blitz')).toBeTruthy()
     expect(screen.getByText('Open: Sample Open')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Sample Open/ }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('link', { name: /^Register on organizer's site for Sample Open, opens the organizer's site in a new tab/ }).getAttribute('href')).toBe('https://example.test/x')
-    expect(screen.getByRole('link', { name: 'Register for LCA Open' }).getAttribute('href')).toBe('/tournaments/l')
+    expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('4 of 20 registered')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /LCA Open/ }))
     expect(select).toHaveBeenCalledTimes(1)

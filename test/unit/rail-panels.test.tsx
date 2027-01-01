@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { EventRow } from '@domain/contracts'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
@@ -122,6 +123,20 @@ describe('Home', () => {
     expect(screen.getByText(/Nothing is waiting on you/)).toBeTruthy()
     expect(screen.getByText('Nothing coming up yet')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Browse tournaments' }).getAttribute('data-variant')).toBe('do')
+  })
+
+  it('with no entry coming up and the next events given, puts the card first, one calm line, then the next LCA tournaments', () => {
+    const next = { source: 'lca', id: 'e1', slug: 'fixture-qualifier', name: 'Fixture Qualifier', start_date: '2027-02-27', end_date: null, city: 'Baton Rouge', state: 'LA', status: 'open' } as unknown as EventRow
+    const { container } = wrap(<HomePanel rows={[]} registrations={[]} now={NOW} lead={{ card: <p>The card</p>, events: [next] }} />)
+    expect(container.textContent).toMatch(/^The cardNothing is waiting on you\.Next LCA tournaments/)
+    const link = screen.getByRole('link', { name: /Fixture Qualifier/ })
+    expect(link.getAttribute('href')).toBe('/tournaments/e1')
+    expect(screen.getByRole('link', { name: 'See all tournaments' }).getAttribute('href')).toBe('/tournaments')
+    expect(screen.queryByText('Nothing coming up yet')).toBeNull()
+    cleanup()
+    // None listed, or no answer: the box that says so, as before.
+    wrap(<HomePanel rows={[]} registrations={[]} now={NOW} lead={{ card: null, events: [] }} />)
+    expect(screen.getByText('Nothing coming up yet')).toBeTruthy()
   })
 
   it('puts Join LCA first for a brand new member, with Browse tournaments as an outline', () => {
