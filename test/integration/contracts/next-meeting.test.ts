@@ -152,10 +152,10 @@ describe('saving and clearing', () => {
     expect(await logRows()).toBe(3)
   })
 
-  it('does not touch the ten other settings', async () => {
+  it('does not touch the eleven other settings', async () => {
     const admin = await seedAdmin()
     const page = await expectContract(await save(admin, MEETING), PUT_RESPONSE)
-    expect(page.settings).toHaveLength(10)
+    expect(page.settings).toHaveLength(11)
     expect(page.settings.every((s) => s.changedAt === null)).toBe(true)
   })
 })

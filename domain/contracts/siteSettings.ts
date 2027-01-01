@@ -128,6 +128,8 @@ export const publicSiteSettingsResponseSchema = z.strictObject({
   sponsorPackage: z.string().optional(),
   /** Set while board seats and read-only accounts are asked for an authenticator code; left out while they are not. */
   seatSecondStep: z.literal(true).optional(),
+  /** Set while an LCA membership is required at entry and can be bought with it; left out while it is not. */
+  joinAndEnter: z.literal(true).optional(),
   /** What the sign-up pages say while new sign-ups are paused (sitePauses); left out while they are open. */
   signupsPaused: z.string().min(1).optional(),
   /** The page notes, each empty when not set. */

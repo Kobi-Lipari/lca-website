@@ -77,6 +77,8 @@ export interface CartPlayer {
   role: 'guardian' | 'child' | 'adult'
   /** True when the adult is 65 or older. Ignored for a child. */
   senior?: boolean
+  /** True when the paying adult says they are a student under 18, with no children of their own (Scholastic). */
+  student?: boolean
   /** The caller's answer from needsMembershipAtCheckout. */
   needsMembership: boolean
   entries: CartEntry[]
@@ -146,6 +148,7 @@ export const TOO_MANY_PLAYERS_WORDS =
   'One order holds up to 9 players. Pay for these 9, then start a second order for the rest.'
 
 function adultTier(p: CartPlayer): MembershipTier {
+  if (p.student) return 'scholastic'
   return p.senior ? 'senior' : 'adult'
 }
 

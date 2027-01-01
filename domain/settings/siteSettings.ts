@@ -27,6 +27,7 @@ export const SETTING_NAMES = [
   'formsPaused',
   'signupsPaused',
   'seatSecondStep',
+  'joinAndEnter',
 ] as const
 
 export type SettingName = (typeof SETTING_NAMES)[number]
@@ -174,6 +175,11 @@ export const SETTING_WORDS: Record<SettingName, SettingWords> = {
     label: 'Pause new sign-ups',
     help: 'While paused, nobody can make a new account on the site. People who already have an account sign in as usual, and an admin can still add a member.',
   },
+  joinAndEnter: {
+    group: 'Events',
+    label: 'Membership with the entry',
+    help: 'On, an event that requires an LCA membership cannot be entered online without one. A player without one, or a parent entering children, adds it and pays once with the entry. Directors can still add players by hand, and joining a waitlist stays free.',
+  },
   seatSecondStep: {
     group: 'Sign-in',
     label: 'Authenticator code for board seats and read-only accounts',
@@ -186,6 +192,8 @@ export function defaultValue(name: SettingName, build: boolean): SettingValue {
   if (name === 'emailPaused' || name === 'seatSecondStep' || isPause(name)) return 'off'
   // Children's short names on rosters stay off until an admin turns them on, whatever the build switch says.
   if (name === 'rosterShortNames') return 'off'
+  // Requiring a membership at entry stays off until an admin turns it on.
+  if (name === 'joinAndEnter') return 'off'
   // The Results button on Tournaments stays off until an admin turns it on: there are no results to show yet.
   if (name === 'tournamentResults') return 'off'
   if (isPerEvent(name)) return build ? 'all' : 'off'

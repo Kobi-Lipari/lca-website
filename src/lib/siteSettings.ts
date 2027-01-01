@@ -139,6 +139,17 @@ export function useSiteEventSetting(name: DrawnPerEvent, tournamentId: string | 
 const settledSnapshot = () => settled
 
 /**
+ * Whether Admin's Site settings require an LCA membership at entry and sell it with the entry (joinAndEnter): null
+ * until the first read ends. Off when the settings cannot be read; the server decides either way.
+ */
+export function useJoinAndEnter(): boolean | null {
+  const read = useSiteSettingsRead()
+  const done = useSyncExternalStore(subscribe, settledSnapshot, settledSnapshot)
+  if (!FEATURES.siteSettings) return false
+  return read ? read.joinAndEnter === true : done ? false : null
+}
+
+/**
  * The next annual meeting (governanceTidy): 'loading' until the first read ends, then 'ready' with the meeting, or null
  * when none is set, the answer has none, or it could not be read. Past meetings are the page's to ignore.
  */
