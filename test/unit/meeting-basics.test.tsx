@@ -49,19 +49,19 @@ describe('the cards under Next meeting', () => {
 })
 
 describe('the minutes row', () => {
-  it('names the newest minutes and opens the Minutes page', async () => {
+  it('names the newest minutes and opens them', async () => {
     held.minutes = [minutes('a', 'September 2024 minutes', '2024-09-07'), minutes('b', 'September 2025 minutes', '2025-09-06'), minutes('c', 'September 2023 minutes', null, 2023)]
     draw()
     await waitFor(() => expect(screen.getByText('September 2025 minutes')).toBeTruthy())
     const row = document.querySelector('[data-slot="meeting-minutes-row"]') as HTMLAnchorElement
-    expect(row.getAttribute('href')).toBe('/about/minutes')
+    expect(row.getAttribute('href')).toBe('/about/records/b')
     expect(row.textContent).toContain('Read the minutes')
   })
 
-  it('still opens the Minutes page with no minutes posted', async () => {
+  it('still opens the records, on the minutes, with no minutes posted', async () => {
     draw()
     const row = document.querySelector('[data-slot="meeting-minutes-row"]') as HTMLAnchorElement
-    expect(row.getAttribute('href')).toBe('/about/minutes')
+    expect(row.getAttribute('href')).toBe('/about/records#minutes')
     expect(row.textContent).toContain(MEETING_MINUTES_ROW.fallbackTitle)
   })
 

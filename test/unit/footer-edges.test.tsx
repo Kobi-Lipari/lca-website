@@ -179,7 +179,8 @@ describe('every switch the footer reads, on at once', () => {
     expect(byWords('Board and regions')).toEqual(['/about/board'])
     // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line holds no link since the chrome design review that followed decision 118.
     expect(byWords('Bylaws and rules')).toEqual(['/about/bylaws'])
-    expect(byWords('Minutes')).toEqual(['/about/minutes'])
+    expect(byWords('Records')).toEqual(['/about/records'])
+    expect(byWords('Minutes')).toEqual([])
     expect(byWords('Governance')).toEqual([])
     expect(byWords('State champions')).toEqual(['/about/champions'])
     expect(byWords('Calendar')).toEqual(['/tournaments?view=calendar'])
@@ -252,7 +253,10 @@ describe('one label per destination inside the footer', () => {
     expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([])
     expect(words.filter((w) => w === navEntry('donate').label)).toHaveLength(1)
     expect(links.filter((l) => l.words === 'Bylaws and rules').map((l) => l.href)).toEqual([navEntry('bylawsRules').href])
-    expect(links.filter((l) => l.words === 'Minutes').map((l) => l.href)).toEqual([navEntry('minutes').href])
+    // Records takes the place of Minutes once the About page's tabs are on.
+    const minutes = navEntry('records').live ? navEntry('records') : navEntry('minutes')
+    expect(minutes.label).toBe(navEntry('boardRegions').href === '/about/board' ? 'Records' : 'Minutes')
+    expect(links.filter((l) => l.words === 'Minutes' || l.words === 'Records').map((l) => [l.words, l.href])).toEqual([[minutes.label, minutes.href]])
     expect(links.filter((l) => l.words === 'Governance')).toEqual([])
   })
 })

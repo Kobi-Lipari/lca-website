@@ -68,6 +68,8 @@ const ManageClubPage = lazy(() => import('@/pages/ManageClubPage').then(m => ({ 
 const MembershipPage = lazy(() => import('@/pages/MembershipPage').then(m => ({ default: m.MembershipPage })))
 const NewMembershipPage = lazy(() => import('@/pages/NewMembershipPage').then(m => ({ default: m.NewMembershipPage })))
 const MembershipSuccessPage = lazy(() => import('@/pages/MembershipSuccessPage').then(m => ({ default: m.MembershipSuccessPage })))
+const RecordsPage = lazy(() => import('@/pages/RecordsPage').then(m => ({ default: m.RecordsPage })))
+const RecordPage = lazy(() => import('@/pages/RecordsPage').then(m => ({ default: m.RecordPage })))
 const MinutesPage = lazy(() => import('@/pages/MinutesPage').then(m => ({ default: m.MinutesPage })))
 const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.NewsPage })))
 const NewsFeedPage = lazy(() => import('@/pages/NewsFeedPage').then(m => ({ default: m.NewsFeedPage })))
@@ -135,6 +137,8 @@ const HERITAGE_PAGES = (
         <Route path="/about/board" element={<BoardPage />} />
         <Route path="/about/bylaws" element={<BylawsPage />} />
         <Route path="/about/minutes" element={<MinutesPage />} />
+        {FEATURES.recordsPage && <Route path="/about/records" element={<RecordsPage />} />}
+        {FEATURES.recordsPage && <Route path="/about/records/:id" element={<RecordPage />} />}
         {/* With championsPage on, State champions is a page of its own and the Champions tab's address leads to it. */}
         {(FEATURES.aboutChampions || FEATURES.championsPage) && <Route path="/about/champions" element={FEATURES.championsPage ? <ChampionsTabRedirect /> : <AboutChampionsPage />} />}
       </>
@@ -156,7 +160,7 @@ function ChampionsTabRedirect() {
 function GovernanceTabRedirect() {
   const { tab } = useParams()
   const { search, hash } = useLocation()
-  const to = tab === 'board' || tab === 'bylaws' || tab === 'minutes' ? `/about/${tab}` : '/about'
+  const to = tab === 'minutes' && FEATURES.recordsPage ? '/about/records' : tab === 'board' || tab === 'bylaws' || tab === 'minutes' ? `/about/${tab}` : '/about'
   return <Navigate to={`${to}${search}${hash}`} replace />
 }
 /** The page's main, where "Skip to content" takes the focus. */

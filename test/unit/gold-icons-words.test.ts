@@ -74,7 +74,8 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     // heading on the homepage: 89.
     // The Menu sheet's sections became rows, with no icon chips, which takes the two tile icons away: 87. Its second level's heading keeps its own.
     // The contact page's mailing address and Board and regions rows add two, each beside its words: 89.
-    expect(uses.filter((u) => u.icon)).toHaveLength(89)
+    // The Records page's rows add the arrow beside each record's name: 90.
+    expect(uses.filter((u) => u.icon)).toHaveLength(90)
     expect(uses.filter((u) => u.icon && /layout\/(MobileMenu|BottomTabs)\.tsx:/.test(u.where)).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
       'src/components/layout/BottomTabs.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',
@@ -82,7 +83,10 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     // The homepage's event list and side cards (homeSidePanel) add ten gold ink words, each a link or a date block's month
     // with its own words, and the Start here band and News section (homeDoorsV2, homeNewsV2) add six more (the doors' arrow, then the Follow links and the gold text links of News): and the honour roll and compact membership bands (homeChampionsV2, homeMembershipV2) add four more (the honour roll's big years, the membership band's ticks, its See everything link and its Renew link): and the lighter homepage's bands (homeLighter) add seven more, each a gold text link or year beside its own words (the honour roll's caps label and its See all state champions link, the Details and See all tournaments links of the lighter list, the lighter membership band's caps label, its Renew link and its See everything link): the News page's Pinned stays the last.
     // The event row's date tile (eventRow, DateBlock's monthFirst) adds the month's gold ink words, drawn in two elements (a day and a range).
+    // The Records pages add a heading's number and a provision's number, each words of their own.
     expect(uses.filter((u) => !u.icon).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
+      'src/areas/governance/components/RecordBody.tsx <span>',
+      'src/areas/governance/components/RecordBody.tsx <span>',
       'src/components/DateBlock.tsx <span>',
       'src/components/DateBlock.tsx <span>',
       'src/components/home/ChampionCard.tsx <Link>',

@@ -2,6 +2,7 @@
 //
 // A page whose read fails or hangs says so, with Try again, and never says there is nothing there or shows the
 // browser's own words. A slow event or pairings page keeps its title and the way back.
+import './holdRecordsPageOff'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

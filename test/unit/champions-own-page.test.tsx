@@ -263,13 +263,13 @@ describe('the old addresses and the menus', () => {
   }, 20_000)
 
   it('with it on, the About tabs are the six pages and the menus point at /champions', () => {
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/meeting'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/records', '/meeting'])
     expect(navEntry('stateChampions', FEATURES).href).toBe('/champions')
   })
 
   it('with it off, the tabs, the menus and the address are as they were: /champions leads to the Champions tab', async () => {
     flags.championsPage = false
-    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/minutes', '/meeting', '/about/champions'])
+    expect(aboutTabs().map((t) => t.href)).toEqual(['/about', '/history', '/about/board', '/about/bylaws', '/about/records', '/meeting', '/about/champions'])
     expect(navEntry('stateChampions', { ...FEATURES, championsPage: false, newNews: true }).href).toBe('/about/champions')
     // The App's route table is read once, so the address is followed here through the page alone, with the tab's address standing in.
     await act(async () => {

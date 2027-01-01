@@ -875,6 +875,14 @@ const DECLARED = {
   governanceTidy: true,
 
   /**
+   * One Records page at /about/records in place of Minutes: a search over every record, the bylaws and the rules in
+   * force, then the minutes, treasurer's reports and amendments year by year, each opening on a page of its own set for
+   * reading and printing (/about/records/:id). The Bylaws page is drawn the same way. /about/minutes leads to it. It shows
+   * only with newAbout on. Off, Minutes and Bylaws are as governanceTidy draws them. Site only: the server needs no switch.
+   */
+  recordsPage: true,
+
+  /**
    * Sponsors in the home page's "Next up" panel: the panel alternates between the next event (10 seconds) and each
    * active sponsor (6 seconds each), with a Pause button and a card picker, still while the pointer or the keyboard is
    * in it and never moving for a visitor who asks for less motion, who sees one sponsor, still, and can pick the
@@ -1103,7 +1111,7 @@ export const DECLARED_SWITCHES: Features = DECLARED
 // builds that name one (the a11y-membership build names joinPath) read it on. newMembership, turned on after them, is held the same way, and the
 // a11y-membership build names it: every other build keeps today's Membership page and Donate dialog for the specs written on them.
 // So do the look and feel review's ten switches, turned on together on December 21 (calmer surfaces, the event page's register card and scoreboard, the quiet header, gold for the main button, one loading look, centered forms, and the club profile, rows and map): test/a11y/all-switches-on.spec.ts reads them all on at once.
-const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false, adminFrame: false, championsPage: false, eventDayCard: false } as const satisfies Partial<Features>
+const A11Y_UNLESS_NAMED = { homeV2: false, homeLighter: false, navyFamily: false, joinPath: false, parentGuide: false, siteSettings: false, governanceTidy: false, newMembership: false, calmSurfaces: false, eventRegister: false, scoreboard: false, quietHeader: false, goldForAction: false, loadingShapes: false, centeredForms: false, clubProfile: false, clubCards: false, clubsOwnMap: false, adminFrame: false, championsPage: false, eventDayCard: false, recordsPage: false } as const satisfies Partial<Features>
 const SWITCHES: Features = homeV2Parts(import.meta.env.MODE === 'a11y' ? { ...DECLARED, ...A11Y_UNLESS_NAMED } : DECLARED)
 
 /** The mode of the accessibility test build, the only mode that reads VITE_FLAGS. */

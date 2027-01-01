@@ -113,7 +113,7 @@ describe('new membership page', () => {
     const section = screen.getByRole('heading', { name: 'What your dues do' }).closest('section') as HTMLElement
     expect(section.textContent).not.toMatch(/\$\d/)
     expect(section.querySelector('[role="progressbar"], progress, meter')).toBeNull()
-    expect(section.textContent).toContain('The treasurer publishes a report after each fiscal year; the latest is on the Minutes page.')
+    expect(section.textContent).toContain('The treasurer publishes a report after each fiscal year; the latest is on the Records page.')
     expect(within(section).getAllByRole('link')).toHaveLength(1)
   })
 
@@ -125,7 +125,7 @@ describe('new membership page', () => {
     renderPage()
     await act(async () => {})
     const link = await screen.findByRole('link', { name: /treasurer.s report, 2025/ })
-    expect(link.getAttribute('href')).toBe('/about/minutes#treasurer')
+    expect(link.getAttribute('href')).toBe('/about/records/b')
   })
 
   it('says 300+ and uses no member-price wording, and the Give line points at /give with no amount', async () => {

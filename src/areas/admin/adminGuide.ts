@@ -11,6 +11,8 @@
 // Keep each part to a sentence or two. Plain words, American spelling, sentence case, no dashes inside sentences, and
 // "US Chess" never "USCF". An entry's key is the section's address after /admin (the guide's own is `guide`).
 
+import { FEATURES } from '@/lib/features'
+
 export interface GuideEntry {
   /** The name of the screen, as the sidebar shows it. */
   title: string
@@ -206,8 +208,8 @@ export const GUIDE_PATH: Record<GuideId, string> = {
   meeting: '/admin/meeting',
   'board-seats': '/admin/board-seats',
   'hand-over': '/admin/board-seats',
-  minutes: '/about/minutes',
-  documents: '/about/bylaws',
+  minutes: FEATURES.recordsPage ? '/about/records#manage' : '/about/minutes',
+  documents: FEATURES.recordsPage ? '/about/records#manage' : '/about/bylaws',
   payments: '/admin/payments',
   support: '/admin/support',
   email: '/admin/email',

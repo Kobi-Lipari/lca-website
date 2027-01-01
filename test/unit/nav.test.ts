@@ -538,8 +538,11 @@ describe('switches', () => {
     }
     // The round states need the strip as well: there is nothing to show a round in without it.
     expect(eventStripLiveOn(withOff('eventStrip'))).toBe(false)
+    // The Records page is one of the About page's tabs, so it waits for them.
+    expect(switchOn('recordsPage', withOn('recordsPage'))).toBe(false)
+    expect(switchOn('recordsPage', withOn('recordsPage', 'newAbout'))).toBe(true)
     // Every other switch is read as written.
-    for (const name of NAMES.filter((n) => !['siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker'].includes(n))) {
+    for (const name of NAMES.filter((n) => !['siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker', 'recordsPage'].includes(n))) {
       expect(switchOn(name, withOn(name)), name).toBe(true)
       expect(switchOn(name, withOff(name)), name).toBe(false)
     }
@@ -552,17 +555,17 @@ describe('switches', () => {
       const name = navEntry(id).liveWith!
       expect(isLive(id, ALL_OFF), id).toBe(false)
       expect(isLive(id, withOff(name)), `${id} with every switch on but ${name}`).toBe(false)
-      const needs: FeatureName[] = name === 'eventStripLive' ? [...CHROME, 'eventStrip'] : ['siteSearch', 'eventStrip', 'liveMarker'].includes(name) ? [...CHROME] : []
+      const needs: FeatureName[] = name === 'eventStripLive' ? [...CHROME, 'eventStrip'] : ['siteSearch', 'eventStrip', 'liveMarker'].includes(name) ? [...CHROME] : name === 'recordsPage' ? ['newAbout'] : []
       expect(isLive(id, withOn(name, ...needs)), `${id} with ${name} on`).toBe(true)
     }
     const today = NAV_IDS.filter((id) => navEntry(id).liveWith === null)
     for (const id of today) expect(isLive(id, ALL_OFF), id).toBe(true)
-    // The rows the volunteer rail retires are live until it is on.
+    // The rows the volunteer rail retires are live until it is on, and Minutes until Records takes its place.
     const retired = NAV_IDS.filter((id) => navEntry(id).goneWith !== null)
-    expect(retired).toEqual(['workspace', 'boardInbox', 'myRegionClubs'])
+    expect(retired).toEqual(['minutes', 'workspace', 'boardInbox', 'myRegionClubs'])
     for (const id of retired) {
       expect(isLive(id, ALL_OFF), id).toBe(true)
-      expect(isLive(id, withOn('myLcaRail')), id).toBe(false)
+      expect(isLive(id, id === 'minutes' ? withOn('recordsPage', 'newAbout') : withOn('myLcaRail')), id).toBe(false)
     }
     // Live with every switch as the site has it today: the entries of today's pages only.
     expect(waiting.filter((id) => isLive(id, FEATURES))).toEqual(waiting.filter((id) => switchOn(navEntry(id).liveWith!, FEATURES)))
@@ -879,7 +882,7 @@ describe('search\'s data', () => {
       ['boardRegions', ['board', 'officers', 'regions']],
       ['membership', ['join', 'renew']],
       ['scanner', ['scoresheet', 'scanner']],
-      ['minutes', ['minutes']],
+      ['records', ['minutes', 'treasurer', 'amendments']],
       ['history', ['history']],
       ['donate', ['donate']],
       ['websiteHelp', ['support', 'help']],

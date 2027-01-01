@@ -246,12 +246,12 @@ describe('the four columns and every link an entry by id', () => {
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
   })
 
-  it('with newAbout on: Board and regions, Bylaws and rules and Minutes open the About page\'s tabs, each once, in the About column, and the trust line holds no link', () => {
+  it('with newAbout on: Board and regions, Bylaws and rules and Records open the About page\'s tabs, each once, in the About column, and the trust line holds no link', () => {
     flags.newAbout = true
     draw()
     const about = columns()[2]
     const trust = within(footer()).getByRole('list', { name: 'About this site' })
-    for (const [words, href] of [['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
+    for (const [words, href] of [['Board and regions', '/about/board'], ['Bylaws and rules', '/about/bylaws'], ['Records', '/about/records']] as const) {
       expect(within(about).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
       expect(within(footer()).getAllByRole('link', { name: words }), words).toHaveLength(1)
     }
@@ -373,7 +373,7 @@ describe('one label per destination', () => {
     expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
     // The sheet's About tile opens Governance itself (decision 125), so the word Governance is not drawn there.
     expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(false)
-    for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
+    for (const id of ['boardRegions', 'bylawsRules', flags.newAbout ? 'records' : 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
   })
 })
 

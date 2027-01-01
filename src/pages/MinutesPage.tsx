@@ -5,6 +5,7 @@ import { GovernanceSearch } from '@/areas/governance/components/GovernanceSearch
 import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { FEATURES } from '@/lib/features'
 import { useState } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
@@ -19,7 +20,13 @@ const minutesSections = (): readonly GovernanceSection[] => [
   { category: 'treasurer', title: "Treasurer's reports" },
 ]
 
+/** With recordsPage on, the minutes are on the Records page: their old address leads there, on the kind it named. */
 export function MinutesPage() {
+  const { search, hash } = useLocation()
+  return FEATURES.recordsPage && FEATURES.newAbout ? <Navigate to={`${PAGES.records.path}${search}${hash}`} replace /> : <MinutesAndReports />
+}
+
+function MinutesAndReports() {
   usePageMeta('minutes')
   const { role, seats } = useAuth()
   // Admins, the President and the Secretary - Treasurer manage these documents.

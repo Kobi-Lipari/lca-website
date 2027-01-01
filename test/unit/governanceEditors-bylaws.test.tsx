@@ -18,6 +18,7 @@
 //
 // The editor's library measures text through browser APIs jsdom lacks; they
 // are given stand-ins here, in this file only, as in governanceEditors.test.tsx.
+import './holdRecordsPageOff'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'

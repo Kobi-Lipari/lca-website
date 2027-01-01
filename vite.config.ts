@@ -11,7 +11,7 @@ import { HERO_PICTURES, HERO_PRELOAD_FILE, type HeroKind, type HeroPreloadManife
 const FLAG_OVERRIDE_MODE = 'a11y'
 
 /** The switches the build itself reads: newLook for the color scheme script, and newNav with it for the viewport tag. */
-export type BuildSwitch = 'newLook' | 'newNav' | 'newAbout' | 'newMembership' | 'championsPage'
+export type BuildSwitch = 'newLook' | 'newNav' | 'newAbout' | 'newMembership' | 'championsPage' | 'recordsPage'
 
 /**
  * Whether a switch is on in this build. src/lib/features.ts cannot be
@@ -196,7 +196,7 @@ export function movedAddressesPlugin(featuresFile = path.resolve(__dirname, 'src
       if (config.mode === FLAG_OVERRIDE_MODE) return
       const source = readFileSync(featuresFile, 'utf8')
       const on = (name: BuildSwitch) => switchInBuild(name, source, config.mode, config.env.VITE_FLAGS)
-      moved = movedAddresses({ newAbout: on('newAbout'), newMembership: on('newMembership'), championsPage: on('championsPage'), chrome: on('newNav') && on('newLook') })
+      moved = movedAddresses({ newAbout: on('newAbout'), newMembership: on('newMembership'), championsPage: on('championsPage'), recordsPage: on('recordsPage'), chrome: on('newNav') && on('newLook') })
     },
     generateBundle() {
       if (moved) this.emitFile({ type: 'asset', fileName: MOVED_ADDRESSES_FILE, source: JSON.stringify(moved) })

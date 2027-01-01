@@ -12,7 +12,7 @@ export const MOVED_ADDRESSES_FILE = 'moved-addresses.json'
 /** An old address, in small letters with no slash at its end, and where it is now. A key ending in "/*" stands for any one part there. */
 export type MovedAddresses = Record<string, string>
 
-export function movedAddresses(on: { newAbout: boolean; newMembership: boolean; championsPage: boolean; chrome: boolean }): MovedAddresses {
+export function movedAddresses(on: { newAbout: boolean; newMembership: boolean; championsPage: boolean; recordsPage: boolean; chrome: boolean }): MovedAddresses {
   return {
     '/state-champions': '/champions',
     ...(on.chrome ? { '/signup': '/register' } : {}),
@@ -23,9 +23,10 @@ export function movedAddresses(on: { newAbout: boolean; newMembership: boolean; 
           '/governance': '/about/board',
           '/governance/board': '/about/board',
           '/governance/bylaws': '/about/bylaws',
-          '/governance/minutes': '/about/minutes',
+          '/governance/minutes': on.recordsPage ? '/about/records' : '/about/minutes',
           '/governance/rules': '/about/bylaws#tournament-rules',
           '/governance/*': '/about',
+          ...(on.recordsPage ? { '/about/minutes': '/about/records' } : {}),
         }
       : {}),
   }

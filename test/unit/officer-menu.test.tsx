@@ -19,12 +19,12 @@ describe('the Admin menu', () => {
   const ids = (payments: boolean) => (homeGroups as (...a: unknown[]) => ReturnType<typeof homeGroups>)('Email', true, false, false, false, false, false, payments).flatMap((g) => g.items.map((i) => i.id as string))
   const path = (id: string) => homePath(id as HomeSection)
 
-  it('has minutes and documents, leading to their own pages', () => {
+  it('has minutes and documents, both leading to the part of the Records page where they are managed', () => {
     expect(ids(false)).toEqual(expect.arrayContaining(['minutes', 'documents']))
-    expect(path('minutes')).toBe('/about/minutes')
-    expect(path('documents')).toBe('/about/bylaws')
-    expect((GUIDE_PATH as Record<string, string>).minutes).toBe('/about/minutes')
-    expect((GUIDE_PATH as Record<string, string>).documents).toBe('/about/bylaws')
+    expect(path('minutes')).toBe('/about/records#manage')
+    expect(path('documents')).toBe('/about/records#manage')
+    expect((GUIDE_PATH as Record<string, string>).minutes).toBe('/about/records#manage')
+    expect((GUIDE_PATH as Record<string, string>).documents).toBe('/about/records#manage')
   })
 
   it('has Card payments to check for who may open it', () => {
