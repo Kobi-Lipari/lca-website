@@ -77,7 +77,7 @@ describe('the newNews page\'s list with newsLeadCard on', () => {
     expect(within(lead(c)).getByRole('heading', { level: 3 }).textContent).toBe('Club night moves to Thursday ↗ (on Facebook, opens in a new tab)')
     expect(lead(c).textContent).toContain('Bring a board and a friend.')
     expect(lead(c).querySelector('img')?.getAttribute('src')).toBe('/a.jpg')
-    expect(within(lead(c).querySelector('footer')!).getByRole('link', { name: 'From our Facebook page ↗' }).getAttribute('href')).toBe('https://example.org/fb/a')
+    expect(within(lead(c).querySelector('footer')!).getByRole('link', { name: 'Facebook ↗' }).getAttribute('href')).toBe('https://example.org/fb/a')
     const older = within(screen.getByRole('list', { name: 'Older posts' })).getAllByRole('link')
     expect(older.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
       ['Results from the Fixture Open', '/news/results'],

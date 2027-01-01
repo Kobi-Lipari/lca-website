@@ -10,6 +10,7 @@ import type { ApiTournamentDetail } from '@/areas/events/api'
 import { describeRules, effectiveRules } from '@/lib/sectionRules'
 import { formatEventDate, formatTime, spellTimeControl } from '@/lib/format'
 import { directionsUrl } from '@domain/events/eventPage'
+import { knownPlace } from '@domain/events/publicName'
 
 type Section = ApiTournamentDetail['sections'][number]
 type Schedule = NonNullable<ApiTournamentDetail['schedules']>[number]
@@ -147,6 +148,8 @@ export function ScheduleList({ schedules, timeControl }: { schedules: readonly S
 
 /** Venue and travel: the place, its address and a directions link, nothing fetched. */
 export function VenueTravel({ venue, location }: { venue: string | null; location: string }) {
+  // A place still to be decided has nowhere to give directions to.
+  const placed = !(venue?.trim() && !knownPlace(venue)) && knownPlace(location.split(',')[0]) !== null
   return (
     <Block id="venue" title="Venue and travel">
       <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
@@ -154,13 +157,15 @@ export function VenueTravel({ venue, location }: { venue: string | null; locatio
         <div className="min-w-0 text-sm">
           {venue && <p className="font-medium text-ink">{venue}</p>}
           <p className="text-muted-foreground">{location}</p>
-          <a
-            href={directionsUrl(venue, location)} target="_blank" rel="noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink underline underline-offset-4"
-          >
-            Get directions <ExternalLink className="size-3.5" aria-hidden />
-            <span className="sr-only">(opens in a new tab)</span>
-          </a>
+          {placed && (
+            <a
+              href={directionsUrl(venue, location)} target="_blank" rel="noreferrer"
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink underline underline-offset-4"
+            >
+              Get directions <ExternalLink className="size-3.5" aria-hidden />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
         </div>
       </div>
     </Block>

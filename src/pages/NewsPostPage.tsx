@@ -7,6 +7,7 @@ import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { getPost, getPosts, type ApiPost } from '@/lib/api'
 import { formatPostDate } from '@/lib/posts'
+import { shownSummary } from '@domain/news/mirrorDisplay'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { ACTION_SIZE, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { cn } from '@/lib/utils'
@@ -92,6 +93,11 @@ export function NewsPostPage() {
   }
 
   const external = post.link_url && !post.link_url.startsWith('/')
+  // A short post's headline, summary and body are often the same words: each is shown once.
+  const bodyWords = (post.body_html ?? '').replace(/<br\s*\/?>|<\/p>/g, ' ')
+  const bodyText = (new DOMParser().parseFromString(bodyWords, 'text/html').body.textContent ?? '').replace(/\s+/g, ' ').trim()
+  const bodyRepeats = bodyText === post.title.trim() && !/<(a|img)\b/i.test(bodyWords)
+  const summary = post.summary && !bodyText.startsWith(post.summary.replace(/\s+/g, ' ').trim()) ? shownSummary(post.title, post.summary) : ''
 
   return (
     <div>
@@ -120,10 +126,10 @@ export function NewsPostPage() {
           {post.image_url && (
             <img src={post.image_url} alt="" className="mb-8 aspect-[1.91/1] w-full rounded-xl border bg-muted object-cover" />
           )}
-          {post.summary && <p className="text-lg leading-relaxed text-ink sm:text-xl">{post.summary}</p>}
-          {post.body_html && (
+          {summary && <p className="text-lg leading-relaxed text-ink sm:text-xl">{summary}</p>}
+          {post.body_html && !bodyRepeats && (
             <div
-              className={cn('text-base leading-7 text-foreground sm:text-[17px] sm:leading-8', post.summary && 'mt-6 border-t pt-6', BODY)}
+              className={cn('text-base leading-7 text-foreground sm:text-[17px] sm:leading-8', summary && 'mt-6 border-t pt-6', BODY)}
               // Sanitised server-side on save (functions/utils/posts.ts) and again here.
               dangerouslySetInnerHTML={{ __html: safeHtml(post.body_html) }}
             />

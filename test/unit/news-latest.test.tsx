@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CategoryChips } from '../../src/areas/events/components/CategoryChips'
+import { shownSummary, shownTitle } from '../../domain/news/mirrorDisplay'
 import { LatestList } from '../../src/areas/events/components/LatestList'
 import { SourceFilter } from '../../src/areas/events/components/SourceFilter'
 import { ROWS } from './news-fixtures'
@@ -40,12 +41,12 @@ describe('the list', () => {
     expect(within(pinned).getByRole('link', { name: 'The annual meeting moves online' }).getAttribute('href')).toBe('/news/annual-meeting-online')
   })
 
-  it('marks a mirrored post "From our Facebook page ↗", links its title out, and gives every mirrored and promoted row a Facebook link', () => {
+  it('marks a mirrored post "Facebook ↗", links its title out, and gives every mirrored and promoted row a Facebook link', () => {
     list()
     const mirrored = screen.getByRole('link', { name: /Open tonight!/ })
     expect(mirrored.getAttribute('href')).toBe('https://www.facebook.com/example/posts/1')
     expect(mirrored.getAttribute('rel')).toContain('noopener')
-    const facebookLinks = screen.getAllByRole('link', { name: 'From our Facebook page ↗' })
+    const facebookLinks = screen.getAllByRole('link', { name: 'Facebook ↗' })
     expect(facebookLinks).toHaveLength(2)
     expect(facebookLinks.map((a) => a.getAttribute('href'))).toEqual(['https://www.facebook.com/example/posts/1', 'https://www.facebook.com/example/posts/2'])
     // A promoted post's title goes to its own page.
@@ -109,5 +110,17 @@ describe('the chips', () => {
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false'])
     fireEvent.click(buttons[2])
     expect(change).toHaveBeenCalledWith('lca')
+  })
+})
+
+describe('a mirrored post with nothing new to say', () => {
+  it('gives a plainer headline for the placeholders and leaves off a preview that repeats the headline', () => {
+    expect(shownTitle({ title: 'Photo post', source: 'facebook' })).toBe('A photo from Facebook')
+    expect(shownTitle({ title: 'Post from our Facebook page', source: 'facebook' })).toBe('A post on Facebook')
+    expect(shownTitle({ title: 'Photo post', source: 'lca' })).toBe('Photo post')
+    expect(shownSummary('Nice club', 'Nice club')).toBe('')
+    expect(shownSummary('Ready to attack?', 'Ready to attack? Bring your knights.')).toBe('Bring your knights.')
+    expect(shownSummary('Club night', 'Club night is on Tuesday.')).toBe('Club night is on Tuesday.')
+    expect(shownSummary('A very long first sen…', 'A very long first sentence.')).toBe('A very long first sentence.')
   })
 })

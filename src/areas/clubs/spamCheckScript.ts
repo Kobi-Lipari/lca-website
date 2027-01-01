@@ -20,7 +20,7 @@ export interface SpamCheckApi {
     'expired-callback': () => void
     'timeout-callback': () => void
     /** Left out by the club forms; the other public forms ask for the width of their own box and the page's colors. */
-    size?: 'flexible'
+    size?: 'flexible' | 'compact'
     theme?: 'auto'
   }): string | undefined
   remove(widgetId: string): void

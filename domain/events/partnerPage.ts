@@ -6,6 +6,7 @@
 // a date may be TBA, a month alone or impossible, and a link may be bare or
 // broken. The page never hides a row of facts, never invents what the listing
 // does not say, and never offers a button it cannot stand behind. Pure code.
+import { knownPlace } from './publicName'
 import { formatDate } from '../format/date'
 import { isDay, safeExternalUrl } from './discovery'
 import { isLcaOrganizer } from './lcaListing'
@@ -68,11 +69,13 @@ export function partnerFacts(listing: PartnerListing): Fact[] {
  * centre"), or nothing when there is no city, which hides both.
  */
 export function mapTarget(listing: Pick<PartnerListing, 'venue' | 'city' | 'state'>): { query: string; approximate: boolean } | null {
-  const city = text(listing.city)
+  const city = knownPlace(listing.city)
   if (!city) return null
   const state = text(listing.state)
   const where = state ? `${city}, ${state}` : city
   const venue = text(listing.venue)
+  // A venue still to be decided ("TBD") has nowhere to give directions to.
+  if (venue && !knownPlace(venue)) return null
   return venue ? { query: `${venue}, ${where}`, approximate: false } : { query: where, approximate: true }
 }
 

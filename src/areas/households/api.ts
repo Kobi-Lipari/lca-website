@@ -99,6 +99,8 @@ export interface ApiChildPageEntry {
   tournament_status: string
   /** Present only when the event was cancelled, with when. */
   cancelled_at?: string
+  /** In dollars, from the entry's payment row; given while the entry is unpaid. */
+  payment_amount?: number
 }
 
 /** What GET /api/me/children/:id answers (childPageResponseSchema in domain/contracts/me.ts): one of your own children, with the child's entries. */

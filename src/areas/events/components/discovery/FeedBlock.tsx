@@ -5,7 +5,7 @@
 // state is chosen and nothing narrower, since the feed holds the days, the type and that one state, and no more.
 export function FeedBlock({ href }: { href: string }) {
   return (
-    <section aria-label="Calendar feed" className="rounded-xl border border-hairline bg-surface p-4">
+    <section aria-label="Calendar feed" className="rounded-xl border border-hairline bg-surface p-4 print:hidden">
       <h2 className="mb-2 text-base font-semibold text-ink">Calendar feed</h2>
       <div className="space-y-2 text-sm text-ink-muted">
         <p>Add these tournaments to Apple Calendar, Outlook or another calendar app. The list updates itself.</p>

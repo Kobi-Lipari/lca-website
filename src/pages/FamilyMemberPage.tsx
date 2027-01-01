@@ -20,6 +20,7 @@
 // the switched view. On arrival the h1 takes the focus (the site does not
 // move the focus on a change of page itself); errors are announced in
 // role="alert", progress in role="status".
+import { moneyWords } from '@domain/events/cancel'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 
@@ -287,6 +288,7 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
                   )}>
                     {words}
                   </span>
+                  {canPayNow(entry, today) && !!entry.payment_amount && <span className="text-sm text-ink">Amount due: {moneyWords(entry.payment_amount)}</span>}
                   {canPayNow(entry, today) && (
                     <Button type="button" className={actionClass} disabled={busy !== null} onClick={() => payNow(entry)}
                       aria-label={`Pay now for ${entry.tournament_name}`}>

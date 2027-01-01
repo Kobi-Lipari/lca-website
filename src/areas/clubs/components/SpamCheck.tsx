@@ -112,6 +112,8 @@ export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SI
         widgetId = api.render(container, {
           sitekey: siteKey,
           ...(reserveRef.current ? { size: 'flexible' as const, theme: 'auto' as const } : {}),
+          // The widget is never narrower than 300 pixels, but for its compact form, which a narrower box takes.
+          ...(container.clientWidth > 0 && container.clientWidth < 300 ? { size: 'compact' as const } : {}),
           callback: (token) => { if (!gone) tell.current(token) },
           'error-callback': fail,
           'expired-callback': () => { if (!gone) tell.current(null) },
@@ -150,8 +152,8 @@ export function SpamCheck({ onToken, siteKey = import.meta.env.VITE_TURNSTILE_SI
   }
 
   return (
-    <div>
-      {!showFailed && <div ref={box} tabIndex={-1} className={reserveSpace ? 'min-h-[65px] rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus' : 'rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus'} />}
+    <div className="@container">
+      {!showFailed && <div ref={box} tabIndex={-1} className={reserveSpace ? 'min-h-[140px] @[300px]:min-h-[65px] rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus' : 'rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-focus'} />}
       {/* In the page from the first draw, so a screen reader hears the words when they come. */}
       <div role="status" className="break-words text-ink">{showFailed && <span key={attempt}>{DIDNT_LOAD}</span>}</div>
       {showFailed && (

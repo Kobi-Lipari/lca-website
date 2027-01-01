@@ -65,7 +65,7 @@ describe('the page', () => {
     await screen.findByRole('heading', { name: 'Latest' })
     const rows = [...document.querySelectorAll('li[data-source="facebook"]')]
     expect(rows).toHaveLength(2)
-    for (const row of rows) expect(within(row as HTMLElement).getByRole('link', { name: 'From our Facebook page ↗' }).getAttribute('href')).toMatch(/^https:\/\/www\.facebook\.com\//)
+    for (const row of rows) expect(within(row as HTMLElement).getByRole('link', { name: 'Facebook ↗' }).getAttribute('href')).toMatch(/^https:\/\/www\.facebook\.com\//)
   })
 
   it('gives each club its colour dot beside its name, and the name always shows', async () => {

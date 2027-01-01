@@ -638,7 +638,11 @@ export const tournamentDetailResponseSchema = z.strictObject({
    * signed out or not entered.
    */
   myRegistration: registrationRowSchema
-    .extend({ bye_rounds: z.union([z.array(z.number()), z.string()]).nullable() })
+    .extend({
+      bye_rounds: z.union([z.array(z.number()), z.string()]).nullable(),
+      /** In dollars, from the entry's payment row; given only while the entry is unpaid and something is due. */
+      payment_amount: z.number().positive().optional(),
+    })
     .nullable(),
   /** Places taken, given only for an event with a limit (functions/utils/registration/seats.ts). */
   seats_taken: z.number().int().min(0).optional(),

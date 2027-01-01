@@ -141,7 +141,7 @@ export function ClubContact({
     </h2>
   )
   return (
-    <section id={id} aria-labelledby={CONTACT_HEADING_ID} className={cn(CLEAR_OF_BARS, 'py-8')}>
+    <section id={id} aria-labelledby={CONTACT_HEADING_ID} className={cn(CLEAR_OF_BARS, 'py-8 print:hidden')}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {suggest ? (
           <div className="flex max-w-2xl flex-wrap items-center justify-between gap-x-4">

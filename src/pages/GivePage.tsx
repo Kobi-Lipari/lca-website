@@ -6,6 +6,7 @@ import { recordsHome, reportHref } from '@/lib/recordLinks'
 import { FEATURES } from '@/lib/features'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { PageHero } from '@/components/PageHero'
 import { GiveForm } from '@/areas/membership/components/GiveForm'
 import { getGovernanceDocuments, type ApiGovernanceDocument } from '@/areas/governance/api'
 import { newestTreasurerReport } from '@/areas/membership/treasurerReport'
@@ -36,10 +37,12 @@ export function GivePage() {
   }, [])
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-10">
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Donate</p>
-      <h1 className="mt-1 text-3xl font-bold text-ink">Donate to Louisiana chess</h1>
-      <p className="mt-3 text-muted-foreground">
+    <div>
+      <PageHero title="Donate to Louisiana chess" trail={[{ label: 'Home', to: '/' }, { label: 'Donate' }]} />
+      {/* The reading column starts where the title does. */}
+      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="max-w-2xl">
+      <p className="text-muted-foreground">
         Most people support LCA by joining and playing: dues and entry fees pay for nearly everything a volunteer board
         and 300+ members do. If you&rsquo;d like to give beyond that, this is the place, and thank you.
       </p>
@@ -77,6 +80,8 @@ export function GivePage() {
           <li className="flex min-h-11 items-center"><span>Volunteer at a scholastic event: write to&nbsp;<a href={`mailto:${CONTACT}`} className="font-medium text-ink underline underline-offset-2">{CONTACT}</a></span></li>
         </ul>
       </section>
+      </div>
+      </div>
     </div>
   )
 }

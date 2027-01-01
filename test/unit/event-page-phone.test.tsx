@@ -223,7 +223,7 @@ describe('the six places the page names US Chess', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
       const link = await screen.findByRole('link', { name: /to your profile/ })
       expect(link.textContent).toBe(`Add ${THE_ID} to your profile →`)
-      expect(link.getAttribute('href')).toBe('/dashboard')
+      expect(link.getAttribute('href')).toBe('/dashboard?tab=profile')
       expect(link.parentElement?.firstChild?.textContent).toBe(
         `This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.`,
       )

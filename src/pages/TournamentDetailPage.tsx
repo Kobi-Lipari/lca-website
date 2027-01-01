@@ -1,5 +1,5 @@
 // src/pages/TournamentDetailPage.tsx
-import { LoadNotice, SlowPage } from '@/components/LoadNotice'
+import { LoadNotice, SlowPage } from '@/components/LoadNotice'; import { moneyWords } from '@domain/events/cancel'
 import { useSlow } from '@/hooks/useSlow'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
@@ -388,7 +388,7 @@ export function TournamentDetailPage() {
     }
   }, [])
   const [confirmation, setConfirmation] = useState<{
-    message: string; paymentUrl: string | null; section: string; waitlisted: boolean
+    message: string; paymentUrl: string | null; section: string; waitlisted: boolean; amount?: number
   } | null>(null)
   // The time the prices are shown for. Checkout prices the entry on the
   // server at the moment it is made, so this follows the clock (a timer, plus
@@ -518,7 +518,7 @@ export function TournamentDetailPage() {
         waitlist: full,
       })
       setWarnings(result.warnings ?? [])
-      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted })
+      setConfirmation({ message: result.message, paymentUrl: result.paymentUrl, section: selectedSection, waitlisted: !!result.registration?.waitlisted, amount: result.payment?.amount })
       // Straight to the payment page (payAfterEntry), as the family panel goes. The dialog stays open, saying so,
       // and the box it would have shown is in place under it for a browser that does not leave or comes back.
       const payAt = paymentAfterEntry(result, FEATURES.payAfterEntry)
@@ -1228,6 +1228,8 @@ export function TournamentDetailPage() {
                       </p>
                     )}
                     {!myWaitlisted && myRegistration.payment_status === 'pending' && !isCancelled(tournament.cancelled_at) && (
+                      <>
+                      {!!myRegistration.payment_amount && <p className="text-sm text-ink">Amount due: {moneyWords(myRegistration.payment_amount)}</p>}
                       <Button
                         type="button"
                         className={cn('w-full', goldBtn)}
@@ -1236,6 +1238,7 @@ export function TournamentDetailPage() {
                       >
                         {payingNow ? 'Redirecting…' : 'Complete payment'}
                       </Button>
+                      </>
                     )}
                     {shouldOfferSectionChange({ switchOn: FEATURES.changeSection, entry: myRegistration, tournament }) && !mySectionPaired && !isCancelled(tournament.cancelled_at) && (
                       <ChangeSection
@@ -1291,6 +1294,9 @@ export function TournamentDetailPage() {
                       {warnings.map((w) => (
                         <p key={w} className="rounded-md border border-warn-300 bg-warn-50 p-2.5 text-xs text-warn-900">{w}</p>
                       ))}
+                      {confirmation.paymentUrl && !!confirmation.amount && !isCancelled(tournament.cancelled_at) && (
+                        <p className="text-sm text-ink">Amount due: {moneyWords(confirmation.amount)}</p>
+                      )}
                       {confirmation.paymentUrl && !isCancelled(tournament.cancelled_at) && (
                         <Button asChild className={cn('w-full', goldBtn)}>
                           <a href={confirmation.paymentUrl} target="_blank" rel="noopener noreferrer">
@@ -1406,7 +1412,7 @@ export function TournamentDetailPage() {
                         <div ref={refusalBox} role="alert" tabIndex={-1} className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
                           {registerError}
                           {isRated && !authMember?.uscf_id && user && (
-                            <Link to="/dashboard" className="mt-2 block font-medium underline">
+                            <Link to="/dashboard?tab=profile" className="mt-2 block font-medium underline">
                               Add US Chess ID to your profile →
                             </Link>
                           )}

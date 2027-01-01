@@ -64,6 +64,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         .bind(tournamentId, member.id)
         .first<Record<string, unknown>>()
 
+      // An unpaid entry says what Complete payment will charge: the payment row's amount, as the payment itself reads it.
+      if (myRegistration?.payment_status === 'pending') {
+        const due = await context.env.DB.prepare(
+          "SELECT amount FROM payments WHERE reference_id = ? AND type = 'tournament' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        ).bind(myRegistration.id).first<{ amount: number }>()
+        if (due && due.amount > 0) myRegistration = { ...myRegistration, payment_amount: due.amount }
+      }
+
       if (myRegistration?.bye_rounds) {
         try {
           myRegistration = {

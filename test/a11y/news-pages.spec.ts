@@ -95,7 +95,7 @@ test('/news draws no Facebook script or frame, and links to Facebook as links', 
   await openDrawn(page, '/news', [heading(page, 'News'), page.locator('main').getByText('Fixture Facebook post: open tonight.').first()])
   expect(await page.locator('iframe, script[src*="facebook"], script[src*="fbcdn"]').count()).toBe(0)
   expect(hosts.filter((h) => /facebook|fbcdn|fb\.com/.test(h))).toEqual([])
-  const mark = page.locator('main').getByRole('link', { name: 'From our Facebook page ↗' })
+  const mark = page.locator('main').getByRole('link', { name: 'Facebook ↗' })
   expect(await mark.count()).toBeGreaterThanOrEqual(2)
   for (const href of await mark.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) expect(href).toMatch(/^https:\/\/(www\.facebook\.com|example\.org)\//)
   await expect(page.getByRole('link', { name: /Follow on Facebook/ })).toHaveAttribute('href', 'https://www.facebook.com/LouisianaChessAssociation')

@@ -110,6 +110,8 @@ export const childPageEntrySchema = z.strictObject({
   tournament_status: z.string(),
   /** Only on an entry for a cancelled event (0113). */
   cancelled_at: z.string().optional(),
+  /** In dollars, from the entry's payment row; given only while the entry is unpaid and something is due. */
+  payment_amount: z.number().positive().optional(),
 })
 
 export const childPageResponseSchema = z.strictObject({

@@ -355,3 +355,14 @@ describe('GET /api/search: the reads', () => {
     expect(counts.champions).toBeGreaterThanOrEqual(151)
   })
 })
+
+describe('GET /api/search: LCA events with no page of their own', () => {
+  it('finds one by name and sends it to its listing\'s page, where another group\'s with no web address stays out', async () => {
+    const mine = await partner({ name: 'Numbat Invitational', start: '2026-12-01', city: 'Kenner', state: 'LA', link: null })
+    await partner({ name: 'Numbat Elsewhere', start: '2026-12-02', state: 'LA', link: null })
+    await env.DB.prepare("UPDATE clearinghouse SET organizer = 'Louisiana Chess Association' WHERE id = ?").bind(mine).run()
+    expect(group(await found('numbat'), 'tournaments')?.items).toEqual([
+      { id: `partner:${mine}`, title: 'Numbat Invitational', meta: 'Tue, Dec 1, 2026 · Kenner', href: `/tournaments/p/${mine}` },
+    ])
+  })
+})
