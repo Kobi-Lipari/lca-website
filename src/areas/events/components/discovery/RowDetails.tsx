@@ -1,9 +1,9 @@
 // src/areas/events/components/discovery/RowDetails.tsx
 //
 // What a phone's row shows when it is opened in place (W21): where it is, the
-// format and rating line, who runs it, and one button. A partner event's button
+// format and rating line, who runs it, and its actions. A partner event's button
 // is "Register on the organizer's site" with an outside arrow, and the line
-// under it names the site it opens. An LCA event that is open for registration
+// under it names the site it opens; its page here, the calendar file and Share follow, as in the preview on a wider screen. An LCA event that is open for registration
 // has the gold Register button; any other LCA event has an outline button to
 // its own page. Everything comes from the row.
 import { isLcaOrganizer } from '@domain/events/lcaListing'
@@ -14,6 +14,7 @@ import { venueAndCity } from '@domain/events/publicName'
 import { Button } from '@/components/ui/button'
 import { OrganizerSiteButton } from '../OrganizerSiteButton'
 import { eventPath, formatWords, placeOf } from './eventsView'
+import { AddToCalendar, Share } from './PreviewPane'
 
 /** The site a link opens, as a person says it: the host without "www.". Empty when the address cannot be read. */
 function siteName(href: string): string {
@@ -44,6 +45,7 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
         <Fact term="Where">{venueAndCity(row.venue, placeOf(row)) || 'Not listed yet'}</Fact>
         <Fact term="Format">{formatWords(row)}</Fact>
         <Fact term="Run by">{row.organizer ?? (lca ? 'Louisiana Chess Association' : 'Not listed yet')}</Fact>
+        {row.eligibility && <Fact term="Open to">{row.eligibility}</Fact>}
       </dl>
       {mark && <p className="text-base font-semibold text-ink">{mark.words}</p>}
       {lca ? (
@@ -59,6 +61,13 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
         </div>
       ) : (
         <Button asChild variant="outline" className="min-h-11"><Link to={path}>{isLcaOrganizer(row.organizer) ? 'How to register' : 'Contact the organizer'}</Link></Button>
+      )}
+      {!lca && (
+        <div className="flex flex-wrap gap-2">
+          {row.external_url && <Button asChild variant="outline" className="min-h-11"><Link to={path}>Full event page</Link></Button>}
+          {row.status !== 'completed' && row.status !== 'cancelled' && <AddToCalendar row={row} />}
+          <Share row={row} />
+        </div>
       )}
     </div>
   )

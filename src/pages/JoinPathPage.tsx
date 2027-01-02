@@ -249,6 +249,7 @@ function RadioRow({ name, value, checked, onChange, label, hint, invalid, descri
         onChange={onChange}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
+        data-tier-radio=""
         className="mt-0.5 size-5 shrink-0 accent-ink"
       />
       <span className="min-w-0">

@@ -533,7 +533,9 @@ describe('the right-hand column and the calendar feed', () => {
     cleanup()
     open('/tournaments?view=calendar&event=fall-open')
     const pane = await screen.findByRole('complementary', { name: 'Fall Open, preview' })
-    expect(pane.parentElement?.className).toContain('fixed inset-0')
+    // The panel starts under the site's header, never under its strip.
+    expect(pane.parentElement?.className).toContain('fixed inset-x-0 top-[max(var(--header-h,0px),var(--page-top,0px))]')
+    expect(within(pane).getByRole('button', { name: 'Close preview' }).parentElement?.className).toContain('max-xl:sticky')
     expect(pane.parentElement?.className).not.toContain('xl:static')
   })
 })

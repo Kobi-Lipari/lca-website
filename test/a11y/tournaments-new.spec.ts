@@ -97,6 +97,30 @@ test('a picked row says so with aria-current, the address holds it, Esc closes t
   await expect(row).toBeFocused()
 })
 
+test('below 1280 pixels the preview opens under the header, with Back and Close in sight and nothing over them, also once it is scrolled', async ({ page }) => {
+  for (const view of ['list', 'table', 'calendar']) {
+    for (const [width, height] of [[700, 900], [768, 1024], [844, 390], [1024, 768], [1100, 800], [1279, 800]] as const) {
+      await page.setViewportSize({ width, height })
+      await open(page, `/tournaments?view=${view}&event=fx-t-open`)
+      const pane = page.getByRole('complementary', { name: new RegExp(`${FIXTURE_ROW}, preview`) })
+      for (const scrolled of [false, true]) {
+        if (scrolled) await page.locator('[data-slot="preview-drawer"]').evaluate((el) => { el.scrollTop = el.scrollHeight })
+        for (const name of [`‹ Back to ${view}`, 'Close preview']) {
+          const button = pane.getByRole('button', { name })
+          await expect(button, `${name}, ${view} at ${width}`).toBeVisible()
+          const onTop = await button.evaluate((el) => {
+            const box = el.getBoundingClientRect()
+            return [box.top + 4, box.bottom - 4].every((y) => el.contains(document.elementFromPoint(box.left + box.width / 2, y)))
+          })
+          expect(onTop, `${name}, ${view} at ${width}${scrolled ? ', scrolled' : ''}: nothing covers it`).toBe(true)
+        }
+      }
+      await pane.getByRole('button', { name: 'Close preview' }).click()
+      await expect(pane).toHaveCount(0)
+    }
+  }
+})
+
 test('J and K move through the rows and the address follows', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await open(page, '/tournaments')

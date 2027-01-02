@@ -30,6 +30,7 @@ import { FeedBlock } from './FeedBlock'
 import { EmptyWeekend } from './EmptyWeekend'
 import { ListView } from './ListView'
 import { MapView } from './MapView'
+import { PreviewDrawer } from './PreviewDrawer'
 import { PreviewPane } from './PreviewPane'
 import { Rail } from './Rail'
 import { RowDetails } from './RowDetails'
@@ -180,7 +181,7 @@ export function EventsDiscovery() {
       ? `${count} finished${whereWords ? ` in ${whereWords}` : ''}`
       : `${count} ${otherFilters ? (count === 1 ? 'tournament matches' : 'tournaments match') : 'coming up'}${whereWords ? ` in ${whereWords}` : ''}`
   const fitKey = JSON.stringify({ ...page, events: { ...query, event: null, view: null } })
-  const preview = selected && !inPlace ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[view]} /> : null
+  const preview = selected && !inPlace ? <PreviewPane row={selected} onClose={close} backTo={VIEW_WORDS[view]} inDrawer={view !== 'map'} /> : null
   // The right-hand column (the info cards or the preview, then the calendar feed) is drawn on the List and Table
   // views, and only from 1280 pixels, where they keep a comfortable width (the Table is four columns, to fit the
   // 680 pixels beside it). The Calendar has a month beside its list, and the Map has its own list: there the blocks
@@ -201,6 +202,7 @@ export function EventsDiscovery() {
     return joined ? `?${joined}` : ''
   })()
   const feedHref = query.tab === 'upcoming' && feedFilters && oneState ? feedAddress(feedText, window.location.host) : null
+  const columnFeed = feedHref && <div className="mt-4 hidden xl:block"><FeedBlock href={feedHref} /></div>
 
   return (
     <MyEntriesContext.Provider value={myEntries}>
@@ -244,24 +246,14 @@ export function EventsDiscovery() {
                   <ListView rows={rows} selectedKey={selectedKey} onSelect={select} renderOpen={openInPlace} />
                 )}
               </div>
-              {sidePane && (
-                <div
-                  className={
-                    selected
-                      ? 'fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:border-l-2 sm:border-ink sm:shadow-[-12px_0_32px_-6px_rgb(0_0_0/0.28)] xl:static xl:z-auto xl:w-auto xl:overflow-visible xl:border-l-0 xl:bg-transparent xl:p-0 xl:shadow-none'
-                      : 'hidden xl:block'
-                  }
-                >
-                  {preview ?? <Rail resultsOn={resultsOn} />}
-                  {feedHref && <div className="mt-4 hidden xl:block"><FeedBlock href={feedHref} /></div>}
-                </div>
+              {sidePane && (preview
+                ? <PreviewDrawer column>{preview}{columnFeed}</PreviewDrawer>
+                : <div className="hidden xl:block"><Rail resultsOn={resultsOn} />{columnFeed}</div>
               )}
             </div>
             {/* Below the list wherever the column is not drawn: phones and tablets, the Table, the Calendar and the Map. */}
             {feedHref && <div className={sidePane ? 'mt-6 xl:hidden' : 'mt-6'}><FeedBlock href={feedHref} /></div>}
-            {overlayPreview && (
-              <div className="fixed inset-0 z-40 overflow-y-auto bg-background p-3 sm:left-auto sm:w-[26rem] sm:border-l-2 sm:border-ink sm:shadow-[-12px_0_32px_-6px_rgb(0_0_0/0.28)]">{preview}</div>
-            )}
+            {overlayPreview && <PreviewDrawer>{preview}</PreviewDrawer>}
           </>
         )}
       </div>

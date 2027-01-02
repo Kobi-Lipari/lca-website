@@ -154,10 +154,11 @@ export function ListView({ rows, selectedKey, onSelect, groupBy = 'month', rende
     <div>
       {(groupBy === 'week' ? groupByWeek(rows) : groupByMonth(rows)).map((group) => (
         <section key={group.key} aria-labelledby={`${groupBy}-${group.key || 'tbc'}`} className="mb-6">
-          <h2 id={`${groupBy}-${group.key || 'tbc'}`} data-slot="list-group-heading" className="sticky top-0 z-[1] -mx-1 bg-background px-1 py-2 text-sm font-semibold text-ink [@media(max-height:500px)]:static">
+          <h2 id={`${groupBy}-${group.key || 'tbc'}`} data-slot="list-group-heading" className="sticky top-0 z-[1] -mx-1 bg-background px-1 pt-2 pb-1.5 text-sm font-semibold text-ink [@media(max-height:500px)]:static">
             {groupBy === 'week' ? weekLabel(group.key) : monthLabel(group.key)} <span className="font-normal text-ink-muted">· {group.rows.length}</span>
           </h2>
-          <ul className="space-y-2">
+          {/* The 2 pixels are for a picked first row's ring, which the heading would otherwise cover. */}
+          <ul className="space-y-2 pt-0.5">
             {group.rows.map((row) => (
               <Row key={`${row.source}-${row.id}`} row={row} selected={selectedKey === eventKey(row)} onSelect={onSelect} renderOpen={renderOpen} quiet={eventKey(row) !== goldKey} />
             ))}

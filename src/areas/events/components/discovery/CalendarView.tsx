@@ -2,8 +2,8 @@
 //
 // The Calendar view (WS04, Tourn-Calendar-Final): a small Monday-first month
 // beside the week-grouped list. A day with an LCA event is filled, one with
-// only an outside organizer's event is hollow (the legend says both in words), and today is ringed in the gold-ink token
-// (brand gold on a light ground reads 2.28:1). An event of several days marks
+// only an outside organizer's event is hollow (the legend says both in words), and today has a short bar under its number,
+// never a ring, so it does not read as a day with a tournament. An event of several days marks
 // each of its days. Picking a day moves the focus to that day's first event
 // in the list, so the month navigates the list and never replaces it. The
 // grid is a real grid for a keyboard: arrow keys move by a day or a week,
@@ -11,7 +11,7 @@
 // in the tab order. The list is its text alternative.
 //
 // On a phone (W21) the month runs the width of the screen, a day is chosen
-// (not only moved to), and under the month sits just that day's events, in the
+// (not only moved to) and sits in a square outline of its own, and under the month sits just that day's events, in the
 // same rows as the List view, each opening in place.
 import { runByLca } from '@domain/events/lcaListing'
 import { useMemo, useRef, useState } from 'react'
@@ -23,6 +23,9 @@ import { formatEventDate } from '@/lib/format'
 import { ListView } from './ListView'
 import { eventKey, monthLabel } from './eventsView'
 import { rowFocusTarget } from './rowFocus'
+
+/** Today's mark: a bar under the number, in the number's own color, on a plain, hollow or filled day alike. */
+const TODAY_BAR = 'absolute bottom-[18%] left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-full bg-current'
 
 /** A day's look: filled for an LCA event, hollow for a partner's alone, plain with none. */
 const DAY_PLAIN = 'text-ink'
@@ -134,7 +137,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
                 const isToday = day === today
                 const label = `${formatEventDate(day)}${events.length ? `, ${events.length} ${events.length === 1 ? 'tournament' : 'tournaments'}${lca ? ', with an LCA event' : ', outside organizers only'}` : ''}${isToday ? ', today' : ''}${phone && day === chosen ? ', chosen' : ''}`
                 return (
-                  <div key={j} role="gridcell" className="flex min-w-0 items-center justify-center">
+                  <div key={j} role="gridcell" className={cn('flex min-w-0 items-center justify-center', phone && 'rounded-lg border-2 py-0.5', phone && (day === chosen ? 'border-ink bg-surface-2' : 'border-transparent'))}>
                     <button
                       type="button"
                       data-day={day}
@@ -144,13 +147,13 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
                       onClick={() => { setFocusDay(day); pick(day) }}
                       onKeyDown={(e) => onKey(e, day)}
                       className={cn(
-                        'inline-flex aspect-square size-11 h-auto! max-w-full items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
+                        'relative inline-flex aspect-square size-11 h-auto! max-w-full items-center justify-center rounded-full text-sm tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-focus',
                         dayTone(events.length, lca),
-                        isToday && 'ring-2 ring-gold-ink ring-offset-1 ring-offset-surface',
-                        phone && day === chosen && 'outline-2 outline-offset-2 outline-ink',
+                        isToday && 'font-bold',
                       )}
                     >
                       {Number(day.slice(8))}
+                      {isToday && <span aria-hidden="true" data-slot="today-bar" className={TODAY_BAR} />}
                     </button>
                   </div>
                 )
@@ -166,7 +169,7 @@ export function CalendarView({ rows, today, selectedKey, onSelect, phone = false
           {!rows.every(runByLca) && (
             <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full border-2 border-ink" /> Outside organizer</span>
           )}
-          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-3 rounded-full ring-2 ring-gold-ink" /> Today</span>
+          <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-[3px] w-4 rounded-full bg-ink" /> Today</span>
         </p>
       </div>
       {phone ? (
