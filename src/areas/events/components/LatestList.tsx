@@ -15,6 +15,7 @@ import { CATEGORY_LABELS } from '@domain/news/categories'
 import { monthHeading } from '@domain/news/months'
 import { saysNothing, shownSummary, shownTitle } from '@domain/news/mirrorDisplay'
 import { formatEventDate } from '@domain/format'
+import { leadOf } from '@/areas/events/newsLead'
 import { Button } from '@/components/ui/button'
 import { FEATURES } from '@/lib/features'
 import { cn, withoutEmoji } from '@/lib/utils'
@@ -147,32 +148,35 @@ function LeadCard({ row, pinned, onBroken }: { row: LatestRow; pinned: PinnedRow
   )
 }
 
-/** The posts under the lead: the date with its source, and the title, with the post's own photo at the right where it has one (newsLeadCard). */
+/** The posts under the lead, under a heading of their own, since a newer one may be among them: the date with its source, and the title, with the post's own photo at the right where it has one (newsLeadCard). */
 function OlderList({ rows, onBroken }: { rows: readonly LatestRow[]; onBroken: Broken }) {
   return (
-    <ul aria-label="Older posts" className="mt-4 divide-y divide-hairline border-y border-hairline">
-      {rows.map((row) => {
-        const picture = row.image_url
-        const summary = shownSummary(row.title, row.summary)
-        return (
-          <li key={row.id} data-source={row.source} className="flex items-start gap-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
-                <time dateTime={row.published_at}>{formatEventDate(row.published_at)}</time>
-                <span aria-hidden="true">·</span>
-                <span className="[&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center"><Mark row={row} /></span>
-              </p>
-              <TitleLink row={row} className="flex min-h-11 items-start break-words pt-0.5 pb-2 text-base leading-snug font-semibold text-ink [overflow-wrap:anywhere] hover:underline" />
-              {summary && <p className="-mt-3 line-clamp-2 text-[15px] leading-relaxed text-ink-muted max-sm:hidden">{summary}</p>}
-            </div>
-            {picture && (
-              <img src={picture} alt="" width={160} height={120} loading="lazy" decoding="async" onError={() => onBroken(picture)}
-                className="aspect-square w-20 flex-none rounded-lg border border-hairline bg-surface-2 object-cover sm:aspect-[4/3] sm:w-40" />
-            )}
-          </li>
-        )
-      })}
-    </ul>
+    <section aria-labelledby="more-news" className="mt-8">
+      <h2 id="more-news" className="text-xl font-bold text-ink">More news</h2>
+      <ul aria-labelledby="more-news" className="mt-4 divide-y divide-hairline border-y border-hairline">
+        {rows.map((row) => {
+          const picture = row.image_url
+          const summary = shownSummary(row.title, row.summary)
+          return (
+            <li key={row.id} data-source={row.source} className="flex items-start gap-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+                  <time dateTime={row.published_at}>{formatEventDate(row.published_at)}</time>
+                  <span aria-hidden="true">·</span>
+                  <span className="[&>a]:inline-flex [&>a]:min-h-8 [&>a]:items-center"><Mark row={row} /></span>
+                </p>
+                <TitleLink row={row} className="flex min-h-11 items-start break-words pt-0.5 pb-2 text-base leading-snug font-semibold text-ink [overflow-wrap:anywhere] hover:underline" />
+                {summary && <p className="-mt-3 line-clamp-2 text-[15px] leading-relaxed text-ink-muted max-sm:hidden">{summary}</p>}
+              </div>
+              {picture && (
+                <img src={picture} alt="" width={160} height={120} loading="lazy" decoding="async" onError={() => onBroken(picture)}
+                  className="aspect-square w-20 flex-none rounded-lg border border-hairline bg-surface-2 object-cover sm:aspect-[4/3] sm:w-40" />
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -228,8 +232,7 @@ export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty
     const shown = items.map((row) => (row.image_url && broken.has(row.image_url) ? { ...row, image_url: null } : row))
     const told = shown.filter((row) => !saysNothing(row))
     const photos = shown.filter((row) => row.image_url && saysNothing(row))
-    // The newest post leads, with a photo or without, so nothing under it is newer. Only a pinned post goes before it, and says so.
-    const lead = pinned ?? told[0]
+    const lead = leadOf(pinned, shown)
     const older = told.filter((row) => row !== lead)
     if (lead || photos.length > 0) {
       return (

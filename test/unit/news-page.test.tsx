@@ -38,9 +38,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('the page', () => {
-  it('draws Latest, Recent tournaments and From the clubs under one heading each, and the rail', async () => {
+  it('keeps the heading Latest where no story leads', async () => {
+    const empty = feed()
+    api.getNewsFeed.mockResolvedValue({ ...empty, latest: { ...empty.latest, pinned: null, items: [] } })
     open()
     expect(await screen.findByRole('heading', { level: 2, name: 'Latest' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: /Top story|More news/ })).toBeNull()
+  })
+
+  it('draws the top story, Recent tournaments and From the clubs under one heading each, and the rail', async () => {
+    open()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Top story' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'Recent tournaments' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: 'From the clubs' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('News')
@@ -62,7 +70,7 @@ describe('the page', () => {
 
   it('carries a link to Facebook on every mirrored and every promoted post', async () => {
     open()
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     const rows = [...document.querySelectorAll('li[data-source="facebook"]')]
     expect(rows).toHaveLength(2)
     for (const row of rows) expect(within(row as HTMLElement).getByRole('link', { name: 'Facebook ↗' }).getAttribute('href')).toMatch(/^https:\/\/www\.facebook\.com\//)
@@ -81,7 +89,7 @@ describe('the page', () => {
   it('leaves out a section with nothing in it, with no empty frame', async () => {
     api.getNewsFeed.mockResolvedValue({ ...feed(), recent: [], clubs: [] })
     open()
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     expect(screen.queryByRole('heading', { name: 'Recent tournaments' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'From the clubs' })).toBeNull()
   })
@@ -153,7 +161,7 @@ describe('the chips', () => {
 describe('the filters', () => {
   it('read the address, ask the server for them, and write the address when a chip is pressed', async () => {
     open('/news?category=clubs&source=lca')
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     expect(api.getNewsFeed).toHaveBeenLastCalledWith({ source: 'lca', category: 'clubs', year: null })
     expect(screen.getByRole('button', { name: /^Clubs/ }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: /^LCA/ }).getAttribute('aria-pressed')).toBe('true')
@@ -170,13 +178,13 @@ describe('the filters', () => {
 
   it('treat a word that is not a filter as none', async () => {
     open('/news?category=weather&source=twitter&year=abc')
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     expect(api.getNewsFeed).toHaveBeenLastCalledWith({ source: 'all', category: undefined, year: null })
   })
 
   it('hide Recent tournaments and From the clubs when a year is browsed, and offer All years', async () => {
     open('/news?year=2025')
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     expect(api.getNewsFeed).toHaveBeenLastCalledWith({ source: 'all', category: undefined, year: 2025 })
     expect(screen.queryByRole('heading', { name: 'Recent tournaments' })).toBeNull()
     expect(screen.getByRole('link', { name: 'All years' }).getAttribute('href')).toBe('/news')
@@ -212,7 +220,7 @@ describe('with orgNews off: the Facebook posts alone', () => {
   it('draws no From switch, since there is one source, and no category chips while no post has a category', async () => {
     api.getNewsFeed.mockResolvedValue(facebookOnly())
     open()
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     await screen.findByRole('link', { name: /Open tonight!/ })
     expect(screen.queryByRole('group', { name: 'From' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Category' })).toBeNull()
@@ -229,7 +237,7 @@ describe('with orgNews off: the Facebook posts alone', () => {
   it('keeps the chips while one is chosen, so it can be put down, and reads an address that names the other source as none', async () => {
     api.getNewsFeed.mockResolvedValue(facebookOnly())
     open('/news?category=clubs&source=lca')
-    await screen.findByRole('heading', { name: 'Latest' })
+    await screen.findByRole('heading', { name: 'Top story' })
     expect(api.getNewsFeed).toHaveBeenLastCalledWith({ source: 'all', category: 'clubs', year: null })
     expect(screen.getByRole('button', { name: /^Clubs/ }).getAttribute('aria-pressed')).toBe('true')
   })

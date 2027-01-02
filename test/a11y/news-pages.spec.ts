@@ -64,7 +64,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // Browse by year.
       await page.getByRole('navigation', { name: 'Browse by year' }).getByRole('link').first().click()
       await expect(page).toHaveURL(/[?&]year=\d{4}(?:&|$)/)
-      await expect(page.getByRole('heading', { level: 2, name: 'Latest' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Top story' })).toBeVisible()
       await clean(page, 'a year browsed')
 
       expect(errors, 'script errors on the page').toEqual([])

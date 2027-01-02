@@ -1,6 +1,6 @@
 // src/pages/NewsFeedPage.tsx
 //
-// The News page with newNews on (WS10): Latest at the top (one dated list, its
+// The News page with newNews on (WS10): the top story, then More news (one dated list, its
 // one pin, category chips and a From switch, both in the address, Load 10 more
 // and Browse by year), then Recent tournaments and From the clubs, with Follow
 // on Facebook and the feed's link in the rail. Today's page, src/pages/NewsPage.tsx,
@@ -23,6 +23,7 @@ import { FromTheClubs } from '@/areas/events/components/FromTheClubs'
 import { LatestList } from '@/areas/events/components/LatestList'
 import { RecentTournaments } from '@/areas/events/components/RecentTournaments'
 import { SourceFilter } from '@/areas/events/components/SourceFilter'
+import { leadOf } from '@/areas/events/newsLead'
 import { usePageMeta } from '@/hooks/usePageTitle'
 import { PAGES, pageTrail } from '@/lib/pageNames'
 import { getNewsFeed } from '@/lib/api'
@@ -87,6 +88,8 @@ export function NewsFeedPage() {
   const items = ready ? [...feed.latest.items, ...more] : []
   // Chips that all read 0 are clutter: with orgNews off they wait until a post has a category (or one is chosen).
   const showChips = FEATURES.orgNews || category !== null || (feed !== null && Object.values(feed.latest.categories).some((n) => n > 0))
+  // The lead story's heading, from the wait on so the word does not change as it arrives; "Latest" where no story leads.
+  const topStory = FEATURES.newsLeadCard && !failed && (!ready || leadOf(feed.latest.pinned, items) !== null)
   const filtered = category !== null || source !== 'all' || year !== null
 
   return (
@@ -98,7 +101,7 @@ export function NewsFeedPage() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 py-10 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-12">
           <section aria-labelledby="latest-heading">
-            <h2 id="latest-heading" className="text-xl font-bold text-ink">Latest</h2>
+            <h2 id="latest-heading" className="text-xl font-bold text-ink">{topStory ? 'Top story' : 'Latest'}</h2>
             {(showChips || FEATURES.orgNews) && (
               <div className="mt-4 space-y-3">
                 {showChips && (
