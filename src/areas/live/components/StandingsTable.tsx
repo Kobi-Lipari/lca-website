@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRow
 import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { BYE_NOTE, byePoints } from '../standingsModel'
+import { BYE_NOTE, byePoints, playoffNote } from '../standingsModel'
 
 const fmt = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(1))
 
@@ -88,6 +88,7 @@ function TodaysStandingsTable({ standings, sectionName, showHeading = true }: St
       <p className="mt-1.5 text-[11px] text-muted-foreground">
         Ties broken by US Chess tiebreaks in order: {TIEBREAKS.map((t) => t.long).join(', ')}, then most games with Black.
       </p>
+      {playoffNote(rows) && <p className="mt-1.5 text-[11px] text-muted-foreground">{playoffNote(rows)}</p>}
     </div>
   )
 }
@@ -154,6 +155,7 @@ function NewStandingsTable({ standings, sectionName, showHeading = true }: Stand
         </TableBody>
       </Table>
       {rows.some((r) => byePoints(r) > 0) && <p className="mt-1.5 text-sm text-muted-foreground">{BYE_NOTE}</p>}
+      {playoffNote(rows) && <p className="mt-1.5 text-sm text-ink">{playoffNote(rows)}</p>}
       <p className="mt-1.5 text-sm text-muted-foreground">
         Pts: points · W-D-L: wins, draws and losses · {TIEBREAKS.map((t) => `${t.short}: ${t.long}`).join(' · ')}
       </p>

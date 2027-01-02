@@ -101,10 +101,10 @@ function TodaysPrintPage({ offlineCopy }: { offlineCopy: boolean }) {
   const sheetRounds = nextRound <= Math.max(tournament.rounds, 1) && !rounds.includes(nextRound) ? [...rounds, nextRound] : rounds
   const set = (k: string, v: string) => { const next = new URLSearchParams(params); next.set(k, v); setParams(next, { replace: true }) }
 
-  // Score going into the round, for the pairing sheet.
+  // Score going into the round, for the pairing sheet. A round past the advertised number is a playoff and adds nothing.
   const scoreBefore = new Map<string, number>()
   for (const p of pairings) {
-    if (!printed.includes(p.section) || p.round >= round) continue
+    if (!printed.includes(p.section) || p.round >= round || p.round > tournament.rounds) continue
     if (p.white_member_id) scoreBefore.set(p.white_member_id, (scoreBefore.get(p.white_member_id) ?? 0) + pts(p.result, 'w'))
     if (p.black_member_id) scoreBefore.set(p.black_member_id, (scoreBefore.get(p.black_member_id) ?? 0) + pts(p.result, 'b'))
   }

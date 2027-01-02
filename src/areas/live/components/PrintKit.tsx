@@ -14,6 +14,7 @@ import type { LiveGame, LiveResponse, LiveStanding } from '../api'
 import { QrCode } from './QrCode'
 import { orderLine, sheetTitle } from './printSheetTitle'
 import { lastPlayedRound, organizedByLine, scoresBefore, type MemberEventLine, type SheetName } from './printKitModel'
+import { playoffNote } from '../standingsModel'
 import { LcaLogo } from '@/components/LcaLogo'
 import { formatDate, formatScore, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -147,6 +148,7 @@ function StandingsSheetTable({ rows }: { rows: readonly LiveStanding[] }) {
           <th scope="col" className="py-1.5 pr-2">Player</th>
           <th scope="col" className="w-16 py-1.5 text-right">Rating</th>
           <th scope="col" className="w-16 py-1.5 text-right">Points</th>
+          <th scope="col" className="w-24 py-1.5 text-right">Modified Median</th>
           <th scope="col" className="w-20 py-1.5 text-right">Solkoff</th>
           <th scope="col" className="w-24 py-1.5 text-right">Cumulative</th>
         </tr>
@@ -158,6 +160,7 @@ function StandingsSheetTable({ rows }: { rows: readonly LiveStanding[] }) {
             <th scope="row" className="py-1.5 pr-2 text-left font-medium">{s.full_name}</th>
             <td className="py-1.5 text-right tabular-nums">{s.rating ?? 'unr'}</td>
             <td className="py-1.5 text-right font-bold tabular-nums">{formatScore(s.score)}</td>
+            <td className="py-1.5 text-right tabular-nums">{formatScore(s.tiebreaks.modifiedMedian)}</td>
             <td className="py-1.5 text-right tabular-nums">{formatScore(s.tiebreaks.solkoff)}</td>
             <td className="py-1.5 text-right tabular-nums">{formatScore(s.tiebreaks.cumulative)}</td>
           </tr>
@@ -240,7 +243,7 @@ export function PrintKit({ data, sheet, section, round, manager, memberEvent, ph
 
   if (sheet === 'alpha') {
     const games = printed.flatMap((s) => gamesOf(s, round))
-    const scores = scoresBefore(data.games, round)
+    const scores = scoresBefore(data.games, round, data.tournament.rounds)
     return (
       <Sheet data={data} title={sheetTitle({ kind: 'pairings', section: section === 'all' ? 'All sections' : section, round })} order={orderLine('alphabetical')} memberEvent={memberEvent}>
         <p className="mb-2 text-sm">{roundStart(data, round)}</p>
@@ -252,7 +255,7 @@ export function PrintKit({ data, sheet, section, round, manager, memberEvent, ph
   }
 
   if (sheet === 'board') {
-    const scores = scoresBefore(data.games, round)
+    const scores = scoresBefore(data.games, round, data.tournament.rounds)
     return (
       <>
         {printed.map((sec) => {
@@ -281,6 +284,7 @@ export function PrintKit({ data, sheet, section, round, manager, memberEvent, ph
               {sheet === 'wall'
                 ? <><ColorKey /><WallChart rows={rows} games={data.games.filter((g) => g.section === sec)} rounds={data.tournament.rounds} /></>
                 : <StandingsSheetTable rows={rows} />}
+              {playoffNote(rows) && <p className="mt-3 text-sm">{playoffNote(rows)}</p>}
             </Sheet>
           )
         })}

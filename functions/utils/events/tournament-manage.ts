@@ -30,13 +30,16 @@ interface StandingRow {
   place: number
   placeLabel: string
   tiebreaks: Tiebreaks
+  /** Set when a playoff decided this player's order. */
+  playoff?: true
 }
 
 /**
  * Standings per section, ordered by score then US Chess tiebreaks
  * (utils/live/swiss/tiebreaks). A player who withdrew after playing is
  * included, since their results stand; one who withdrew without a game never
- * took part, so is left out.
+ * took part, so is left out. `totalRounds` is the advertised number: a later
+ * round is a playoff, which orders its players and adds to no score.
  */
 export function computeStandings(
   games: GameRow[],
@@ -88,6 +91,7 @@ export function computeStandings(
           oppCumulative: r.oppCumulative,
           blacks: r.blacks,
         },
+        ...(r.playoff ? { playoff: true as const } : {}),
       })
     }
   }

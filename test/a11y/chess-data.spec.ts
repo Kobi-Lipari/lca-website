@@ -141,7 +141,7 @@ test.describe('half points in the monospace face, and real headers', () => {
         expect(rows.map((r) => r[3])).toEqual(TOTALS_ON)
         // Modified Median, Solkoff, Cumulative and Opponents' Cumulative, as the server works them out.
         expect(rows.map((r) => r.slice(5))).toEqual([
-          ['3', '3½', '5', '7½'], ['2½', '4', '3½', '8'], ['1½', '4½', '3½', '8½'], ['0', '3', '3', '7'], ['1½', '4', '½', '8½'],
+          ['3', '3½', '5', '7'], ['4', '4', '3½', '7½'], ['1½', '4½', '3½', '7½'], ['1½', '3', '2½', '7'], ['1½', '4', '0', '8½'],
         ])
         expect(await table.innerText()).not.toMatch(/\d\.5/)
         for (const at of [1, 2, 3, 4, 5, 6, 7]) {
@@ -156,7 +156,7 @@ test.describe('half points in the monospace face, and real headers', () => {
         await expect(page.getByRole('rowheader', { name: 'Avery Fixture' })).toBeVisible()
       } else {
         expect(rows.map((r) => r[3])).toEqual(TOTALS_OFF)
-        expect(rows[0].slice(5)).toEqual(['3', '3.5', '5', '7.5'])
+        expect(rows[0].slice(5)).toEqual(['3', '3.5', '5', '7'])
         // Today's points (the fourth cell) are the sans face, with the table's tabular figures.
         const f = await fontOf(table.locator('tbody tr').first().locator(':scope > td').nth(3))
         expect(f.family).toBe('"Geist Variable", sans-serif')
