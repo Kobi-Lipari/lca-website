@@ -234,15 +234,15 @@ const HOME_LIGHTER = ['homeLighter'] as const
 const HOME_ONCE = ['homeOnce'] as const
 /** State champions as a page of its own: on since its pictures were approved. Site only, with no server constant. */
 const CHAMPIONS_PAGE = ['championsPage'] as const
-/** The News page as a lead card and a short list: declared off until its pictures are approved. Site only, with no server constant. */
+/** The News page as a lead card and a short list: on since January 1, 2027, when the association chose it. Site only, with no server constant. */
 const NEWS_LEAD = ['newsLeadCard'] as const
 
 describe('feature switches', () => {
-  it.each(NEWS_LEAD)('%s exists, is a boolean, is declared off and is off', (key) => {
+  it.each(NEWS_LEAD)('%s exists, is a boolean, is declared on and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(DECLARED_SWITCHES[key]).toBe(false)
-    expect(FEATURES[key]).toBe(false)
+    expect(DECLARED_SWITCHES[key]).toBe(true)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(CHAMPIONS_PAGE)('%s exists, is a boolean, is declared on and is on', (key) => {

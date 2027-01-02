@@ -46,7 +46,7 @@ import { listPublicClubPeople } from './memberView'
 import { CLUB_KEEPERS_ON, CLUB_PAGES_ON } from './pages'
 import { CLUB_PHOTOS_ON } from './photoSwitch'
 import { pagePhotos } from './photos'
-import { nearestClubs } from './nearest'
+import { nearestClubs, pageLogo } from './nearest'
 import { relayKind } from './relay'
 import { suggestionGoesTo } from './suggestions'
 import { listedWhere } from '../events/listing'
@@ -158,11 +158,6 @@ function pageColour(color: string | null): string {
   if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return PAGE_NAVY
   const lower = color.toLowerCase()
   return lower === DEFAULT_GOLD ? PAGE_NAVY : lower
-}
-
-/** The club's logo as the page may draw it: the path the logo upload stores on this site, or null. */
-function pageLogo(imageUrl: string | null): string | null {
-  return imageUrl && imageUrl.startsWith('/api/clubs/') ? imageUrl : null
 }
 
 /** The page's answer for a club found and admitted. */

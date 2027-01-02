@@ -44,8 +44,8 @@ const CLUBS = [
 ]
 
 const nearest = [
-  { name: 'Example Bishops Club', city: 'Shreveport', slug: 'example-bishops-club', statement: null, distance: 'about 12 mi' },
-  { name: 'Example Queens Club', city: 'New Orleans', slug: 'example-queens-club', statement: 'Wednesdays during summer at 1:00 PM.', distance: 'about 39 mi' },
+  { name: 'Example Bishops Club', city: 'Shreveport', slug: 'example-bishops-club', statement: null, distance: 'about 12 mi', logo: null },
+  { name: 'Example Queens Club', city: 'New Orleans', slug: 'example-queens-club', statement: 'Wednesdays during summer at 1:00 PM.', distance: 'about 39 mi', logo: null },
 ]
 const FULL = {
   club: { id: 'c-full', slug: 'example-full-club', name: 'Example Castles and Everything Else Homeschool Chess Club', city: 'Example City', region: 'North Louisiana', color: '#2e6b4f', logo: null },

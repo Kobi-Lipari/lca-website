@@ -23,7 +23,7 @@ const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
 
 export function MembershipQuestions() {
   return (
-    <section aria-labelledby="questions" className="mx-auto max-w-3xl px-6 py-10">
+    <section aria-labelledby="questions" className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
       <h2 id="questions" className="text-2xl font-bold text-ink">Questions</h2>
       <div className="mt-4 divide-y rounded-xl border bg-card">
         {QUESTIONS.map((item, i) => (

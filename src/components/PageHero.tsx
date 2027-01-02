@@ -102,7 +102,7 @@ export function PageHero({
       {withPhoto && photo && <PageHeaderPhoto page={photo} />}
       <div
         className={cn(
-          wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-6',
+          wide ? 'mx-auto max-w-[1480px] px-4 sm:px-6' : 'mx-auto max-w-6xl px-4 sm:px-6',
           seal
             ? compact
               ? cn('pt-3 sm:pt-8', dense ? 'sm:pt-4' : size === 'compact' && 'sm:pt-6')
@@ -116,6 +116,8 @@ export function PageHero({
                 : dense ? 'pb-4' : size === 'compact' ? 'pb-6' : 'pb-8'
               : size === 'compact' ? 'pb-8' : 'pb-10',
           quiet && !dense && cn('sm:pt-5', !children && 'sm:pb-6'),
+          // With nothing over the title on a phone (no back link, which brings its own 44 pixels), the title takes that room itself.
+          compact && !dense && !backTo && !eyebrow && !(trail && trail.length > 1) && cn('pt-6 sm:pt-7', !children && 'pb-5'),
         )}
       >
         {backTo && !(seal && trail && trail.length > 1) && (
@@ -166,7 +168,7 @@ export function PageHero({
           <div className={cn('min-w-0', seal && 'sm:col-start-2')}>
             {seal && trail && trail.length > 1 && <HeroTrail trail={trail} className="-mt-2 mb-1" />}
             {since && (
-              <p data-slot="since-1909" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
+              <p data-slot="since-1909" className={cn('mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em]', withPhoto ? 'text-white/90' : 'text-white/70')}>
                 <span aria-hidden="true" className="h-px w-6 bg-lca-gold" />
                 Since 1909
               </p>
@@ -192,7 +194,7 @@ export function PageHero({
             <p className={cn('col-span-full max-w-xl text-sm leading-relaxed', quiet && 'max-w-3xl', subtitleColor, 'sm:mt-2')} style={subtitleStyle}>{subtitle}</p>
           )}
           {seal && meta && (
-            <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
+            <div className={cn('col-span-full flex flex-col gap-2 text-sm text-white/70 sm:mt-3 sm:flex-row sm:flex-wrap sm:gap-x-6', withPhoto && 'text-white/90')}>
               {meta}
             </div>
           )}

@@ -666,13 +666,13 @@ export function TournamentDetailPage() {
   if (loading && registerFirst) return <EventPageLoading />
   if (loading && FEATURES.loadingShapes) return <PagePlaceholder />
   if (loading) return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <p className="text-muted-foreground">Loading tournament…</p>
     </div>
   )
 
   if (error) return (
-    <div className="mx-auto max-w-3xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12 text-center">
       <LoadNotice alert words={error} onRetry={askAgain} />
       <Button asChild className="mt-6" variant="outline">
         <Link to="/tournaments"><ArrowLeft className="size-4" /> Back</Link>
@@ -851,7 +851,7 @@ export function TournamentDetailPage() {
         </>
       ) : (
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
           {!FEATURES.pageHeaderSeal && (
             <Link
               to="/tournaments"
@@ -949,7 +949,7 @@ export function TournamentDetailPage() {
       )}
 
       {/* ── Body ── */}
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         {/* The one column below 1024 pixels may be narrower than its widest
             item, so on a phone the sections table scrolls in its own box and
             not the whole page sideways. */}

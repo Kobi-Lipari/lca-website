@@ -33,7 +33,7 @@ export function ScannerKitPrintPage() {
 
   if (!sheet) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-12">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
         <h1 className="text-2xl font-bold text-ink">We couldn&apos;t find that sheet</h1>
         <p className="mt-2 text-muted-foreground">The notation kit lists every sheet you can print.</p>
         <Button asChild variant="outline" className="mt-4 min-h-11">

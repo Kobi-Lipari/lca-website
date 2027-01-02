@@ -33,7 +33,7 @@ export const ONCE_WORDS = {
   afterThat: 'After that',
   comingUp: 'Coming up',
   nearMe: 'Clubs near me',
-  seeMembership: 'See membership',
+  seeMembership: 'Choose a membership',
 } as const
 
 /** The event the hero's Next up card features: LCA's own next event leads, as HomeTopV2 reads it. Null with none. */

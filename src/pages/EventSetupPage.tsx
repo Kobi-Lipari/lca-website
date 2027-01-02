@@ -35,7 +35,7 @@ export function EventSetupPage() {
   if (!FEATURES.tdConsole) return <Navigate to={`/admin/tournaments/${id ?? ''}`} replace />
   if (!source) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         {error ? <p className="text-destructive">{error}</p> : <p className="text-muted-foreground">Loading the event…</p>}
       </div>
     )

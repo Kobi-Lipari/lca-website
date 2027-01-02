@@ -144,7 +144,7 @@ export function TrustLine({ figures, width, side, cover }: { figures: TrustFigur
       className="relative py-0.5 min-[601px]:py-1"
       style={{ borderTop: hairline(0.14), background: `rgba(13,19,34,${Math.max(0.62, cover ?? 0)})`, backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
     >
-      <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-3 min-[601px]:px-7 min-[901px]:px-10">
+      <div ref={outerRef} className="mx-auto w-full max-w-[1200px] px-4 min-[601px]:px-7 min-[901px]:px-10">
         {wide && (
           <div className="flex items-center gap-8">
             <div className="min-w-0 flex-[0_0_52%]">{list}</div>

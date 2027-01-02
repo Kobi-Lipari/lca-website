@@ -18,6 +18,11 @@ export function shownTitle(row: { title: string; source: string }): string {
   return row.source === 'facebook' ? PLACEHOLDERS[row.title] ?? row.title : row.title
 }
 
+/** A post copied with no words of its own: the sync gave it a placeholder headline, and nothing follows it. */
+export function saysNothing(row: { title: string; summary: string; source: string }): boolean {
+  return row.source === 'facebook' && row.title in PLACEHOLDERS && (flat(row.summary) === '' || flat(row.summary) === row.title)
+}
+
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**

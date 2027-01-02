@@ -575,7 +575,7 @@ export function MembershipPage() {
 
       {member && member.membership_status !== 'active' && (
         <section className="border-b bg-muted/40">
-          <div className="mx-auto max-w-6xl px-6 py-4 text-sm text-ink">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 text-sm text-ink">
             {member.membership_status === 'expired' ? (
               <>Your membership has <strong>expired</strong>{member.membership_expiry ? <> (it ran through {formatDate(member.membership_expiry, { year: true })})</> : null}. Renew below to keep your member benefits.</>
             ) : (
@@ -588,7 +588,7 @@ export function MembershipPage() {
 
       {member?.membership_status === 'active' && (
         <section className="border-b bg-ok-50">
-          <div className="mx-auto max-w-6xl px-6 py-4 text-sm text-ok-900">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4 text-sm text-ok-900">
             Your membership is <strong>active</strong>
             {member.membership_expiry && (
               <> through {formatDate(member.membership_expiry, { year: true })}</>
@@ -606,7 +606,7 @@ export function MembershipPage() {
       )}
 
       <section className="bg-muted/30">
-        <div className="mx-auto max-w-6xl px-6 py-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
           <h2 className="text-2xl font-bold text-ink">
             Membership tiers
           </h2>
@@ -660,7 +660,7 @@ export function MembershipPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
         <h2 className="text-2xl font-bold text-ink">Member benefits</h2>
         <p className="mt-1 text-muted-foreground">
           Every membership tier includes access to the LCA community and
@@ -685,7 +685,7 @@ export function MembershipPage() {
         </ul>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
         <div className="rounded-xl border bg-card p-6 sm:p-8">
           <h2 className="text-xl font-bold text-ink">
             How membership works

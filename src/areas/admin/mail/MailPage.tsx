@@ -173,7 +173,7 @@ export function MailPage() {
 
   if (!asThemselves && answer.asking) {
     return (
-      <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
+      <div className="mx-auto flex max-w-6xl items-center justify-center px-4 sm:px-6 py-24">
         <p role="status" className="text-muted-foreground">Loading...</p>
       </div>
     )

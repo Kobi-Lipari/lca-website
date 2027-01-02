@@ -108,7 +108,7 @@ describe('the governance pages\' phone row', () => {
   it('with newAbout off, is the row it was, class for class, and carries no new attribute', () => {
     flags.newAbout = false
     const r = row('/governance/board')
-    expect(r.className).toBe('-mx-6 mb-6 overflow-x-auto px-6 lg:hidden')
+    expect(r.className).toBe('-mx-4 mb-6 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden')
     expect(r.getAttributeNames().sort()).toEqual(['aria-label', 'class'])
     expect(r.firstElementChild!.className).toBe('flex w-max gap-2')
     const links = [...r.querySelectorAll('a')]

@@ -108,13 +108,13 @@ export function ClubDetailPage() {
   }, [id])
 
   if (loading) return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <p className="text-muted-foreground">Loading club…</p>
     </div>
   )
 
   if (error) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-center">
       <p className="text-destructive">{error}</p>
       <Button asChild className="mt-6" variant="outline">
         <Link to="/clubs"><ArrowLeft className="size-4" /> Back to clubs</Link>
@@ -123,7 +123,7 @@ export function ClubDetailPage() {
   )
 
   if (notFound || !club) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-center">
       <Users className="mx-auto size-12 text-muted-foreground" />
       <h1 className="mt-4 text-2xl font-bold text-ink">Club not found</h1>
       <Button asChild className="mt-6" variant="outline">
@@ -157,7 +157,7 @@ export function ClubDetailPage() {
   style={{ backgroundColor: LCA.navy, borderBottomColor: color }}
   data-ground="dark"
 >
-  <div className="mx-auto max-w-6xl px-6 py-10">
+  <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
     <Link
       to="/clubs"
       className="inline-flex items-center gap-1.5 text-sm text-white/55 transition-colors hover:text-lca-gold"
@@ -214,7 +214,7 @@ export function ClubDetailPage() {
 </section>
 
       {/* ── Body ── */}
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className="grid gap-8 lg:grid-cols-3">
 
           {/* ── Main column ── */}

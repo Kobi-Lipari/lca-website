@@ -140,7 +140,7 @@ function ScholasticPageToday() {
       {FEATURES.parentGuide && <ParentQuestions events={tournaments} loading={loading} failed={failed} />}
 
       {/* ── Two-zone body ── */}
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className="grid gap-10 lg:grid-cols-2">
 
           {/* ── Left: Tournaments ── */}

@@ -160,7 +160,7 @@ describe('ties and repeats', () => {
 
 describe('what the answer carries beyond what the page draws', () => {
   it('draws no more than three nearest clubs, even from an answer that carried more', () => {
-    const four = [...NEAREST, { name: 'Example Bishops Club', city: 'Example Hamlet', slug: 'example-bishops-club', statement: null, distance: 'about 40 mi' }]
+    const four = [...NEAREST, { name: 'Example Bishops Club', city: 'Example Hamlet', slug: 'example-bishops-club', statement: null, distance: 'about 40 mi', logo: null }]
     const view = render(<MemoryRouter><NearbyClubs nearest={four} /></MemoryRouter>)
     expect([...view.container.querySelectorAll('li a')].map((a) => a.getAttribute('href'))).toEqual([
       '/clubs/example-pawns-club', '/clubs/example-knights-club', '/clubs/example-rooks-club',
@@ -181,7 +181,7 @@ describe('what the answer carries beyond what the page draws', () => {
     const page = draw(restAnswer({
       events: [event({ name: odd })],
       news: [{ id: 'n-odd', title: odd, excerpt: odd, news_date: '2026-11-14' }],
-      nearest: [{ name: odd, city: odd, slug: 'example-odd', statement: odd, distance: 'about 1 mi' }],
+      nearest: [{ name: odd, city: odd, slug: 'example-odd', statement: odd, distance: 'about 1 mi', logo: null }],
     }))
     expect(page.querySelector('#events h3')!.textContent).toBe(odd)
     expect(page.querySelector('#news h3')!.textContent).toBe(odd)
@@ -250,7 +250,7 @@ describe('the page opened at one club and then at another', () => {
       club: { id: 'c-example-two', slug: 'example-second-club', name: 'Example Second Club', city: 'Example Town', region: null },
       events: [event({ id: 'e-two', name: 'Example Second Open', date: '2026-12-19' })],
       news: [],
-      nearest: [{ name: 'Example Pawns Club', city: 'Example City', slug: 'example-pawns-club', statement: null, distance: 'about 9 mi' }],
+      nearest: [{ name: 'Example Pawns Club', city: 'Example City', slug: 'example-pawns-club', statement: null, distance: 'about 9 mi', logo: null }],
     })
     const answers: Record<string, ClubPageResponse> = { [CLUB_SLUG]: first, 'example-second-club': second }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {

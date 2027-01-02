@@ -69,7 +69,7 @@ function NotAvailable() {
     heading.current?.focus()
   }, [leave])
   return (
-    <section className="mx-auto max-w-6xl px-6 py-12">
+    <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold tracking-tight text-ink">{NOT_AVAILABLE}</h1>
       <Button asChild className={cn('mt-6', actionClass)}>
         <Link to="/dashboard">Back to my page</Link>
@@ -152,7 +152,7 @@ function ChildPageLoader({ childId }: { childId: string }) {
 
   if (load.state === 'loading') {
     return (
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         <p role="status" className="text-muted-foreground">Loading…</p>
       </section>
     )
@@ -179,7 +179,7 @@ function LoadFailed({ takeFocus, onRetry }: { takeFocus: boolean; onRetry: () =>
     if (takeFocus) again.current?.focus()
   }, [takeFocus])
   return (
-    <section className="mx-auto max-w-6xl px-6 py-12">
+    <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
         This page could not be loaded. Check the connection and try again.
       </p>
@@ -312,7 +312,7 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
 
   return (
     <div>
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <SwitchTo children={childrenList} current={child.id} className="mb-8" />
 
         <div className="relative flex items-center gap-1">
@@ -339,7 +339,7 @@ function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
       </section>
 
       <section className="bg-muted/30" aria-labelledby="child-tournaments">
-        <div className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="child-tournaments" className="text-2xl font-bold text-ink">Tournaments</h2>
             <Button asChild variant="outline" className={actionClass}>

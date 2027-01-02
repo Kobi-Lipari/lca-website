@@ -60,7 +60,7 @@ export function FinishProfilePage() {
   if (saved) return <Navigate to={back} replace />
   if (step === 'wait') {
     return (
-      <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
+      <div className="mx-auto flex max-w-6xl items-center justify-center px-4 sm:px-6 py-24">
         <p className="text-muted-foreground">Loading...</p>
       </div>
     )
@@ -112,7 +112,7 @@ export function FinishProfilePage() {
   return (
     <div>
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <div className="flex items-center gap-3">
             <UserCheck className="size-8 text-white sm:size-10" aria-hidden="true" />
             <div>
@@ -125,7 +125,7 @@ export function FinishProfilePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
         <div className="mx-auto max-w-md">
           <Card>
             <form onSubmit={handleSubmit} noValidate>

@@ -224,7 +224,7 @@ function NearbyRows({ nearest }: { nearest: ClubPageResponse['nearest'] }) {
         {nearest.slice(0, 3).map((club) => (
           <li key={club.slug} className="border-t border-hairline first:[border-top-width:0]">
             <Link to={`/clubs/${encodeURIComponent(club.slug)}`} className="group flex items-start gap-3 px-4 py-3 text-sm text-ink outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-focus focus-visible:ring-inset sm:px-6">
-              <ClubBadge name={club.name} />
+              <ClubBadge name={club.name} logo={club.logo} />
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-snug underline-offset-2 [overflow-wrap:anywhere] group-hover:underline">{club.name}</span>
                 {' '}

@@ -422,7 +422,7 @@ describe('the command line', () => {
     expect(readFileSync(join(root, 'src/pages/Planted.tsx'), 'utf8')).toBe(before)
   }, 20_000)
 
-  it('--check on the real tree passes: 61 brand gold classes kept, 118 text-gold-ink in place, nothing left', () => {
+  it('--check on the real tree passes: 61 brand gold classes kept, 120 text-gold-ink in place, nothing left', () => {
     // 53 in 21 files until WS02 step 8, whose new footer adds its headings' one class, kept on the footer's
     // navy, which the codemod reads through bg-(--color-brand-navy) since that step. The Menu sheet's tiles design
     // (decision 118) adds two in a 23rd file on its band's navy, and four text-gold-ink icons on light grounds: its
@@ -436,6 +436,8 @@ describe('the command line', () => {
     // The Menu sheet took the app bar's lockup (its gold Association is gone) and its sections became rows (the tiles' icons are gone).
     // The homepage event rows' Details link became an underlined ink link (the button roles): one text-gold-ink fewer than main's 116.
     // The Records pages add three on light sheets and rows: a heading's number, a provision's number and a row's arrow.
-    expect(r.stdout).toContain(`61 uses of ${GOLD} in 21 files: 0 on a light ground to rewrite to ${GOLD_INK}, 59 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 118 ${GOLD_INK} already in place.`)
+    // Account security took the shared page header, which takes its gold shield away.
+    // The homepage's navy membership band adds its label, and the chevrons of a row that opens and of My LCA's next tournaments add two in gold ink.
+    expect(r.stdout).toContain(`61 uses of ${GOLD} in 21 files: 0 on a light ground to rewrite to ${GOLD_INK}, 59 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 120 ${GOLD_INK} already in place.`)
   }, 20_000)
 })

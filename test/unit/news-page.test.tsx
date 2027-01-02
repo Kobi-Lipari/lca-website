@@ -242,6 +242,6 @@ describe('with orgNews off: the Facebook posts alone', () => {
     expect(row.getAttribute('target')).toBe('_blank')
     expect(row.getAttribute('rel')).toBe('noopener noreferrer')
     expect(screen.getByRole('link', { name: 'The Fall Open is Saturday' }).getAttribute('href')).toBe('/news/fall-open-saturday')
-    expect([...document.querySelectorAll('li[data-source]')].map((li) => li.getAttribute('data-source'))).toEqual(['facebook', 'facebook'])
+    expect([...document.querySelectorAll('[data-source]')].map((li) => li.getAttribute('data-source'))).toEqual(['facebook', 'facebook'])
   })
 })

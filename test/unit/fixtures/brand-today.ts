@@ -177,7 +177,7 @@ export const FOOTER_TODAY = `
 export const ABOUT_TODAY = `
 <div>
   <section class="border-b-[3px] border-lca-gold bg-brand-navy text-white">
-    <div class="mx-auto max-w-6xl px-6 pt-10 pb-10">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 pt-10 pb-10">
       <div class="">
         <div class="min-w-0">
           <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">About LCA</h1>
@@ -186,7 +186,7 @@ export const ABOUT_TODAY = `
       </div>
     </div>
   </section>
-  <section class="mx-auto max-w-6xl px-6 py-10">
+  <section class="mx-auto max-w-6xl px-4 sm:px-6 py-10">
     <div class="flex gap-8">
       <aside class="hidden lg:block lg:w-52 lg:flex-shrink-0">
         <div class="sticky top-24 overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -204,7 +204,7 @@ export const ABOUT_TODAY = `
         </div>
       </aside>
       <main class="min-w-0 flex-1">
-        <nav aria-label="Governance" class="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
+        <nav aria-label="Governance" class="-mx-4 mb-6 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:hidden">
           <div class="flex w-max gap-2">
             <a aria-current="page" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4" href="/about" data-discover="true">About LCA</a>
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board Members</a>

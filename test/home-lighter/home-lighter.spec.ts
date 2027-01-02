@@ -162,9 +162,8 @@ test.describe('the lighter homepage', () => {
   test('has a compact membership band with the prices and no benefits list', async ({ page }) => {
     await openHome(page, 1440, 900)
     const band = page.locator('section[aria-labelledby="membership-heading"]')
-    await expect(band.getByRole('link', { name: 'Join LCA' })).toBeVisible()
+    await expect(band.getByRole('link', { name: 'Choose a membership' })).toBeVisible()
     await expect(band.getByRole('link', { name: 'Renew' })).toBeVisible()
-    await expect(band.getByRole('link', { name: /See everything membership includes/ })).toBeVisible()
     await expect(band.getByText('A vote in LCA board elections')).toHaveCount(0)
     await expect(band.locator('li')).toHaveCount(4)
   })

@@ -15,7 +15,7 @@ export function GlossaryPage() {
         trail={[{ label: 'Home', to: '/' }, { label: 'Glossary' }]}
         subtitle="The words you will see on tournament and club pages, in plain English."
       />
-      <section className="mx-auto max-w-3xl px-6 py-10">
+      <section className="mx-auto max-w-3xl px-4 sm:px-6 py-10">
         <dl className="divide-y divide-border">
           {GLOSSARY_ENTRIES.map((entry) => (
             <div key={entry.id} id={entry.id} className="scroll-mt-24 py-4">

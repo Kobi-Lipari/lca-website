@@ -21,10 +21,10 @@ export function EventConsolePage() {
   usePageTitle(c.data ? `${c.data.tournament.name}: event day` : 'Event day')
 
   if (!FEATURES.tdConsole) return <Navigate to={`/admin/tournaments/${id ?? ''}`} replace />
-  if (c.loading) return <div className="mx-auto max-w-6xl px-6 py-12"><p className="text-muted-foreground">Loading the event…</p></div>
+  if (c.loading) return <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12"><p className="text-muted-foreground">Loading the event…</p></div>
   if (!c.data) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12 text-center">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-center">
         <p className="text-destructive">{c.error ?? 'Event not found'}</p>
         <Link to="/workspace?tab=events" className="mt-4 inline-flex min-h-11 items-center underline">Back to My LCA</Link>
       </div>

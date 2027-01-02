@@ -42,7 +42,7 @@ interface DateBlockProps {
   /**
    * The event row's tile (the eventRow switch): the month on top in gold ink, the day or the days of a range on one line
    * ("16–18"), the weekday or weekdays under it ("Sat–Mon") and the year last, only when it is not this year. The tile
-   * grows to fit a range. A screen reader hears the words formatEventDates writes, each day in a <time> of its own.
+   * is one width, wide enough for a range over two months, so the names and actions down a list line up. A screen reader hears the words formatEventDates writes, each day in a <time> of its own.
    */
   monthFirst?: boolean
 }
@@ -129,7 +129,7 @@ export function DateBlock({ value, endValue, year = false, stored, className, la
   )
 }
 
-const ROW_TILE = 'inline-flex min-h-16 min-w-16 flex-none flex-col items-center justify-center gap-1 rounded-[10px] border border-hairline bg-surface-2 px-1.5 py-2 text-center leading-none text-ink'
+const ROW_TILE = 'inline-flex min-h-16 w-20 flex-none flex-col items-center justify-center gap-1 rounded-[10px] border border-hairline bg-surface-2 px-1 py-2 text-center leading-none text-ink'
 const ROW_MONTH = 'text-[13px] font-bold uppercase tracking-wider text-gold-ink'
 const ROW_WEEKDAY = 'text-[13px] text-ink-muted'
 const ROW_DAY = 'text-xl font-bold tabular-nums'

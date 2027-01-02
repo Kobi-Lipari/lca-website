@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 export function GiveThanksPage() {
   usePageTitle('Thank you')
   return (
-    <div className="mx-auto max-w-lg px-6 py-16 text-center">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16 text-center">
       <Heart className="mx-auto size-10 text-ink" aria-hidden />
       <h1 className="mt-4 text-2xl font-bold text-ink">Thank you</h1>
       <p className="mt-2 text-muted-foreground">Your gift is in. Stripe emails you a receipt.</p>

@@ -545,7 +545,7 @@ export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOp
  */
 function BarLine({ said, phone = false }: { said?: BarSaid | null; phone?: boolean }) {
   return (
-    <p role="status" aria-atomic="true" data-slot="bar-said" className={cn('mx-auto max-w-[1198px] text-[15px] leading-snug text-ink', phone ? 'px-3.5' : 'px-6')}>
+    <p role="status" aria-atomic="true" data-slot="bar-said" className={cn('mx-auto max-w-[1198px] text-[15px] leading-snug text-ink', phone ? 'px-3.5' : 'px-4 sm:px-6')}>
       {said &&
         (said.tone === 'busy' ? (
           <span className="sr-only">{said.words}</span>

@@ -113,6 +113,9 @@ describe('the new Tournaments page on a phone', () => {
     open()
     const fall = await screen.findByRole('button', { name: /Fall Open/ })
     expect(fall.getAttribute('aria-expanded')).toBe('false')
+    // A closed row is one button with a chevron; Register is only in what it opens.
+    expect(fall.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    expect(within(fall.closest('li')!).queryByRole('link')).toBeNull()
     fireEvent.click(fall)
     expect(where()).toContain('event=fall-open')
     expect(fall.getAttribute('aria-expanded')).toBe('true')

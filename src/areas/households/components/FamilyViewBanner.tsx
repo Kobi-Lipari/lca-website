@@ -26,7 +26,7 @@ export function FamilyViewBanner() {
 
   return (
     <section aria-label={FAMILY_VIEW_REGION} data-ring-ground="navy" className="border-b-4 border-lca-gold bg-brand-navy text-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 py-3">
         <p className="min-w-0 break-words text-base font-semibold">You are on {viewing.childName}'s page.</p>
         <Link
           to="/dashboard"

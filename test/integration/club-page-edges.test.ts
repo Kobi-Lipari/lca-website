@@ -302,7 +302,7 @@ describe('GET /api/clubs/[id]/page: the nearest clubs, where the first place has
     expect(names.every((c) => /^about \d+ mi$/.test(c.distance))).toBe(true)
   })
 
-  it('names no club for a club whose own first place has no point, and carries only the five keys for each club it names', async () => {
+  it('names no club for a club whose own first place has no point, and carries only the six keys for each club it names', async () => {
     flags.pagesOn = true
     const lost = await makeClub()
     await env.DB.prepare(`INSERT INTO club_places (club_id, name, latitude, longitude, sort) VALUES (?, 'Example Hall', NULL, NULL, 0)`).bind(lost.id).run()
@@ -314,8 +314,8 @@ describe('GET /api/clubs/[id]/page: the nearest clubs, where the first place has
     await env.DB.prepare(`INSERT INTO club_places (club_id, name, latitude, longitude, sort) VALUES (?, 'Example Hall', -30, -139.9, 0)`).bind(near.id).run()
     const found = (await page(home.id)).nearest as Array<Record<string, unknown>>
     expect(found[0].slug).toBe(near.slug)
-    for (const club of found) expect(Object.keys(club).sort()).toEqual(['city', 'distance', 'name', 'slug', 'statement'])
-    expect(Object.keys(found[0]).sort()).toEqual(['city', 'distance', 'name', 'slug', 'statement'])
+    for (const club of found) expect(Object.keys(club).sort()).toEqual(['city', 'distance', 'logo', 'name', 'slug', 'statement'])
+    expect(Object.keys(found[0]).sort()).toEqual(['city', 'distance', 'logo', 'name', 'slug', 'statement'])
     expect(JSON.stringify(found)).not.toMatch(/@|Contact P/)
   })
 })

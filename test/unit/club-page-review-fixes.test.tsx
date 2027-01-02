@@ -178,7 +178,7 @@ describe('a long run with no space in it never widens the page', () => {
     const { container } = render(
       <MemoryRouter>
         <ClubEvents id="events" events={[{ ...answer().events[0], name: run }]} />
-        <NearbyClubs nearest={[{ name: run, city: 'Example Town', slug: 'example-town-chess-club', statement: null, distance: 'about 12 mi' }]} />
+        <NearbyClubs nearest={[{ name: run, city: 'Example Town', slug: 'example-town-chess-club', statement: null, distance: 'about 12 mi', logo: null }]} />
       </MemoryRouter>,
     )
     const named = [...container.querySelectorAll('a')].filter((a) => a.textContent === run)

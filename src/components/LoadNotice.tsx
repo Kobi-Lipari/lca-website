@@ -21,7 +21,7 @@ export function SlowPage({ title, onRetry }: { title: string; onRetry: () => voi
   return (
     <div>
       <PageHero title={title} trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: title }]} />
-      <div className="mx-auto max-w-3xl px-6 py-12"><LoadNotice words={SLOW_WORDS} onRetry={onRetry} /></div>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12"><LoadNotice words={SLOW_WORDS} onRetry={onRetry} /></div>
     </div>
   )
 }

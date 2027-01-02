@@ -349,13 +349,13 @@ describe('the page with homeLighter on', () => {
     expect(band.querySelectorAll('li')).toHaveLength(2)
   })
 
-  it('keeps the membership band to prices, Renew and one link, See membership (homeOnce on: the header offers Join), with the benefits on the Membership page', async () => {
+  it('keeps the membership band to prices, Renew and one button, Choose a membership (homeOnce on: the header offers Join), with the benefits on the Membership page', async () => {
     const { container } = await lighter()
     const band = container.querySelector('section[aria-labelledby="membership-heading"]') as HTMLElement
     expect(within(band).getAllByRole('listitem')).toHaveLength(4)
     expect(within(band).queryByRole('link', { name: 'Join LCA' })).toBeNull()
     expect(within(band).getByRole('link', { name: 'Renew' })).toBeTruthy()
-    expect(within(band).getByRole('link', { name: 'See membership' }).getAttribute('href')).toBe('/membership')
+    expect(within(band).getByRole('link', { name: 'Choose a membership' }).getAttribute('href')).toBe('/membership')
     expect(band.textContent).not.toContain('A vote in LCA board elections')
   })
 

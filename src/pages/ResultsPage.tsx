@@ -55,7 +55,7 @@ export function ResultsPage() {
   return (
     <div>
       <PageHero photo="results" title="Results" trail={[{ label: 'Home', to: '/' }, { label: 'Results' }]} subtitle="Every finished LCA tournament, with who won each section." />
-      <div className="mx-auto max-w-4xl px-6 py-10">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
         {data && data.years.length > 0 && (
           <div className="space-y-3">
             <div role="group" aria-label="Year" className="flex flex-wrap gap-2">

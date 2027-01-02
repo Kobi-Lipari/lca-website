@@ -113,7 +113,7 @@ export function LighterEvents({ events, clubs, loading, failed = false, now, her
   const weekend = useMemo(() => sideData(events, clubs, [], at).weekend, [events, clubs, at])
   const tournaments = navEntry('tournaments').href ?? ''
   return (
-    <section aria-labelledby="events-heading" className="px-[18px] py-7 min-[601px]:px-7 min-[601px]:py-[34px] min-[1100px]:px-10 min-[1100px]:py-11">
+    <section aria-labelledby="events-heading" className="px-4 py-7 min-[601px]:px-7 min-[601px]:py-[34px] min-[1100px]:px-10 min-[1100px]:py-11">
       <div className="mx-auto max-w-[1120px]">
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 min-[1100px]:grid-cols-[2.2fr_1fr]">
           <div className="min-w-0">

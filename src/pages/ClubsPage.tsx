@@ -546,7 +546,7 @@ export function ClubsPage() {
 
       {/* ── Footer CTA ── */}
       <section className="border-t border-border bg-brand-navy">
-        <div className="mx-auto max-w-6xl px-6 py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-xl font-bold text-white sm:text-2xl">

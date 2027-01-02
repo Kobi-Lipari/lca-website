@@ -251,13 +251,13 @@ export function AdminClubPage() {
   }
 
   if (loading) return (
-    <div className="mx-auto max-w-6xl px-6 py-12">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
       <p className="text-muted-foreground">Loading club…</p>
     </div>
   )
 
   if (!club) return (
-    <div className="mx-auto max-w-6xl px-6 py-12 text-center">
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-center">
       <p className="text-destructive">{error ?? 'Club not found'}</p>
       <Button asChild className="mt-4" variant="outline">
         <Link to={toolsHome}>Back</Link>
@@ -285,7 +285,7 @@ export function AdminClubPage() {
         style={{ backgroundColor: LCA.navy, borderBottomColor: color }}
         data-ground="dark"
       >
-        <div className="mx-auto max-w-6xl px-6 py-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
           <Link
             to={isAdmin ? '/admin/clubs' : toolsHome}
             className="inline-flex items-center gap-1.5 text-sm text-white/55 transition-colors hover:text-lca-gold"
@@ -328,7 +328,7 @@ export function AdminClubPage() {
       </section>
 
       {/* ── Body ── */}
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
         {error && (
           <p role="alert" className="sticky top-[var(--header-h,0px)] z-20 mb-6 rounded-lg border border-destructive/30 bg-[var(--calm-page,var(--ground))] px-3 py-2 text-sm text-destructive">
             {error}
@@ -729,7 +729,7 @@ export function AdminClubPage() {
                         )}
                       </p>
                     </div>
-                    <Button asChild size="sm" className={goldButtonClass}>
+                    <Button asChild size="sm" variant="outline" className="min-h-11">
                       <Link to={`/admin/tournaments/${t.id}`}>Manage</Link>
                     </Button>
                   </li>

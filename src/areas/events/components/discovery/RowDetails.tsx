@@ -39,7 +39,7 @@ export function RowDetails({ row, id }: { row: EventRow; id: string }) {
   const path = eventPath(row)
   const site = row.external_url ? siteName(row.external_url) : ''
   return (
-    <div id={id} data-slot="row-details" className="space-y-3 border-t border-hairline px-3 py-3">
+    <div id={id} data-slot="row-details" className="space-y-3 border-t border-hairline px-3.5 py-3.5">
       <dl className="grid gap-2">
         <Fact term="Where">{venueAndCity(row.venue, placeOf(row)) || 'Not listed yet'}</Fact>
         <Fact term="Format">{formatWords(row)}</Fact>

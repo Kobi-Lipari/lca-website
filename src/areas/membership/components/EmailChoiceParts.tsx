@@ -32,7 +32,7 @@ export function NoAnswer() {
 /** The page for a link that does not open, or a load that got no answer: the page's heading, then the sentence, word for word. */
 export function LinkFailedPage({ title, heading, notWorking }: { title: string; heading: string; notWorking: boolean }) {
   return (
-    <div className="mx-auto max-w-lg px-6 py-16">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
       <PageTitle title={title} />
       <h1 className="text-2xl font-bold text-ink">{heading}</h1>
       <p className="mt-3 text-ink">{notWorking ? <LinkNotWorking /> : <NoAnswer />}</p>

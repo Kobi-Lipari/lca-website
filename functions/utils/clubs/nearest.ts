@@ -11,8 +11,8 @@
 // out, and so is the club itself. Every club the public list,
 // GET /api/clubs, shows may be named, and that list shows every club.
 //
-// Each club named carries its name, its town, the address part of its page
-// and its meeting statement, and nothing more.
+// Each club named carries its name, its town, the address part of its page,
+// its meeting statement and its logo, and nothing more.
 
 import { milesInWords, nearestOf, pointOf, type MapPoint } from '../../../domain/clubs/distance'
 
@@ -29,6 +29,13 @@ export interface NearbyClub {
   statement: string | null
   /** "about 12 mi", or "less than 1 mi". */
   distance: string
+  /** The club's logo, a path on this site, or null. */
+  logo: string | null
+}
+
+/** A club's logo as a page may draw it: the path the logo upload stores on this site, or null. */
+export function pageLogo(imageUrl: string | null): string | null {
+  return imageUrl && imageUrl.startsWith('/api/clubs/') ? imageUrl : null
 }
 
 interface PointRow extends FirstPlaceColumns {
@@ -37,6 +44,7 @@ interface PointRow extends FirstPlaceColumns {
   city: string
   slug: string | null
   how_we_meet_text: string | null
+  image_url: string | null
 }
 
 /**
@@ -66,7 +74,7 @@ export function firstPlacePoint(row: FirstPlaceColumns): MapPoint | null {
 async function clubPoints(db: D1Database): Promise<Array<{ row: PointRow; point: MapPoint | null }>> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.name, c.city, c.slug, c.how_we_meet_text,
+      `SELECT c.id, c.name, c.city, c.slug, c.how_we_meet_text, c.image_url,
               p.id AS place_id, p.latitude AS place_latitude, p.longitude AS place_longitude,
               c.latitude, c.longitude
          FROM clubs c
@@ -88,5 +96,6 @@ export async function nearestClubs(db: D1Database, clubId: string): Promise<Near
     slug: item.slug ?? item.id,
     statement: item.how_we_meet_text?.trim() ? item.how_we_meet_text : null,
     distance: milesInWords(miles),
+    logo: pageLogo(item.image_url),
   }))
 }

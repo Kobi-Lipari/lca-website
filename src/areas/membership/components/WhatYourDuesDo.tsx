@@ -23,7 +23,7 @@ export const DUES_FUND_LINE =
 export function WhatYourDuesDo({ report }: { report: ApiGovernanceDocument | null }) {
   return (
     <section aria-labelledby="dues-do" className="bg-muted/30">
-      <div className="mx-auto max-w-6xl px-6 pb-10 pt-6 sm:pt-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pb-10 pt-6 sm:pt-10">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Where the money goes</p>
         <h2 id="dues-do" className="mt-1 text-2xl font-bold text-ink">What your dues do</h2>
         <p className="mt-2 max-w-3xl text-muted-foreground">

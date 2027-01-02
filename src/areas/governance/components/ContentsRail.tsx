@@ -96,7 +96,7 @@ export function ContentsRail({ items, pdf, children }: {
         <Links items={items} current={current} />
         {pdfLink && <div className="mt-3 border-t pt-2">{pdfLink}</div>}
       </nav>
-      <div className="sticky top-0 z-30 -mx-6 border-b bg-background px-6 py-1 lg:hidden [@media(max-height:500px)]:static">
+      <div className="sticky top-0 z-30 -mx-4 border-b bg-background px-4 py-1 sm:-mx-6 sm:px-6 lg:hidden [@media(max-height:500px)]:static">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink">

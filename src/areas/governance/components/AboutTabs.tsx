@@ -26,7 +26,7 @@ export function AboutTabs() {
     else scroller.scrollLeft = left
   }, [pathname])
   return (
-    <nav ref={row} aria-label="About" data-slot="about-strip" className="-mx-6 mb-6 overflow-x-auto px-6">
+    <nav ref={row} aria-label="About" data-slot="about-strip" className="-mx-4 mb-6 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
       <ul className={STRIP_ROW}>
         {aboutTabs().map((tab) => {
           const on = current?.id === tab.id

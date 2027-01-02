@@ -70,7 +70,7 @@ export function EmailUnsubscribePage() {
   // sentence about what the press would stop goes, the one about the email still to come staying above the box.
   const answered = FEATURES.mailLists && done !== null
   return (
-    <div className="mx-auto max-w-lg px-6 py-16">
+    <div className="mx-auto max-w-lg px-4 sm:px-6 py-16">
       <PageTitle title="Unsubscribe" />
       <h1 className="text-2xl font-bold text-ink">{answered ? 'Unsubscribed' : `Stop ${theList(view.list)}?`}</h1>
       {!answered && <p className="mt-3 text-ink">This stops {theList(view.list)} at this address.</p>}

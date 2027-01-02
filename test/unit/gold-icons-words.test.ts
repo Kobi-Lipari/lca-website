@@ -75,7 +75,8 @@ describe('every gold-ink mark on a light ground sits beside words (step 25)', ()
     // The Menu sheet's sections became rows, with no icon chips, which takes the two tile icons away: 87. Its second level's heading keeps its own.
     // The contact page's mailing address and Board and regions rows add two, each beside its words: 89.
     // The Records page's rows add the arrow beside each record's name: 90.
-    expect(uses.filter((u) => u.icon)).toHaveLength(90)
+    // A tournament row that opens in place, and My LCA's next tournaments, each have a chevron beside the event's name: 92.
+    expect(uses.filter((u) => u.icon)).toHaveLength(92)
     expect(uses.filter((u) => u.icon && /layout\/(MobileMenu|BottomTabs)\.tsx:/.test(u.where)).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
       'src/components/layout/BottomTabs.tsx <Icon>',
       'src/components/layout/MobileMenu.tsx <Icon>',

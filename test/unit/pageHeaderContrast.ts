@@ -22,7 +22,10 @@ export interface HeaderLines {
   height: number
   lines: LineBox[]
 }
-export const LINES = JSON.parse(readFileSync(join(__dirname, 'fixtures/page-header-lines.json'), 'utf8')) as Record<HeaderPhotoPage, Record<string, HeaderLines>>
+/** Pages of the About area whose words stand over About's one photo: their own line boxes, measured against it. */
+export const ABOUT_WORDS = ['champions', 'board', 'bylaws', 'minutes'] as const
+export type AboutWords = (typeof ABOUT_WORDS)[number]
+export const LINES = JSON.parse(readFileSync(join(__dirname, 'fixtures/page-header-lines.json'), 'utf8')) as Record<HeaderPhotoPage | AboutWords, Record<string, HeaderLines>>
 
 const ROOT = join(__dirname, '../..')
 const lin = (c: number) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
@@ -114,8 +117,8 @@ export interface LineResult {
 }
 
 /** Every line of one page at one width, over the photo and the shade the config draws. */
-export function measureHeader(page: HeaderPhotoPage, width: number): LineResult[] {
-  const header = LINES[page][String(width)]
+export function measureHeader(page: HeaderPhotoPage, width: number, words: HeaderPhotoPage | AboutWords = page): LineResult[] {
+  const header = LINES[words][String(width)]
   const w = width, h = Math.round(header.height)
   const px = drawnPhoto(page, w, h).data
   const navy = SHADE_RGB.split(',').map(Number)

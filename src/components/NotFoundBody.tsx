@@ -25,7 +25,7 @@ export function NotFoundBody({ title, line, back }: { title: string; line: strin
     <div>
       <PageHero title={title} />
 
-      <section className="mx-auto max-w-6xl px-6 py-10">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <p className="max-w-xl text-base leading-relaxed text-ink">{line}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">

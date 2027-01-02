@@ -7,7 +7,7 @@
 // reader so it is heard once. A count that is not known is left out, never 0.
 //
 // Every group is drawn here (steps 3 to 5): Me, the role groups a person holds, then Account.
-import { Building2, CalendarDays, CreditCard, FileText, Flag, Home, Inbox, KeyRound, LifeBuoy, Mail, Megaphone, Send, Shield, Trophy, User, UserRound, Users } from 'lucide-react'
+import { Building2, CalendarDays, CreditCard, FileText, Flag, Home, Inbox, KeyRound, LifeBuoy, Mail, Megaphone, ReceiptText, Send, Shield, Trophy, User, UserRound, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -16,7 +16,7 @@ import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
 
-const ICONS: Partial<Record<RailItemId, typeof Home>> = { admin: Shield, email: Send, inbox: Inbox, entry: UserRound, review: FileText, clubs: Building2, events: Trophy, club: Flag, announce: Megaphone, mail: Mail, home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
+const ICONS: Partial<Record<RailItemId, typeof Home>> = { admin: Shield, email: Send, inbox: Inbox, entry: UserRound, review: FileText, clubs: Building2, events: Trophy, club: Flag, announce: Megaphone, mail: Mail, home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, payments: ReceiptText, support: LifeBuoy }
 
 
 export function DashboardRail({ groups, current, counts, onChoose }: {

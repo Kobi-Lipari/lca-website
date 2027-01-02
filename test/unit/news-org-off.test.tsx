@@ -62,7 +62,10 @@ describe('the News page', () => {
   it('with orgNews off asks for no association post, draws none and is the social feed alone, with no empty heading', async () => {
     render(<MemoryRouter><NewsPage /></MemoryRouter>)
     await answered()
-    expect(screen.getByText('Club night moves to Thursday this week because the library is closed on Wednesday, so bring a board and a friend.')).toBeTruthy()
+    // The post is the lead card: its words, cut between its title and its text.
+    const lead = document.querySelector('[data-slot="news-lead"]')!
+    expect(lead.textContent).toMatch(/Club night moves to Thursday this week/)
+    expect(lead.querySelector('h3 a')!.getAttribute('href')).toMatch(/^https:/)
     expect(api.getPosts).not.toHaveBeenCalled()
     expect(screen.queryByText('Fixture announcement')).toBeNull()
     expect(screen.queryByText('LCA announcements')).toBeNull()

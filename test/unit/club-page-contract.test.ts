@@ -11,7 +11,7 @@ import { contracts } from '../../domain/contracts'
 
 const event = { id: 'event-1', name: 'Example Open', date: '2026-12-05', end_date: null, status: 'upcoming', registration_status: 'open', max_players: 30, registered_count: 2 }
 const place = { name: 'Example Hall', street: '1 Example Street', note: null, latitude: 30.4, longitude: -91.2 }
-const near = { name: 'Example Near Club', city: 'Example Town', slug: 'example-near-club', statement: null, distance: 'about 12 mi' }
+const near = { name: 'Example Near Club', city: 'Example Town', slug: 'example-near-club', statement: null, distance: 'about 12 mi', logo: null }
 const sample = () => ({
   club: { id: 'example-club', slug: 'example-club', name: 'Example Chess Club', city: 'Example City', region: null, color: '#1a2744', logo: null },
   sections: ['about', 'when_and_where', 'events', 'contact'],

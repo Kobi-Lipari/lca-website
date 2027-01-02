@@ -158,7 +158,7 @@ describe('the nearest clubs', () => {
   it('draws the distance as the server words it, never worked out, and no "null" in any address for a club with no region or city', async () => {
     answer = restAnswer({
       club: { region: null, city: '' },
-      nearest: [{ name: 'Example Bishops Club', city: '', slug: 'example-bishops-club', statement: '   ', distance: 'about 12 mi' }],
+      nearest: [{ name: 'Example Bishops Club', city: '', slug: 'example-bishops-club', statement: '   ', distance: 'about 12 mi', logo: null }],
     })
     const page = await draw()
     const block = page.querySelector<HTMLElement>('[data-slot="nearby-clubs"]')!

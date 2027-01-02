@@ -332,9 +332,10 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   // LCA's own next event leads the card; an outside event stays only when it is the one to show.
   const event = nextUpEvent(pick.event ?? nextUpcoming(events, now), events, now)
   const summary = calendarSummary(events, now)
+  const counted = summary.count === 1 ? '1 event' : `${summary.count} events`
   const status =
     !lighter && calendar === 'ready' && summary.count > 0 && summary.nextDay
-      ? `${summary.count === 1 ? '1 event' : `${summary.count} events`} on the calendar · next one ${shortDayWords(summary.nextDay)}`
+      ? { wide: `${counted} on the calendar · next one ${shortDayWords(summary.nextDay)}`, phone: `${counted} · next one ${shortDayWords(summary.nextDay)}` }
       : null
   const headline = (
           <h1 className={cn(lighter ? 'mt-0' : 'mt-3.5', 'mb-3 text-[34px] text-white min-[601px]:text-[44px] min-[901px]:text-[52px]', look && 'max-[600px]:mb-0 max-[600px]:text-[34px] max-[600px]:!leading-[1.04] max-[600px]:!font-black min-[901px]:mb-5')} style={look ? HERO_LOOK_HEADING : HEADING_FONT}>
@@ -351,7 +352,7 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
   const chips = (
           <nav aria-label="Find tournaments" data-slot="home-top-chips">
             {/* From 601 pixels the chips are inline, so text-wrap: balance spreads them over the rows that wrap needs, never leaving the last one alone; on a phone they scroll on one row. */}
-            <ul className={look ? 'm-0 mt-2 min-[901px]:mt-4 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1' : 'm-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-[18px] max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-[18px] max-[600px]:pb-1'}>
+            <ul className={look ? 'm-0 mt-2 min-[901px]:mt-4 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-4 max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-4 max-[600px]:pb-1' : 'm-0 mt-2 list-none p-0 leading-none [text-wrap:balance] max-[600px]:-mx-4 max-[600px]:flex max-[600px]:gap-x-2 max-[600px]:overflow-x-auto max-[600px]:px-4 max-[600px]:pb-1'}>
               {lighter ? LIGHTER_CHIPS.map((chip) => (
                 <li key={chip.label} className="mr-2 inline-block align-top max-[600px]:mr-0 max-[600px]:flex-none">
                   {'near' in chip ? (
@@ -409,13 +410,15 @@ export function HomeTopV2({ pick, events, trust, now: given, calendar = 'ready',
       {/* On a phone with heroLook the photo is a band behind the headline that fades into the ground: the veil ends in the light ground's navy, or the dark ground's, so no edge shows in either look. */}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 h-[var(--hero-photo-band)] min-[601px]:hidden dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: site ? coverGradient(180, HERO_LOOK_FADE_STOPS, site.scrim, { rgb: HERO_FADE_RGB_LIGHT, keepBefore: HERO_FADE_CLEAR_ABOVE }) : HERO_LOOK_FADE_LIGHT }} />}
       {look && <div aria-hidden="true" data-slot="hero-fade" className="absolute inset-x-0 top-0 -z-10 hidden h-[var(--hero-photo-band)] dark:block min-[601px]:dark:hidden" style={{ ['--hero-photo-band' as string]: `${HERO_LOOK_BAND}px`, background: site ? coverGradient(180, HERO_LOOK_FADE_STOPS, site.scrim, { rgb: HERO_FADE_RGB_DARK, keepBefore: HERO_FADE_CLEAR_ABOVE }) : HERO_LOOK_FADE_DARK }} />}
-      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-[18px] py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'min-[901px]:py-[65px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
+      <div className={cn('mx-auto grid w-full max-w-[1200px] items-center gap-7 px-4 py-7 min-[601px]:gap-8 min-[601px]:px-7 min-[601px]:py-10 min-[901px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] min-[901px]:gap-10 min-[901px]:px-10 min-[901px]:py-[60px]', photo && !look && 'max-[600px]:pt-[calc(var(--hero-photo-band)+28px)]', look && 'min-[901px]:py-[65px]')} style={photo && !look ? { ['--hero-photo-band' as string]: `${HERO_PHOTO_BAND}px` } : undefined}>
         <div className="min-w-0">
           {/* The status line's place is kept while the calendar loads and when it has nothing to say, so the heading under it does not move when the line arrives. */}
           {lighter ? null : status ? (
             <p className="flex items-center gap-2 text-sm font-medium" style={{ color: SOFT_ON_PHOTO }}>
               <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: '#C8A94A' }} />
-              {status}
+              {/* A phone has its own shorter words, so the line keeps to the one row its place holds. */}
+              <span className="max-[600px]:hidden">{status.wide}</span>
+              <span className="min-[601px]:hidden">{status.phone}</span>
             </p>
           ) : (
             <p aria-hidden="true" data-slot="status-place" className="invisible text-sm font-medium">&nbsp;</p>

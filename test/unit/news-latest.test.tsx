@@ -7,11 +7,18 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Features from '../../src/lib/features'
 import { CategoryChips } from '../../src/areas/events/components/CategoryChips'
 import { shownSummary, shownTitle } from '../../domain/news/mirrorDisplay'
 import { LatestList } from '../../src/areas/events/components/LatestList'
 import { SourceFilter } from '../../src/areas/events/components/SourceFilter'
 import { ROWS } from './news-fixtures'
+
+// The list by month is the page with newsLeadCard off; the lead card and its list have their own file (news-lead-card.test.tsx).
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof Features>()
+  return { ...real, FEATURES: { ...real.FEATURES, newsLeadCard: false } }
+})
 
 // The clock is held, so the year a date carries (only when it is not the current year) does not depend on the day the test runs.
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-15T18:00:00Z')) })

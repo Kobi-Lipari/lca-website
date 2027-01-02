@@ -92,7 +92,7 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
     // link's hover and the date, place, time and entries icons; and the State champions honor board page (behind championsPage),
     // five on its navy: the crown and the words over the reigning champion, the picture wall's heading and years, and the
     // plaques' headings; the rest is as step 25 left it.
-    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|event\/EventHeader\.tsx$|components\/ChampionsBoard\.tsx$/.test(u.file))
+    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|home\/MembershipBand\.tsx$|event\/EventHeader\.tsx$|components\/ChampionsBoard\.tsx$/.test(u.file))
     expect(since.map((u) => `${u.file} ${u.ground}`)).toEqual([
       'src/areas/events/components/ChampionsBoard.tsx navy',
       'src/areas/events/components/ChampionsBoard.tsx navy',
@@ -104,16 +104,19 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
       'src/areas/events/components/event/EventHeader.tsx navy',
+      // The homepage's navy membership band (homeOnce), its label.
+      'src/components/home/MembershipBand.tsx navy',
       'src/components/layout/MobileMenu.tsx navy',
       'src/components/layout/SiteFooter.tsx navy',
     ])
-    // Decision 119 took four out since, the gold icons on the navy heroes of Membership, Log in, Create account and My LCA.
-    const RETIRED_119 = 4
-    expect(row).toContain(`the ${navy - since.length + RETIRED_119} on navy or a dark ground stay, and so do the ${allowed} in objects of strings`)
+    // Decision 119 took four out since, the gold icons on the navy heroes of Membership, Log in, Create account and My LCA;
+    // the shield on Account security went the same way when that page took the shared page header.
+    const RETIRED_SINCE = 4 + 1
+    expect(row).toContain(`the ${navy - since.length + RETIRED_SINCE} on navy or a dark ground stay, and so do the ${allowed} in objects of strings`)
     // The run itself: 135 in 43 files, 82 rewritten, and the 34 hex classes in 20 files.
     expect(row).toContain('every `text-lca-gold` (135 in 43 TSX files) and rewrote the 82 on a light ground, 2 of them in commented-out code')
     expect(row).toContain('moved the 34 gold hex text classes in 20 files')
-    expect(gold.length - since.length + RETIRED_119 + 82).toBe(135)
+    expect(gold.length - since.length + RETIRED_SINCE + 82).toBe(135)
     // It reads every page file of the tree, which takes more than the default 5 seconds on a loaded runner.
   }, 30000)
 })

@@ -520,6 +520,9 @@ describe('GET /api/clubs/[id]/page: events, news and the nearest clubs', () => {
     const near = await at(`Near Example ${m}`, -50, 100.005, 'Mondays at 6:00 PM')
     const tieB = await at(`Tie B Example ${m}`, -50, 100.5)
     const tieA = await at(`Tie A Example ${m}`, -50, 99.5)
+    // An uploaded logo is named; an address anywhere else is not.
+    await env.DB.prepare('UPDATE clubs SET image_url = ? WHERE id = ?').bind(`/api/clubs/${near.id}/logo?v=1`, near.id).run()
+    await env.DB.prepare('UPDATE clubs SET image_url = ? WHERE id = ?').bind('https://elsewhere.example.org/a.png', tieA.id).run()
     await at(`Farther Example ${m}`, -50, 102)
     await at(`Unpinned Example ${m}`, null, null)
     // A club with no place is read at today's pin.
@@ -528,9 +531,9 @@ describe('GET /api/clubs/[id]/page: events, news and the nearest clubs', () => {
 
     const body = await page(undefined, home.id)
     expect(body.nearest).toEqual([
-      { name: `Near Example ${m}`, city: `Near Example ${m} Town`, slug: near.slug, statement: 'Mondays at 6:00 PM', distance: 'less than 1 mi' },
-      { name: `Tie A Example ${m}`, city: `Tie A Example ${m} Town`, slug: tieA.slug, statement: null, distance: 'about 22 mi' },
-      { name: `Tie B Example ${m}`, city: `Tie B Example ${m} Town`, slug: tieB.slug, statement: null, distance: 'about 22 mi' },
+      { name: `Near Example ${m}`, city: `Near Example ${m} Town`, slug: near.slug, statement: 'Mondays at 6:00 PM', distance: 'less than 1 mi', logo: `/api/clubs/${near.id}/logo?v=1` },
+      { name: `Tie A Example ${m}`, city: `Tie A Example ${m} Town`, slug: tieA.slug, statement: null, distance: 'about 22 mi', logo: null },
+      { name: `Tie B Example ${m}`, city: `Tie B Example ${m} Town`, slug: tieB.slug, statement: null, distance: 'about 22 mi', logo: null },
     ])
     expect((await page(undefined, pinned.id)).nearest.map((c) => c.name)).toEqual([`Tie B Example ${m}`, `Near Example ${m}`, `Farther Example ${m}`])
     const unpinned = await makeClub({ name: `Lost Example ${m}` })

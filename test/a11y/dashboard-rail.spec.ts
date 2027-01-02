@@ -98,7 +98,7 @@ for (const scheme of ['light', 'dark'] as const) {
       })
 
       for (const key of KEYS) {
-        test(`${key}: clean under axe, named landmarks, one gold button, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
+        test(`${key}: clean under axe, named landmarks, at most one gold button, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
           const visit = await open(page, baseURL!, key)
           const nav = page.getByRole('navigation', { name: 'My LCA sections' })
           await expect(nav).toBeVisible({ timeout: 15_000 })
@@ -106,15 +106,19 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(page.getByRole('heading', { level: 1 })).toHaveText('My LCA')
           await expect(page.getByRole('heading', { level: 2, name: 'Home' })).toBeVisible()
           await expect(nav.getByRole('link', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
-          await expect(page.getByRole('heading', { level: 3, name: 'To do' })).toBeVisible()
-          await expect(page.getByRole('heading', { level: 3, name: 'Coming up' })).toBeVisible()
+          // With an entry coming up: To do, then Coming up. With none: the membership card for whoever has one, then the next LCA tournaments.
+          const unentered = key === 'member' || key === 'new-member'
+          await expect(page.getByRole('heading', { level: 3, name: 'To do' })).toHaveCount(key === 'member' ? 0 : 1)
+          await expect(page.getByRole('heading', { level: 3, name: unentered ? 'Next LCA tournaments' : 'Coming up' })).toBeVisible()
+          await expect(page.getByRole('region', { name: 'Your membership card' })).toHaveCount(key === 'member' ? 1 : 0)
           if (key === 'parent-pending') {
             await expect(nav.getByRole('link', { name: 'Registrations, 2 with payment pending' })).toBeVisible()
             await expect(page.getByRole('button', { name: /^Pay now, / }).first()).toBeEnabled()
           }
           if (key === 'new-member') await expect(page.locator('#my-lca-content').getByRole('link', { name: 'Join LCA' })).toBeVisible()
           if (key === 'member') await expect(page.getByText(/Nothing is waiting on you/)).toBeVisible()
-          expect(await page.locator('#my-lca-content a.bg-lca-gold, #my-lca-content button.bg-lca-gold').count()).toBe(1)
+          // The one gold button is what waits, to pay or to join; with nothing waiting there is none (docs/style/buttons.md).
+          expect(await page.locator('#my-lca-content a.bg-lca-gold, #my-lca-content button.bg-lca-gold').count()).toBe(key === 'member' ? 0 : 1)
           // The rail's width is 232 pixels, with the content beside it.
           const rail = await nav.boundingBox()
           const content = await page.locator('#my-lca-content').boundingBox()
