@@ -1,11 +1,12 @@
 // src/areas/governance/components/RecordFrame.tsx
 //
-// The reading view every record shares: the parts of the record beside it on
+// The reading view every record shares: the About pages' tabs, the parts of the record beside it on
 // a wide screen and in a list that opens on a phone, a Print button, and the
 // record on one sheet. On paper the sheet is all there is, under the
 // record's name; the site's header, footer and controls are left out.
 import type { ReactNode } from 'react'
 import { Printer } from 'lucide-react'
+import { AboutTabs } from '@/areas/governance/components/AboutTabs'
 import { PageHero } from '@/components/PageHero'
 import type { TrailStep } from '@/components/PageSeal'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export function RecordFrame({ title, subtitle, trail, parts, children, after }: 
     <div>
       <PageHero photo="about" title={title} subtitle={subtitle ?? undefined} trail={trail} className="print:hidden" />
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8 print:max-w-none print:p-0">
+        <div className="print:hidden"><AboutTabs /></div>
         <div className="hidden print:block">
           <p className="text-sm">Louisiana Chess Association</p>
           <p className="mb-4 border-b-2 border-lca-gold pb-2 [font-family:var(--font-fraunces,Georgia,serif)] text-2xl font-bold">{title}</p>

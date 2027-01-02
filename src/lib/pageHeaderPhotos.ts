@@ -39,7 +39,8 @@ export interface HeaderPhotoSetting {
  * The photo, crop and shade of each page. Slide 3 is the Home hero's photo, on every page of the About area (GovLayout and
  * RecordFrame name 'about'): About LCA, the histories, Board and regions, Bylaws, Records, Minutes, Annual meeting and State champions.
  * Each strength is the least that held 4.5 to 1 on every line of words at every width measured (360 to 1920 pixels, in a browser and
- * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin. About LCA's even shade was raised two points, from 0.69 to 0.71: at 320 pixels wide, a width the file
+ * in test/unit/page-header-photos.test.ts), plus one point (0.01) of margin. About's crop is the whole width of the photo at the height
+ * of the front row's faces, so at every width from a phone to 1920 pixels no one in the front row is cut off at the neck. About LCA's even shade was raised two points, from 0.69 to 0.71: at 320 pixels wide, a width the file
  * measure does not take, the "Since 1909" mark sits over a brighter part of the photo and the browser measure in
  * test/a11y/page-header-photos.spec.ts read 4.47 to 1 at 0.69.
  */
@@ -49,7 +50,7 @@ export const HEADER_PHOTOS: Record<HeaderPhotoPage, HeaderPhotoSetting> = {
   news: { slide: 3, focusX: 50, focusY: 50, zoom: 1.25, evenShade: 0.68, fallShade: 0.68 },
   membership: { slide: 1, focusX: 50, focusY: 55, evenShade: 0.7, fallShade: 0.7 },
   scholastic: { slide: 2, focusX: 50, focusY: 50, evenShade: 0.7, fallShade: 0.7 },
-  about: { slide: 3, focusX: 85, focusY: 65, zoom: 1.6, evenShade: 0.68, fallShade: 0.68 },
+  about: { slide: 3, focusX: 50, focusY: 52, evenShade: 0.68, fallShade: 0.68 },
   sponsor: { slide: 5, focusX: 18, focusY: 40, zoom: 1.6, evenShade: 0.65, fallShade: 0.65 },
   contact: { slide: 2, focusX: 82, focusY: 65, zoom: 1.6, evenShade: 0.69, fallShade: 0.69 },
   results: { slide: 2, focusX: 15, focusY: 40, zoom: 1.7, evenShade: 0.65, fallShade: 0.65 },

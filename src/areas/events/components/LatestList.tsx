@@ -17,7 +17,7 @@ import { saysNothing, shownSummary, shownTitle } from '@domain/news/mirrorDispla
 import { formatEventDate } from '@domain/format'
 import { Button } from '@/components/ui/button'
 import { FEATURES } from '@/lib/features'
-import { withoutEmoji } from '@/lib/utils'
+import { cn, withoutEmoji } from '@/lib/utils'
 
 /** The LCA Facebook page, for a mirrored post whose own address is missing. */
 const FACEBOOK_PAGE = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -90,16 +90,39 @@ function TitleLink({ row, className }: { row: LatestRow; className: string }) {
 /** A picture that did not load is taken out with its box, never drawn as a broken frame. */
 type Broken = (src: string) => void
 
+/** The lead picture's box, and how much of a picture's width or height may be cut to fill it. */
+const LEAD_BOX = 16 / 10
+const MOST_CUT = 0.08
+
+/**
+ * The lead's picture. A photo close to the box's own shape fills it. Any other shape (a poster, a logo, a tall or square
+ * picture) is shown whole, over a soft copy of itself that fills the rest of the box. The box is the same either way, so
+ * nothing moves when the picture arrives.
+ */
+function LeadPicture({ src, onBroken }: { src: string; onBroken: Broken }) {
+  const [fills, setFills] = useState(false)
+  return (
+    <div data-slot="lead-picture" data-fills={fills || undefined} className="relative isolate aspect-[16/10] size-full overflow-hidden bg-surface-2">
+      {!fills && <div aria-hidden="true" className="absolute -inset-8 -z-10 bg-cover bg-center blur-xl" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />}
+      <img
+        src={src} alt="" width={640} height={400} decoding="async" onError={() => onBroken(src)}
+        onLoad={(e) => {
+          const shape = e.currentTarget.naturalWidth / e.currentTarget.naturalHeight
+          setFills(1 - Math.min(shape / LEAD_BOX, LEAD_BOX / shape) <= MOST_CUT)
+        }}
+        className={cn('absolute inset-0 size-full', fills ? 'object-cover' : 'object-contain')}
+      />
+    </div>
+  )
+}
+
 /** The lead post, or the pinned one, as one wide card (newsLeadCard). */
 function LeadCard({ row, pinned, onBroken }: { row: LatestRow; pinned: PinnedRow | null; onBroken: Broken }) {
   const picture = row.image_url
   return (
     <article data-slot="news-lead" data-source={row.source} className="overflow-hidden rounded-2xl border border-hairline bg-surface shadow-sm">
       <div className={picture ? 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : undefined}>
-        {picture && (
-          <img src={picture} alt="" width={640} height={400} decoding="async" onError={() => onBroken(picture)}
-            className="aspect-[16/10] size-full bg-surface-2 object-cover" />
-        )}
+        {picture && <LeadPicture key={picture} src={picture} onBroken={onBroken} />}
         <div className="min-w-0 p-4 sm:p-6">
           {pinned && (
             <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
@@ -175,9 +198,6 @@ function Photos({ rows, onBroken }: { rows: readonly LatestRow[]; onBroken: Brok
   )
 }
 
-/** How far down the list the lead card looks for a post with a photo before it takes the newest as it is. */
-const LEAD_WITHIN = 4
-
 export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty }: {
   pinned: PinnedRow | null
   items: readonly LatestRow[]
@@ -208,7 +228,8 @@ export function LatestList({ pinned, items, next, loadingMore, onLoadMore, empty
     const shown = items.map((row) => (row.image_url && broken.has(row.image_url) ? { ...row, image_url: null } : row))
     const told = shown.filter((row) => !saysNothing(row))
     const photos = shown.filter((row) => row.image_url && saysNothing(row))
-    const lead = pinned ?? told.slice(0, LEAD_WITHIN).find((row) => row.image_url) ?? told[0]
+    // The newest post leads, with a photo or without, so nothing under it is newer. Only a pinned post goes before it, and says so.
+    const lead = pinned ?? told[0]
     const older = told.filter((row) => row !== lead)
     if (lead || photos.length > 0) {
       return (

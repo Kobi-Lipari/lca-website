@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { RegistrationReminderButton } from '@/areas/registration'
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { eventIcs } from '@/lib/eventCalendar'
+import { cn } from '@/lib/utils'
 import { venueAndCity } from '@domain/events/publicName'
 import { OrganizerSiteButton } from '../OrganizerSiteButton'
 import { eventKey, eventPath, fillPercent, placeOf, formatWords, priceWords, ratingWords, registeredWords } from './eventsView'
@@ -29,6 +30,8 @@ interface PreviewPaneProps {
   onClose: () => void
   /** "list", "map", "table" or "calendar": the pill at the top left of a phone's sheet reads "‹ Back to <view>". */
   backTo: string
+  /** Opened in the panel below 1280 pixels: Back and Close stay at the panel's top while the rest scrolls under them. */
+  inDrawer?: boolean
 }
 
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {
@@ -47,7 +50,7 @@ function shareUrl(row: EventRow): string {
   return url.toString()
 }
 
-function AddToCalendar({ row }: { row: EventRow }) {
+export function AddToCalendar({ row }: { row: EventRow }) {
   const dateKnown = /^\d{4}-\d{2}-\d{2}/.test(row.start_date)
   function save() {
     const url = `${window.location.origin}${eventPath(row)}`
@@ -68,7 +71,7 @@ function AddToCalendar({ row }: { row: EventRow }) {
   )
 }
 
-function Share({ row }: { row: EventRow }) {
+export function Share({ row }: { row: EventRow }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   async function share() {
     const url = shareUrl(row)
@@ -95,7 +98,7 @@ function Share({ row }: { row: EventRow }) {
   )
 }
 
-export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
+export function PreviewPane({ row, onClose, backTo, inDrawer = false }: PreviewPaneProps) {
   const finishProfile = useFinishProfileFirst()
   const mark = useEntryMark(row.id)
   const lca = row.source === 'lca'
@@ -109,7 +112,7 @@ export function PreviewPane({ row, onClose, backTo }: PreviewPaneProps) {
 
   return (
     <aside aria-label={`${row.name}, preview`} className="rounded-xl border border-hairline bg-surface">
-      <div className="flex items-center justify-between gap-2 border-b border-hairline p-3">
+      <div className={cn('flex items-center justify-between gap-2 border-b border-hairline p-3', inDrawer && 'max-xl:sticky max-xl:top-0 max-xl:z-[1] max-xl:rounded-t-xl max-xl:bg-surface')}>
         <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-full border border-hairline px-4 text-sm font-medium text-ink hover:bg-surface-2 xl:hidden">
           ‹ Back to {backTo}
         </button>

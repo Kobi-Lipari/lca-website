@@ -1431,7 +1431,7 @@
         color-scheme: light;
         accent-color: auto;
     }
-    /* A membership card's unpicked circle is an empty outline: a white one there looks picked. */
+    /* An unpicked circle on the Membership page's cards and on the Join pages is an empty outline: a white one there looks picked. */
     :root[data-look="new"].dark input[type="radio"][data-tier-radio]:not(:checked):not(:disabled) {
         appearance: none;
         border: 2px solid currentColor;

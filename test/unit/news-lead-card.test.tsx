@@ -89,21 +89,34 @@ describe('the newNews page\'s list with newsLeadCard on', () => {
     expect(screen.getByRole('button', { name: 'Load 10 more' })).toBeTruthy()
   })
 
-  it('leads with the newest post that has a photo, near the top, and draws a photo beside each row that has one', () => {
+  it('leads with the newest post, with a photo or without, so no post under it is newer, and draws a photo beside each row that has one', () => {
     const c = list(null, [
       row({ id: 'n', title: 'Proud of this club!', facebook_url: 'https://example.org/fb/n' }),
       row({ id: 'p', title: 'Fixture Open this weekend', image_url: '/p.jpg', facebook_url: 'https://example.org/fb/p' }),
       row({ id: 'q', title: 'Results are up', image_url: '/q.jpg', facebook_url: 'https://example.org/fb/q' }),
     ])
-    expect(lead(c).querySelector('img')?.getAttribute('src')).toBe('/p.jpg')
+    expect(within(lead(c)).getByRole('heading', { level: 3 }).textContent).toMatch(/^Proud of this club!/)
+    expect(lead(c).querySelector('img')).toBeNull()
     const rows = within(screen.getByRole('list', { name: 'Older posts' })).getAllByRole('listitem')
-    expect(rows.map((li) => li.querySelector('img')?.getAttribute('src') ?? null)).toEqual([null, '/q.jpg'])
-    // A picture that does not load goes with its box, and the lead is then the newest post as it is.
-    act(() => { lead(c).querySelector('img')!.dispatchEvent(new Event('error')) })
-    act(() => { c.querySelectorAll('img').forEach((img) => img.dispatchEvent(new Event('error'))) })
+    expect(rows.map((li) => li.querySelector('img')?.getAttribute('src') ?? null)).toEqual(['/p.jpg', '/q.jpg'])
+    // A picture that does not load goes with its box.
     act(() => { c.querySelectorAll('img').forEach((img) => img.dispatchEvent(new Event('error'))) })
     expect(c.querySelector('img')).toBeNull()
     expect(within(lead(c)).getByRole('heading', { level: 3 }).textContent).toMatch(/^Proud of this club!/)
+  })
+
+  it.each([
+    ['a photo of about the box\'s shape', 1500, 1000, true],
+    ['a square logo', 800, 800, false],
+    ['a tall poster', 850, 1100, false],
+    ['a wide banner', 1600, 500, false],
+  ])('the lead picture: %s, %i by %i, fills the box: %s', (_name, width, height, fills) => {
+    const c = list()
+    const img = lead(c).querySelector('img')!
+    expect(img.className).toContain('object-contain')
+    Object.defineProperties(img, { naturalWidth: { value: width }, naturalHeight: { value: height } })
+    act(() => { img.dispatchEvent(new Event('load')) })
+    expect(img.className).toContain(fills ? 'object-cover' : 'object-contain')
   })
 
   it('leaves a post with no words out of the list and shows its photo under it, a link to the post', () => {

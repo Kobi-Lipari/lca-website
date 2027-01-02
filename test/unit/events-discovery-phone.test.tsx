@@ -135,6 +135,10 @@ describe('the new Tournaments page on a phone', () => {
     expect(button.getAttribute('href')).toBe('https://partner.example.org/entry')
     expect(button.getAttribute('target')).toBe('_blank')
     expect(within(partnerDetails).getByText('Opens partner.example.org in a new tab.')).toBeTruthy()
+    // Its page on this site, the calendar file and Share, as in the preview on a wider screen.
+    expect(within(partnerDetails).getByRole('link', { name: 'Full event page' }).getAttribute('href')).toBe('/tournaments/p/lafayette-open-2026-11-07')
+    expect(within(partnerDetails).getByRole('button', { name: 'Add to calendar' })).toBeTruthy()
+    expect(within(partnerDetails).getByRole('button', { name: 'Share' })).toBeTruthy()
 
     fireEvent.click(lafayette)
     expect(document.querySelectorAll('[data-slot="row-details"]')).toHaveLength(0)
@@ -157,6 +161,14 @@ describe('the new Tournaments page on a phone', () => {
     expect(screen.getByRole('heading', { level: 3 }).textContent).toContain('1 tournament')
     expect(screen.getByRole('button', { name: /Fall Open/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Winter Quick/ })).toBeNull()
+    // Today has a bar under its number and the chosen day a square outline; only a day with a tournament has a ring.
+    const today = document.querySelector('[data-day="2026-10-08"]') as HTMLElement
+    expect(today.querySelector('[data-slot="today-bar"]')).not.toBeNull()
+    expect(today.className).not.toMatch(/\bring-2\b|\bborder-2\b/)
+    expect(document.querySelectorAll('[data-slot="today-bar"]')).toHaveLength(1)
+    const chosen = document.querySelector('[data-day="2026-10-24"]') as HTMLElement
+    expect(chosen.parentElement!.className).toContain('border-ink')
+    expect(today.parentElement!.className).toContain('border-transparent')
     fireEvent.click(screen.getByRole('button', { name: 'Next month' }))
     fireEvent.click(document.querySelector('[data-day="2026-11-14"]') as HTMLElement)
     expect(screen.getByRole('button', { name: /Winter Quick/ })).toBeTruthy()

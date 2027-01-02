@@ -153,6 +153,8 @@ describe('the bylaws', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bylaws and rules')
     expect(screen.getByRole('heading', { name: 'Tournament rules', level: 2 }).closest('#tournament-rules')).not.toBeNull()
     expect(hrefs(screen.getByRole('navigation', { name: 'In this record' }))).toEqual(['#article-i', '#article-ii', '#article-iii', '#tournament-rules', '#amendments'])
+    // The About pages' row of tabs, on this page as on the others, with this page's own tab marked.
+    expect(within(screen.getByRole('navigation', { name: 'About' })).getByRole('link', { name: 'Bylaws and rules' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: /Download the bylaws/ }).getAttribute('href')).toBe('https://example.org/bylaws.pdf')
     expect(screen.getByRole('link', { name: '2018 Amendments' }).getAttribute('href')).toBe('/about/records/a18')
   })
