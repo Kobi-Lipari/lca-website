@@ -11,7 +11,7 @@
 import type { ApiStanding } from '@/lib/api'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { BYE_NOTE, byePoints } from '../standingsModel'
+import { BYE_NOTE, byePoints, playoffNote } from '../standingsModel'
 import { Marked } from './FindYourBoard'
 
 const TIEBREAKS: ReadonlyArray<{ key: keyof ApiStanding['tiebreaks']; short: string; long: string }> = [
@@ -85,6 +85,7 @@ export function PlaceTable({ name, rows, people, query = '', tiebreaks }: {
       <p className="border-t border-hairline px-3 py-2 text-sm text-ink-muted">
         Pl: place · Pts: points · W-D-L: wins, draws and losses<span className="hidden md:inline"> · {TIEBREAKS.map((t) => `${t.short}: ${t.long}`).join(' · ')}</span>
         {rows.some((r) => byePoints(r) > 0) && <span className="block">{BYE_NOTE}</span>}
+        {playoffNote(rows) && <span className="block text-ink">{playoffNote(rows)}</span>}
       </p>
     </div>
   )

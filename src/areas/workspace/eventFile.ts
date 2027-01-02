@@ -38,10 +38,11 @@ const esc = (v: string | number | null | undefined) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-/** One row per active player: section, rank in the section, name, USCF ID, rating and score. */
-export function buildStandingsCsv(roster: readonly ApiManageRosterPlayer[], games: readonly ApiTournamentGame[]): string {
+/** One row per active player: section, rank in the section, name, USCF ID, rating and score. A round past `advertised` is a playoff and adds nothing. */
+export function buildStandingsCsv(roster: readonly ApiManageRosterPlayer[], games: readonly ApiTournamentGame[], advertised = Infinity): string {
   const score = new Map<string, number>()
   for (const g of games) {
+    if (g.round > advertised) continue
     if (g.white_member_id) score.set(g.white_member_id, (score.get(g.white_member_id) ?? 0) + points(g.result, 'w'))
     if (g.black_member_id) score.set(g.black_member_id, (score.get(g.black_member_id) ?? 0) + points(g.result, 'b'))
   }
@@ -70,7 +71,7 @@ export function buildEventFile(input: EventFileInput) {
       kind: e.kind, target: e.targetId, label: e.label, result: e.result, expected: e.expected, change: e.change, state: e.state,
       enteredBy: e.enteredBy, enteredAt: new Date(e.createdAt).toISOString(), serverResult: e.serverResult, message: e.message,
     })),
-    standingsCsv: buildStandingsCsv(input.roster, input.games),
+    standingsCsv: buildStandingsCsv(input.roster, input.games, input.event.rounds),
   }
 }
 

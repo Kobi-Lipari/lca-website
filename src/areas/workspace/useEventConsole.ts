@@ -437,7 +437,7 @@ export function useEventConsole(id: string | undefined, options: { outbox?: bool
   const downloadStandings = () => {
     if (!data) return
     const shown = outbox && id ? overlayOutbox(data, outbox.all(id)) : data
-    downloadText(eventFileName(data.tournament.name, new Date(), 'standings.csv'), buildStandingsCsv(shown.roster, shown.games), 'text/csv;charset=utf-8')
+    downloadText(eventFileName(data.tournament.name, new Date(), 'standings.csv'), buildStandingsCsv(shown.roster, shown.games, data.tournament.rounds), 'text/csv;charset=utf-8')
   }
   const downloadKeptFile = async () => {
     if (!userId || !id || !data) return

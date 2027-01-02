@@ -86,7 +86,7 @@ describe('scores and titles', () => {
     many.push({ ...data.games[0]!, id: 'd', round: 11, result: '1/2-1/2' })
     const scores = scoresBefore(many, 12)
     expect(scores.get('a')).toBe(10.5)
-    const { container } = render(<PrintKit data={{ ...data, games: [...many, { ...data.games[1]!, round: 12 }] }} sheet="board" section="Open" round={12} manager={false} phoneUrl="https://x.example/p" />)
+    const { container } = render(<PrintKit data={{ ...data, tournament: { ...data.tournament, rounds: 12 }, games: [...many, { ...data.games[1]!, round: 12 }] }} sheet="board" section="Open" round={12} manager={false} phoneUrl="https://x.example/p" />)
     expect(container.textContent).toContain('10½')
     expect(container.textContent).not.toContain('1½')
   })
@@ -102,6 +102,22 @@ describe('scores and titles', () => {
     expect(alpha.textContent).not.toContain('find your name')
     cleanup()
     expect(kit('standings').container.querySelector('h1')?.textContent).toBe('Standings · after Round 1 · Open')
+  })
+
+  it('prints Modified Median, the first tiebreak, before Solkoff on the standings', () => {
+    const sheet = kit('standings').container
+    expect([...sheet.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Place', 'Player', 'Rating', 'Points', 'Modified Median', 'Solkoff', 'Cumulative'])
+    expect([...sheet.querySelectorAll('tbody tr')[0]!.children].map((c) => c.textContent)).toEqual(['1', 'Ada Sample', '1800', '10½', '1½', '3½', '4'])
+  })
+
+  it('says when a playoff decided the order, and leaves playoff games out of the points', () => {
+    expect(kit('standings').container.textContent).not.toContain('playoff')
+    cleanup()
+    const decided = { ...data, standings: data.standings.map((s) => ({ ...s, playoff: true as const })) }
+    const { container } = render(<PrintKit data={decided} sheet="standings" section="Open" round={3} manager={false} phoneUrl="https://x.example/p" />)
+    expect(container.textContent).toContain('A playoff decided the order of Ada Sample and Ben Sample. Playoff games do not count in points or tiebreaks.')
+    const games = [data.games[0]!, { ...data.games[0]!, id: 'p', round: 4 }]
+    expect(scoresBefore(games, 5, 3).get('a')).toBe(1)
   })
 
   it('shows the checklist to managers only and no dash anywhere', () => {

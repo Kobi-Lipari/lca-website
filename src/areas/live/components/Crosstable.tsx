@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRow
 import { FEATURES } from '@/lib/features'
 import { formatScore } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { playoffNote } from '../standingsModel'
 
 const fmt = (n: number) => (n % 1 === 0 ? String(n) : n.toFixed(1))
 
@@ -184,6 +185,7 @@ function NewCrosstable({ standings, pairings, sectionName, rounds, showHeading =
         </TableBody>
       </Table>
       <ResultLegend />
+      {playoffNote(rows) && <p className="mt-1.5 text-sm text-ink">{playoffNote(rows)}</p>}
     </div>
   )
 }

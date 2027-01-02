@@ -25,6 +25,13 @@ export const byePoints = (p: { score: number; wins: number; draws: number }) => 
 /** Said under a standings table where someone has points from a bye, which W-D-L does not count. */
 export const BYE_NOTE = 'Points from byes count in Pts and not in W-D-L.'
 
+/** Said where a playoff decided the order of players in these rows; null where none did. */
+export function playoffNote(rows: ReadonlyArray<{ full_name: string; playoff?: true }>): string | null {
+  const names = rows.filter((r) => r.playoff).map((r) => r.full_name)
+  if (names.length === 0) return null
+  return `A playoff decided the order of ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}. Playoff games do not count in points or tiebreaks.`
+}
+
 /** One player's game in one round, as a cell. A game with no result yet has code ''. */
 export function roundCell(game: LiveGame | undefined, memberId: string, numbers: ReadonlyMap<string, number>): RoundCell {
   if (!game) return { code: 'U', opponentId: null, opponent: null, color: null, points: 0 }

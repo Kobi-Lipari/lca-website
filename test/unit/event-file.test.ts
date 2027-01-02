@@ -32,6 +32,13 @@ describe('the standings CSV', () => {
   })
 })
 
+describe('a playoff in the standings file', () => {
+  it('adds nothing to a score: it is a round past the advertised number', () => {
+    const extra = [...games, game(1, 4, 1, 2, '1-0')]
+    expect(buildStandingsCsv(roster, extra, 3)).toBe(buildStandingsCsv(roster, games, 3))
+  })
+})
+
 describe('closing a round', () => {
   it('is the last paired round with every result in; byes need none', () => {
     expect(closedRound([])).toBe(0)

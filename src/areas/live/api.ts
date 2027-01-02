@@ -48,6 +48,8 @@ export interface ApiStanding {
     oppCumulative: number
     blacks: number
   }
+  /** There only when a playoff decided this player's order. */
+  playoff?: true
 }
 
 export interface ApiTournamentGame {

@@ -73,6 +73,15 @@ describe('GET /api/me: the round being played and the score of a finished event'
     await game(event, 4, 1, me, null, 'bye-half')
     expect(play((await myRows(me))[0])).toEqual({ current_pairing: null, my_score: 2 })
   })
+
+  it('leaves a playoff, a round past the advertised number, out of that score', async () => {
+    const [me, other] = [await seedMember(), await seedMember()]
+    const event = await seedTournament({ date: day(-10), status: 'completed', rounds: 1 })
+    await seedRegistration({ tournamentId: event, memberId: me })
+    await game(event, 1, 1, me, other, '1/2-1/2')
+    await game(event, 2, 1, me, other, '1-0')
+    expect(play((await myRows(me))[0]).my_score).toBe(0.5)
+  })
 })
 
 describe('GET /api/tournaments/:id leaves withdrawn entries out for someone not running it', () => {

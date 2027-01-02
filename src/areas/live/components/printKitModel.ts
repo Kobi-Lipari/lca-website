@@ -18,11 +18,11 @@ const points = (result: string, side: 'w' | 'b'): number => {
   return 0
 }
 
-/** The score each player brings into a round. */
-export function scoresBefore(games: readonly LiveGame[], round: number): Map<string, number> {
+/** The score each player brings into a round. A round past the advertised number is a playoff and adds nothing. */
+export function scoresBefore(games: readonly LiveGame[], round: number, advertised = Infinity): Map<string, number> {
   const out = new Map<string, number>()
   for (const g of games) {
-    if (g.round >= round) continue
+    if (g.round >= round || g.round > advertised) continue
     if (g.whiteId) out.set(g.whiteId, (out.get(g.whiteId) ?? 0) + points(g.result, 'w'))
     if (g.blackId) out.set(g.blackId, (out.get(g.blackId) ?? 0) + points(g.result, 'b'))
   }

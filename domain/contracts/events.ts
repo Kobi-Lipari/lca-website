@@ -572,6 +572,8 @@ export const standingSchema = z.strictObject({
     oppCumulative: z.number(),
     blacks: z.number(),
   }),
+  /** There only when a playoff decided this player's order. */
+  playoff: z.literal(true).optional(),
 })
 
 /** One player's prize (PrizeAward in functions/utils/events/prizes.ts). */

@@ -12,6 +12,9 @@ import { onRequestPost as publish } from '../../functions/api/admin/tournaments/
 import { onRequestGet as checkoutInfo, onRequestPost as startOrder } from '../../functions/api/registrations/household'
 import { onRequestPost as payNow } from '../../functions/api/registrations/[id]/pay'
 import { onRequestGet as liveGet } from '../../functions/api/tournaments/[id]/live'
+import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
+import { onRequestGet as publicGet } from '../../functions/api/tournaments/[id]'
+import { finishedEvents } from '../../functions/utils/results/archive'
 import { liveNowEvents } from '../../functions/utils/live/liveNow'
 import { seedAdmin, seedMember, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
@@ -61,6 +64,33 @@ describe('an extra round', () => {
     await seedGame(s, { round: 2, board: 1, white: s.players[1], black: s.players[0] })
     expect((await post(2)).status).toBe(200)
     expect((await live(s)).games.map((g) => g.round)).toEqual([1, 2])
+  })
+
+  it('orders the two who played it everywhere standings are read, and changes no score', async () => {
+    const s = await seedPlayedEvent({ rounds: 1 })
+    const admin = await seedAdmin()
+    const [first, second, third, fourth] = s.players
+    await seedGame(s, { round: 1, board: 1, white: first, black: fourth, result: '1-0' })
+    await seedGame(s, { round: 1, board: 2, white: second, black: third, result: '1-0' })
+    const prizes = { place: [{ amount: 100, label: 'Trophy' }, { amount: 50 }] }
+    await env.DB.prepare('UPDATE tournament_sections SET prizes_json = ? WHERE id = ?').bind(JSON.stringify(prizes), s.sectionId).run()
+    await seedGame(s, { round: 2, board: 1, white: second, black: first, result: '1-0' })
+    await env.DB.prepare(`UPDATE tournaments SET status = 'completed', date = '2026-10-24', end_date = NULL, is_rated = 1 WHERE id = ?`).bind(s.tournamentId).run()
+
+    type Row = { member_id: string; score: number; placeLabel: string; playoff?: true }
+    type Answer = { standings: Row[]; prizes: Array<{ member_id: string; cash: number; items: string[] }> }
+    const manage = await (await invoke(manageGet, { as: admin, params: { id: s.tournamentId } })).json<Answer>()
+    const open = await (await invoke(publicGet, { params: { id: s.tournamentId } })).json<Answer>()
+    for (const standings of [manage.standings, open.standings, (await live(s)).standings as Row[]]) {
+      expect(standings.slice(0, 2).map((r) => [r.member_id, r.score, r.placeLabel, r.playoff])).toEqual([[second, 1, '1', true], [first, 1, '2', true]])
+      expect(standings.slice(2).every((r) => r.score === 0 && r.placeLabel === '3-4' && !('playoff' in r))).toBe(true)
+    }
+    // Cash is still split by score; the trophy goes to the playoff's winner.
+    for (const list of [manage.prizes, open.prizes]) {
+      expect(list.map((p) => [p.member_id, p.cash, p.items])).toEqual([[second, 75, ['Trophy (1st)']], [first, 75, []]])
+    }
+    const archived = (await finishedEvents(env.DB, { limit: 50 })).find((e) => e.id === s.tournamentId)
+    expect(archived?.winners).toEqual([{ section: 'Open', names: ['Blake Sample'] }])
   })
 })
 

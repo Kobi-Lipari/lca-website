@@ -49,6 +49,8 @@ export const liveStandingSchema = z.strictObject({
     oppCumulative: z.number(),
     blacks: z.number(),
   }),
+  /** There only when a playoff decided this player's order. */
+  playoff: z.literal(true).optional(),
 })
 
 export const liveSectionSchema = z.strictObject({
